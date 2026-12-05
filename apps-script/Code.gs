@@ -13,7 +13,7 @@ function doGet(e) {
   var rol = rol_(e && e.parameter.k);
   if (!rol) return HtmlService.createHtmlOutput('<p style="font:18px system-ui;padding:24px">🔒 La clave del link no sirve: falta, está incompleta o es una clave vieja. Usa la clave que salió la última vez que corriste crearClave.</p>');
   var t = HtmlService.createTemplateFromFile('Index');
-  t.k = e.parameter.k; t.rol = rol;
+  t.k = e.parameter.k || ''; t.rol = rol;
   return t.evaluate().setTitle('Lumina').addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
