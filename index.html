@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumina">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0F766E">
+<title>Lumina</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" href="icon-192.png?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #F4F5F9; }
+  iframe { border: 0; position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #F4F5F9; }
+  #msg { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #134E4A; }
+  #msg div { max-width: 340px; }
+  #msg button { margin-top: 14px; padding: 12px 22px; font: inherit; font-weight: 700; border: 0; border-radius: 12px; background: #0F766E; color: #fff; }
+</style>
+</head>
+<body>
+<div id="msg"><div><div style="font-size:40px">🔒</div><b style="font-size:20px">Lumina</b><p id="msg-t"></p><button id="msg-b">Reintentar</button>
+<form id="kf" style="display:none;margin-top:12px"><input id="ki" placeholder="Pega aquí tu clave" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #9fd6cf;border-radius:12px"><button type="submit">Entrar</button></form></div></div>
+
+<!-- Muestra la app de Apps Script a pantalla completa (sin el aviso de Google) y la deja instalar como app.
+     Cambia SOLO la línea APP: la URL de tu implementación (la que termina en /exec). La clave NUNCA va aquí: va en tu link (?k=…). -->
+<script>
+(function () {
+  var APP = 'PEGA_AQUI_TU_LINK_EXEC';
+  var KEY = 'lumina-k';
+
+  /* clave: del link, o la guardada en este aparato */
+  var q = new URLSearchParams(location.search), k = q.get('k');
+  if (k) k = k.split('?')[0];
+  if (k) { try { localStorage.setItem(KEY, k); } catch (e) {} }
+  else { try { k = localStorage.getItem(KEY); } catch (e) {} }
+
+  /* deja la clave en la dirección para que "Agregar a pantalla de inicio" abra ya con ella */
+  try { if (k && q.get('k') !== k) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(k)); } catch (e) {}
+  /* iPhone: sin manifest, "Agregar a pantalla de inicio" guarda la dirección actual (con ?k=). Android: manifest con la clave. */
+  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try {
+    if (k && !ios) {
+      var base = location.origin + location.pathname.replace(/[^\/]*$/, '');
+      var man = { name: 'Lumina', short_name: 'Lumina', lang: 'es', id: base, scope: base,
+        start_url: base + '?k=' + encodeURIComponent(k), display: 'standalone', background_color: '#F4F5F9', theme_color: '#0F766E',
+        icons: [{ src: base + 'icon-192.png?v=1', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: base + 'icon-512.png?v=1', sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+      var l = document.createElement('link'); l.rel = 'manifest';
+      l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+      document.head.appendChild(l);
+    }
+  } catch (e) {}
+
+  if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+
+  var msg = document.getElementById('msg'), msgT = document.getElementById('msg-t'), fr = null;
+  function aviso(t) { msgT.innerHTML = t; msg.style.display = 'flex'; if (fr) { fr.remove(); fr = null; } }
+  function abrir() {
+    msg.style.display = 'none';
+    if (!k) { aviso('Pega tu clave para entrar. Solo se pide una vez en este aparato.'); document.getElementById('msg-b').style.display = 'none'; document.getElementById('kf').style.display = 'block'; return; }
+    if (navigator.onLine === false) { aviso('Sin conexión. Conéctate a internet para ver tus rentas.'); return; }
+    fr = document.createElement('iframe');
+    fr.allow = 'clipboard-write; web-share; publickey-credentials-get *; publickey-credentials-create *';
+    fr.src = APP + '?k=' + encodeURIComponent(k);
+    document.body.appendChild(fr);
+  }
+  document.getElementById('msg-b').addEventListener('click', abrir);
+  document.getElementById('kf').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = document.getElementById('ki').value.trim().replace(/^.*[?&]k=/, '').split(/[&#\s]/)[0];
+    if (!v) return;
+    k = v; try { localStorage.setItem(KEY, k); } catch (x) {}
+    try { history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(k)); } catch (x) {}
+    document.getElementById('kf').style.display = 'none'; abrir();
+  });
+  window.addEventListener('online', function () { if (!fr) abrir(); });
+  abrir();
+})();
+</script>
+</body>
+</html>
