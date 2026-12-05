@@ -87,7 +87,9 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 <div id="toast"></div>
 
 <script>/* si algo falla, mostrarlo en pantalla en vez de dejarla en blanco */
-window.onerror = function (m, src, l, c) { var a = document.getElementById('app'); if (a) a.innerHTML = '<div class="empty">⚠️ Error: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ':' + c + ')</div>'; };
+window.onerror = function (m, src, l, c) { var a = document.getElementById('app'), t = '';
+  try { t = document.documentElement.outerHTML.split('\n')[l - 1].slice(Math.max(0, c - 60), c + 40); } catch (e) {}
+  if (a) a.innerHTML = '<div class="empty">⚠️ Error: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ':' + c + ')<br><code style="font-size:11px;word-break:break-all">' + t.replace(/</g, '&lt;') + '</code></div>'; };
 window.onunhandledrejection = function (e) { window.onerror(e.reason && e.reason.message || e.reason, '', 0, 0); };
 document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>';</script>
 <script>var K = <?!= JSON.stringify(k) ?>, ADMIN = <?!= JSON.stringify(rol === 'admin') ?>, ALIAS = <?!= JSON.stringify(ALIAS) ?>;</script>
