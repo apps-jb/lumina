@@ -91,10 +91,10 @@ window.onerror = function (m, src, l, c) { var a = document.getElementById('app'
   try {   // busca el primer renglón que rompe el código, script por script
     [].forEach.call(document.scripts, function (sc, i) { if (t) return; try { new Function(sc.text); } catch (e) {
       var ls = sc.text.split('\n');
-      for (var k = 1; k <= ls.length; k++) { try { new Function(ls.slice(0, k).join('\n')); } catch (e2) { if (String(e2.message) === String(e.message)) { t = 'script ' + i + ', renglón ' + k + ': ' + ls[k - 1].slice(0, 160); break; } } }
+      for (var k = 1; k <= ls.length; k++) { try { new Function(ls.slice(0, k).join('\n')); } catch (e2) { if (String(e2.message) === String(e.message)) { t = 'script ' + i + ', renglón ' + k + ':\n' + ls.slice(Math.max(0, k - 60), k).join('\n'); break; } } }
     } });
   } catch (e) {}
-  if (a) a.innerHTML = '<div class="empty">⚠️ Error: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ':' + c + ')<br><code style="font-size:11px;word-break:break-all">' + t.replace(/</g, '&lt;') + '</code></div>'; };
+  if (a) a.innerHTML = '<div class="empty">⚠️ Error: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ':' + c + ')<br><textarea style="width:100%;height:320px;font-size:11px">' + t.replace(/</g, '&lt;') + '</textarea></div>'; };
 window.onunhandledrejection = function (e) { window.onerror(e.reason && e.reason.message || e.reason, '', 0, 0); };
 document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>';</script>
 <script>var K = <?!= JSON.stringify(k) ?>, ADMIN = <?!= JSON.stringify(rol === 'admin') ?>, ALIAS = <?!= JSON.stringify(ALIAS) ?>;</script>
