@@ -48,7 +48,7 @@ function getData(k) {
 }
 
 function leer_(sh, tz) {
-  var v = sh.getDataRange().getValues(), heads = v[0].map(function (h) { return String(h).trim(); });
+  var v = sh.getDataRange().getValues(), heads = v[0].map(function (h) { h = String(h).trim(); return h === 'Id' ? 'ID' : h; });   // Entidades usa "Id"
   var rows = [];
   for (var i = 1; i < v.length; i++) {
     if (v[i][0] === '' || v[i][0] == null) continue;   // filas vacías

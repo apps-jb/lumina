@@ -71,6 +71,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 .chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font:10px system-ui}
 .hb{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.hb .n{width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hb .tr{flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}.hb .tr i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.hb.tap{cursor:pointer;border-radius:8px;padding:4px;margin:4px -4px}.hb.on{background:var(--brand-soft)}.hb.tap .n{text-decoration:underline dotted}
 .hb .v{font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
 .ro input,.ro select{pointer-events:none;opacity:.75}
 .two{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:760px){.two{grid-template-columns:1fr 1fr}.two .card{margin:0}}
@@ -200,9 +201,9 @@ function barras(items, color) {   // items: [{l, v, on}]
     return `<g><title>${esc(it.l)}: ${money(it.v)}</title><rect x="${i * bw + bw * .18}" y="${H - h}" width="${bw * .64}" height="${h}" rx="4" fill="${color}" opacity="${it.on === false ? .35 : 1}"></rect>
       ${it.v ? `<text x="${i * bw + bw / 2}" y="${H - h - 4}" text-anchor="middle">${corto(it.v)}</text>` : ''}<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${esc(it.l)}</text></g>`; }).join('')}</svg>`;
 }
-function hbars(obj, color) {
+function hbars(obj, color, tap) {   // tap: al tocar una barra filtra la lista por ese nombre
   const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1]));
-  return e.map(([k, v]) => `<div class="hb"><span class="n" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${v / max * 100}%;${color ? 'background:' + color : ''}"></i></span><span class="v">${money(v)}</span></div>`).join('') || '<div class="empty">Sin datos</div>';
+  return e.map(([k, v]) => `<div class="hb${tap ? ' tap' : ''}${tap && S.chip === k ? ' on' : ''}"${tap ? ` data-chip="${esc(k)}" role="button" tabindex="0"` : ''}><span class="n" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${v / max * 100}%;${color ? 'background:' + color : ''}"></i></span><span class="v">${money(v)}</span></div>`).join('') || '<div class="empty">Sin datos</div>';
 }
 const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ l: MESES[i].slice(0,3), on: !S.mes || +S.mes === i + 1,
   v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
@@ -276,19 +277,23 @@ function cierre() {
 
 /* Dashboard de la obra */
 function obra() {
-  const rows = S.d.GastosConstruccion, vis = rows.filter(r => enFiltro(r.Fecha)), por = {}, sub = {};
-  vis.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
+  const rows = S.d.GastosConstruccion, por = {}, sub = {};
+  const anio0 = rows.map(r => String(r.Fecha).slice(0,4)).filter(y => /^\d{4}$/.test(y)).sort()[0];
+  // gastos sin fecha: cuentan en el año en que empezó la obra (no en un mes)
+  const vis = rows.filter(r => r.Fecha ? enFiltro(r.Fecha) : !S.anio || (S.anio === anio0 && !S.mes));
+  vis.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); });
   const lst = S.chip ? vis.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : vis;
+  lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
   const fact = vis.filter(r => r.factura).length;
   return `${filtro()}
   <div class="card hero"><div class="lbl">Total obra${S.anio ? '' : ' (todo)'}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
     <div style="opacity:.85;font-size:13px">${vis.length} gastos · ${fact} con factura · total histórico ${money(sum(rows, r => r.valor))}</div></div>
   <div class="two">
     ${S.anio ? `<div class="card"><div class="lbl">Gasto por mes · ${S.anio}</div>${barras(porMes(rows, 'Fecha', r => r.valor), '#B45309')}</div>` : ''}
-    <div class="card"><div class="lbl">Por concepto</div>${hbars(por, '#B45309')}</div>
-    <div class="card"><div class="lbl">Por tipo de gasto</div>${hbars(sub, '#0F766E')}</div>
+    <div class="card"><div class="lbl">Por concepto · toca uno para ver sus gastos</div>${hbars(por, '#B45309', true)}</div>
+    <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub, '#0F766E')}</div>
   </div>
-  <div class="chips" style="margin-top:12px">${Object.keys(por).map(k => `<button class="chip ${S.chip === k ? 'on' : ''}" data-chip="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+  <div id="lst-obra" class="bar" style="margin-top:12px"><b class="sp">${S.chip ? esc(S.chip) + ' · ' + money(sum(lst, r => r.valor)) : 'Todos los gastos'}</b>${S.chip ? '<button class="chip on" data-chip="">✕ Quitar filtro</button>' : ''}</div>
   ${lista('GastosConstruccion', lst, true)}`;
 }
 
@@ -434,11 +439,11 @@ async function abrirUrl(fn, ...args) {
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
-  const x = e.target.closest('button,[data-open]'); if (!x) return;
+  const x = e.target.closest('button,[data-open],[data-chip]'); if (!x) return;
   const d = x.dataset;
   if (d.tab) { S.tab = d.tab; S.q = ''; S.chip = ''; render(); scrollTo(0, 0); }
   else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
-  else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); }
+  else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); if (S.chip) $('#lst-obra').scrollIntoView({ behavior: 'smooth' }); }
   else if (d.ent !== undefined) { S.ent = S.ent === d.ent ? '' : d.ent; render(); }
   else if (d.new) form(d.new);
   else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
