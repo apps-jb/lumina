@@ -86,6 +86,10 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 <div id="sheet"><div class="in" id="sheet-in"></div></div>
 <div id="toast"></div>
 
+<script>/* si algo falla, mostrarlo en pantalla en vez de dejarla en blanco */
+window.onerror = function (m, src, l, c) { var a = document.getElementById('app'); if (a) a.innerHTML = '<div class="empty">⚠️ Error: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ':' + c + ')</div>'; };
+window.onunhandledrejection = function (e) { window.onerror(e.reason && e.reason.message || e.reason, '', 0, 0); };
+document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>';</script>
 <script>var K = <?!= JSON.stringify(k) ?>, ADMIN = <?!= JSON.stringify(rol === 'admin') ?>, ALIAS = <?!= JSON.stringify(ALIAS) ?>;</script>
 <script>/* el mismo cálculo que usa el servidor al cerrar el mes (viene de Code.gs) */
 <?!= calcDistribucion + '\n' + pct_ ?>
@@ -104,9 +108,10 @@ const trim = s => String(s ?? '').trim();
 const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
 const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
+const ls = { get: k => { try { return ls.get(k); } catch (e) { return null; } }, set: (k, v) => { try { ls.set(k, v); } catch (e) {} } };
 const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos', cuentas: 'Cuenta' }, q: '', chip: '', ent: '',
   anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // filtro: anio '' = todos; mes '' = todo el año
-try { S.d = JSON.parse(localStorage.getItem('lumina-d')); } catch (e) {}
+try { S.d = JSON.parse(ls.get('lumina-d')); } catch (e) {}
 
 const by = (t, id) => (S.d[t] || []).find(r => r.ID === id) || {};
 const apt = id => { const a = by('Apartamentos', id); return a.Apartamento ? 'Apto ' + trim(a.Apartamento) : (id || ''); };
@@ -154,7 +159,7 @@ function call(fn, ...args) {
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
 async function load() {
   $('#st').textContent = 'actualizando…';
-  try { S.d = await call('getData'); localStorage.setItem('lumina-d', JSON.stringify(S.d)); $('#st').textContent = ''; render(); }
+  try { S.d = await call('getData'); ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = ''; render(); }
   catch (e) { $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
 }
 
@@ -166,10 +171,10 @@ function avisos() {
   d.GastosConstruccion.forEach(r => a.push({ id: r.id, f: r.Fecha, ic: '🏗', t: 'Obra ' + money(r.valor), s: [r.concepto, r.Subconcepto, r.Observaciones].filter(Boolean).join(' · ') }));
   return a.filter(x => x.f).sort((x, y) => String(y.f).localeCompare(String(x.f))).slice(0, 40);
 }
-function vistos() { try { const v = JSON.parse(localStorage.getItem('lumina-vistos')); return Array.isArray(v) ? new Set(v) : null; } catch (e) { return null; } }
+function vistos() { try { const v = JSON.parse(ls.get('lumina-vistos')); return Array.isArray(v) ? new Set(v) : null; } catch (e) { return null; } }
 function pintarCampana() {
   const all = avisos(); let v = vistos();
-  if (!v) { v = new Set(all.map(x => x.id)); localStorage.setItem('lumina-vistos', JSON.stringify([...v])); }   // primera vez: nada es "nuevo"
+  if (!v) { v = new Set(all.map(x => x.id)); ls.set('lumina-vistos', JSON.stringify([...v])); }   // primera vez: nada es "nuevo"
   const n = all.filter(x => !v.has(x.id)).length;
   $('#dot').hidden = !n; $('#dot').textContent = n;
 }
@@ -177,7 +182,7 @@ function abrirAvisos() {
   const all = avisos(), v = vistos() || new Set();
   abrir(`<h2>Avisos</h2>${all.map(x => `<div class="row"><div class="kpi"><span class="ic">${x.ic}</span></div><div class="t"><div>${esc(x.t)}${v.has(x.id) ? '' : ' <span class="badge w">nuevo</span>'}</div><div class="s">${esc(fecha(x.f))} · ${esc(x.s)}</div></div></div>`).join('') || '<div class="empty">Sin avisos</div>'}
     <div class="bar" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" id="cancel">Cerrar</button></div>`);
-  localStorage.setItem('lumina-vistos', JSON.stringify([...new Set([...v, ...all.map(x => x.id)])])); pintarCampana();
+  ls.set('lumina-vistos', JSON.stringify([...new Set([...v, ...all.map(x => x.id)])])); pintarCampana();
 }
 
 /* ---------- gráficos ---------- */
