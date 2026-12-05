@@ -22,10 +22,11 @@ function doGet(e) {
    CLAVE = Julián (puede cambiar todo). CLAVE_LECTURA = Caro y David (solo ven). Correrlo otra vez cambia las claves. */
 function crearClave() {
   SpreadsheetApp.openById(HOJA_ID).getName(); DriveApp.getRootFolder();   // fuerza a Google a pedir permisos de hoja y Drive
-  var p = PropertiesService.getScriptProperties(), url = ScriptApp.getService().getUrl() + '?k=';
+  var p = PropertiesService.getScriptProperties();
   var a = Utilities.getUuid().replace(/-/g, ''), l = Utilities.getUuid().replace(/-/g, '');
   p.setProperties({ CLAVE: a, CLAVE_LECTURA: l });
-  Logger.log('Link de Julián (administra): ' + url + a + '\nLink de Caro y David (solo ven): ' + url + l);
+  // desde el editor getUrl() da el link /dev (solo de prueba); el link real es el /exec de "Administrar implementaciones"
+  Logger.log('Clave de Julián (administra): ' + a + '\nClave de Caro y David (solo ven): ' + l);
 }
 
 function rol_(k) {
