@@ -101,14 +101,12 @@ function upsert_(ss, tabla, obj) {
   var ic = 0, id = obj[heads[0]] || nuevoId_();   // la primera columna siempre es el id
   var fila = -1;
   for (var i = 1; i < t.values.length; i++) if (String(t.values[i][ic]) === String(id)) { fila = i; break; }
-  var row = fila > 0 ? t.values[fila].slice() : heads.map(function () { return ''; });
-  row[ic] = id;
-  heads.forEach(function (h, j) {
-    if (j === ic || !h || !(h in obj)) return;
-    row[j] = aCelda_(obj[h]);
-  });
-  if (fila > 0) sh.getRange(fila + 1, 1, 1, row.length).setValues([row]);
-  else sh.appendRow(row);
+  if (fila > 0) {   // al editar solo se escriben las celdas del formulario: el resto de la fila (y cualquier fórmula) no se toca
+    heads.forEach(function (h, j) { if (j !== ic && h && h in obj) sh.getRange(fila + 1, j + 1).setValue(aCelda_(obj[h])); });
+    return id;
+  }
+  var row = heads.map(function (h, j) { return j === ic ? id : (h && h in obj ? aCelda_(obj[h]) : ''); });
+  sh.appendRow(row);   // los registros nuevos siempre van al final; nunca se sobreescribe una fila existente
   return id;
 }
 
