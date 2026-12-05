@@ -5,29 +5,35 @@ var TABLAS = ['Apartamentos', 'Inquilinos', 'PagosArriendos', 'Gastos', 'GastosC
               'Entidades', 'Socios', 'DistribucionesSocios', 'FondoEmergencias'];
 var ENTIDAD_FONDO = 'CTA05';   // Bolsillo Nu: a donde entra el fondo de emergencias
 var CARPETA_FACTURAS = 'GastosConstruccion_Images';
+var CARPETA_CIERRES = 'Lumina Cierres';
+var ALIAS = { JulCa: 'Juli y Caro' };   // cómo se muestra cada socio (la hoja no cambia)
 
 /* ---------- entrada ---------- */
 function doGet(e) {
-  if (!claveOk_(e && e.parameter.k)) return HtmlService.createHtmlOutput('<p style="font:18px system-ui;padding:24px">🔒 Falta la clave en el link.</p>');
+  var rol = rol_(e && e.parameter.k);
+  if (!rol) return HtmlService.createHtmlOutput('<p style="font:18px system-ui;padding:24px">🔒 Falta la clave en el link.</p>');
   var t = HtmlService.createTemplateFromFile('Index');
-  t.k = e.parameter.k;
+  t.k = e.parameter.k; t.rol = rol;
   return t.evaluate().setTitle('Lumina').addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/* Córrelo UNA vez en el editor (▶ Ejecutar): pide los permisos y escribe en el registro tu clave y tu link. */
+/* Córrelo UNA vez en el editor (▶ Ejecutar): pide los permisos y escribe en el registro los dos links.
+   CLAVE = Julián (puede cambiar todo). CLAVE_LECTURA = Caro y David (solo ven). Correrlo otra vez cambia las claves. */
 function crearClave() {
   SpreadsheetApp.openById(HOJA_ID).getName(); DriveApp.getRootFolder();   // fuerza a Google a pedir permisos de hoja y Drive
-  var k = Utilities.getUuid().replace(/-/g, '');
-  PropertiesService.getScriptProperties().setProperty('CLAVE', k);
-  Logger.log('Tu clave: ' + k + '\nLink: ' + ScriptApp.getService().getUrl() + '?k=' + k);
+  var p = PropertiesService.getScriptProperties(), url = ScriptApp.getService().getUrl() + '?k=';
+  var a = Utilities.getUuid().replace(/-/g, ''), l = Utilities.getUuid().replace(/-/g, '');
+  p.setProperties({ CLAVE: a, CLAVE_LECTURA: l });
+  Logger.log('Link de Julián (administra): ' + url + a + '\nLink de Caro y David (solo ven): ' + url + l);
 }
 
-function claveOk_(k) {
-  var c = PropertiesService.getScriptProperties().getProperty('CLAVE');
-  return !!c && k === c;
+function rol_(k) {
+  var p = PropertiesService.getScriptProperties().getProperties();
+  return !k ? null : k === p.CLAVE ? 'admin' : k === p.CLAVE_LECTURA ? 'lector' : null;
 }
-function guard_(k) { if (!claveOk_(k)) throw new Error('Clave inválida'); }
+function guard_(k) { if (!rol_(k)) throw new Error('Clave inválida'); }
+function admin_(k) { if (rol_(k) !== 'admin') throw new Error('Solo Julián puede hacer cambios'); }
 
 /* ---------- lectura ---------- */
 function getData(k) {
@@ -61,10 +67,13 @@ function fechaTexto_(x) {
 }
 
 /* ---------- escritura ---------- */
+var EDITABLES = ['Apartamentos', 'Inquilinos', 'PagosArriendos', 'Gastos', 'GastosConstruccion', 'Cuenta'];
+
 function guardar(k, tabla, obj) {
-  guard_(k);
-  if (TABLAS.indexOf(tabla) < 0) throw new Error('Tabla desconocida');
+  admin_(k);
+  if (EDITABLES.indexOf(tabla) < 0) throw new Error('Esa tabla no se edita aquí');
   return conLock_(function (ss) {
+    revisarMes_(ss, tabla, obj[idDe_(tabla)] || obj.id || obj.ID, obj);
     if (obj._foto) obj.factura = subirFoto_(obj._foto, obj.id || (obj.id = nuevoId_()));   // solo GastosConstruccion tiene factura (columna id)
     delete obj._foto;
     var id = upsert_(ss, tabla, obj);
@@ -74,9 +83,10 @@ function guardar(k, tabla, obj) {
 }
 
 function borrar(k, tabla, id) {
-  guard_(k);
-  if (TABLAS.indexOf(tabla) < 0) throw new Error('Tabla desconocida');
+  admin_(k);
+  if (EDITABLES.indexOf(tabla) < 0) throw new Error('Esa tabla no se borra aquí: reabre el mes');
   return conLock_(function (ss) {
+    revisarMes_(ss, tabla, id, null);
     borrarFilas_(ss, tabla, function (o) { return o[idCol_(o)] === id; });
     var link = LINKS[tabla];   // borra también los movimientos de Cuenta que creó ese registro
     if (link) borrarFilas_(ss, 'Cuenta', function (o) { return o[link] === id; });
@@ -93,6 +103,24 @@ function conLock_(fn) {
 }
 
 function idCol_(o) { return 'ID' in o ? 'ID' : 'id'; }
+function idDe_(tabla) { return tabla === 'Gastos' || tabla === 'GastosConstruccion' ? 'id' : 'ID'; }
+
+/* ---------- meses cerrados: un mes está cerrado cuando ya tiene reparto a socios ---------- */
+var CAMPO_MES = { PagosArriendos: 'Periodo', Gastos: 'Fecha', Cuenta: 'Fecha' };
+function mesesCerrados_(ss) {
+  var m = {};
+  leer_(ss.getSheetByName('DistribucionesSocios'), ss.getSpreadsheetTimeZone()).rows.forEach(function (r) { m[String(r.Periodo).slice(0, 7)] = true; });
+  return m;
+}
+/* no deja cambiar nada de un mes cerrado (ni el registro como estaba, ni como queda) */
+function revisarMes_(ss, tabla, id, nuevo) {
+  var campo = CAMPO_MES[tabla]; if (!campo) return;
+  var cer = mesesCerrados_(ss), viejo = id && leer_(ss.getSheetByName(tabla), ss.getSpreadsheetTimeZone()).rows
+    .filter(function (o) { return String(o[idCol_(o)]) === String(id); })[0];
+  if (tabla === 'Cuenta' && viejo && (viejo.PagoArriendo || viejo.Gasto || viejo.DistribucionSocio || viejo.MovimientoFondo))
+    throw new Error('Ese movimiento se cambia desde su pago, gasto o cierre');
+  [viejo, nuevo].forEach(function (o) { if (o && cer[String(o[campo]).slice(0, 7)]) throw new Error('El mes ' + String(o[campo]).slice(0, 7) + ' está cerrado. Reábrelo para cambiarlo.'); });
+}
 function nuevoId_() { return Utilities.getUuid().slice(0, 8); }
 
 /* Crea la fila o actualiza la que tenga el mismo id. Solo toca las columnas que vienen en obj. */
@@ -158,18 +186,20 @@ function calcDistribucion(d, mes, pctFondo) {
 }
 function pct_(p) { var n = parseFloat(p); return String(p).indexOf('%') >= 0 || n > 1 ? n / 100 : n; }
 
+/* Cierre de mes: primero el traslado al fondo (obligatorio) y después el reparto a socios. */
 function distribuir(k, mes, fondo, entidad) {
-  guard_(k);
+  admin_(k);
   if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error('Mes inválido');
   return conLock_(function (ss) {
     var d = {}, tz = ss.getSpreadsheetTimeZone();
     ['PagosArriendos', 'Gastos', 'Socios', 'DistribucionesSocios'].forEach(function (n) { d[n] = leer_(ss.getSheetByName(n), tz).rows; });
     var c = calcDistribucion(d, mes, 0);
     if (c.yaHecho) throw new Error('Ese mes ya está distribuido');
-    fondo = Math.max(0, Math.round(+fondo || 0));
+    fondo = Math.round(+fondo || 0);
+    if (fondo <= 0) throw new Error('El traslado al fondo de emergencias es obligatorio');
     var reparto = c.utilidad - fondo, hoy = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), periodo = mes + '-01';
     if (reparto < 0) throw new Error('El fondo es mayor que la utilidad');
-    if (fondo > 0) {
+    {
       var f = upsert_(ss, 'FondoEmergencias', { Periodo: periodo, Porcentaje: c.utilidad ? fondo / c.utilidad : 0, ValorApartado: fondo, EntidadOrigen: entidad });
       upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Egreso', Concepto: 'Traslado fondo de emergencias - salida', Valor: fondo, Entidad: entidad, Observaciones: 'Traslado al fondo de emergencias', MovimientoFondo: f });
       upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Ingreso', Concepto: 'Traslado fondo de emergencias - entrada', Valor: fondo, Entidad: ENTIDAD_FONDO, Observaciones: 'Entrada a Bolsillo Nu', MovimientoFondo: f });
@@ -181,6 +211,59 @@ function distribuir(k, mes, fondo, entidad) {
     });
     return true;
   });
+}
+
+/* Reabrir: borra el fondo y el reparto de ese mes (con sus movimientos en Cuenta) para corregir y volver a cerrar. */
+function reabrirMes(k, mes) {
+  admin_(k);
+  if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error('Mes inválido');
+  return conLock_(function (ss) {
+    [['DistribucionesSocios', 'DistribucionSocio'], ['FondoEmergencias', 'MovimientoFondo']].forEach(function (x) {
+      var ids = leer_(ss.getSheetByName(x[0]), ss.getSpreadsheetTimeZone()).rows
+        .filter(function (o) { return String(o.Periodo).slice(0, 7) === mes; }).map(function (o) { return String(o.ID); });
+      borrarFilas_(ss, x[0], function (o) { return ids.indexOf(o.ID) >= 0; });
+      borrarFilas_(ss, 'Cuenta', function (o) { return ids.indexOf(o[x[1]]) >= 0; });
+    });
+    return true;
+  });
+}
+
+/* ---------- PDF del cierre: se guarda en la carpeta "Lumina Cierres" de tu Drive ---------- */
+function pdfCierre(k, mes) {
+  admin_(k);
+  var d = getData(k), c = calcDistribucion(d, mes, 10);
+  if (!c.yaHecho) throw new Error('Primero cierra el mes');
+  var html = cierreHtml_(d, mes, HtmlService.createHtmlOutputFromFile('Logo').getContent());
+  var nombre = 'Lumina - Cierre ' + nombreMes_(mes) + '.pdf';
+  var it = DriveApp.getFoldersByName(CARPETA_CIERRES), dir = it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_CIERRES);
+  var viejos = dir.getFilesByName(nombre); while (viejos.hasNext()) viejos.next().setTrashed(true);   // un solo PDF por mes
+  return dir.createFile(Utilities.newBlob(html, 'text/html', 'c.html').getAs('application/pdf').setName(nombre)).getUrl();
+}
+
+var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+function nombreMes_(mes) { return MESES[+mes.slice(5, 7) - 1] + ' ' + mes.slice(0, 4); }
+function plata_(n) { return '$' + Math.round(+n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function cierreHtml_(d, mes, logo) {
+  var c = calcDistribucion(d, mes, 10), nom = function (t, id, f) { var r = d[t].filter(function (x) { return x.ID === id; })[0]; return r ? r[f] : id; };
+  var fondo = d.FondoEmergencias.filter(function (f) { return String(f.Periodo).slice(0, 7) === mes; }).reduce(function (s, f) { return s + (+f.ValorApartado || 0); }, 0);
+  var socios = d.DistribucionesSocios.filter(function (x) { return String(x.Periodo).slice(0, 7) === mes; });
+  var pagos = d.PagosArriendos.filter(function (p) { return String(p.Periodo).slice(0, 7) === mes; });
+  var gastos = d.Gastos.filter(function (g) { return String(g.Fecha).slice(0, 7) === mes; });
+  var card = function (t, v, col) { return '<td style="padding:10px 12px;border:1px solid #e4e7ef;border-radius:8px"><div style="font-size:10px;color:#667085;text-transform:uppercase">' + t + '</div><div style="font-size:17px;font-weight:bold;color:' + (col || '#141827') + '">' + v + '</div></td>'; };
+  var fila = function (a, b, v) { return '<tr><td style="padding:6px 0;border-bottom:1px solid #eee">' + esc_(a) + '</td><td style="color:#667085;border-bottom:1px solid #eee">' + esc_(b) + '</td><td style="text-align:right;font-weight:bold;border-bottom:1px solid #eee">' + plata_(v) + '</td></tr>'; };
+  return '<html><body style="font-family:Arial,sans-serif;color:#141827;font-size:12px;margin:28px">' +
+    '<table style="width:100%"><tr><td style="width:90px"><img src="' + logo + '" style="width:80px;height:80px"></td>' +
+    '<td><div style="font-size:26px;font-weight:bold">Lumina</div><div style="font-size:14px;color:#0F766E;font-weight:bold">Cierre de mes · ' + nombreMes_(mes) + '</div></td></tr></table>' +
+    '<table style="width:100%;border-spacing:8px;margin-top:14px"><tr>' + card('Ingresos', plata_(c.ingresos), '#059669') + card('Gastos', plata_(c.gastos), '#E11D48') +
+    card('Fondo emergencias', plata_(fondo), '#0F766E') + card('Utilidad repartida', plata_(c.utilidad - fondo)) + '</tr></table>' +
+    '<h3 style="margin:18px 0 6px">Reparto a socios</h3><table style="width:100%;border-collapse:collapse">' +
+    socios.map(function (s) { var n = nom('Socios', s.Socio, 'Socio'); return fila((ALIAS[n] || n) + '  ✓ Pagado', 'pagado ' + s.Fecha, s.Valor); }).join('') + '</table>' +
+    '<h3 style="margin:18px 0 6px">Arriendos del periodo</h3><table style="width:100%;border-collapse:collapse">' +
+    pagos.map(function (p) { return fila('Apto ' + String(nom('Apartamentos', p.Apartamento, 'Apartamento')).trim(), nom('Inquilinos', p.Inquilino, 'Nombre') + ' · pagó ' + p.FechaPago, p.ValorPagado); }).join('') + '</table>' +
+    (gastos.length ? '<h3 style="margin:18px 0 6px">Gastos</h3><table style="width:100%;border-collapse:collapse">' + gastos.map(function (g) { return fila(g.concepto, g.Fecha, g.valor); }).join('') + '</table>' : '') +
+    '<p style="margin-top:24px;color:#98A0B5;font-size:10px">Generado por Lumina el ' + Utilities.formatDate(new Date(), 'America/Bogota', 'd/MM/yyyy') + '</p></body></html>';
 }
 
 /* ---------- facturas (fotos en Drive, en la misma carpeta que usaba AppSheet) ---------- */

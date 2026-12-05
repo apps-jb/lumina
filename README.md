@@ -9,10 +9,13 @@ App web para las rentas de los apartamentos y los gastos de la obra. La base de 
 
 ## Qué hace
 
-- **Inicio**: saldo de cada cuenta, fondo de emergencias, total de la obra, quién pagó el arriendo del mes y la utilidad del mes, con el botón **Distribuir a socios** (10 % al fondo sugerido, el resto según el % de cada socio).
-- **Arriendos**: pagos, apartamentos e inquilinos. Al registrar un pago se crea solo su ingreso en Cuenta.
-- **Obra**: gastos de construcción con total por concepto, buscador y foto de la factura (se guarda en la carpeta `GastosConstruccion_Images` de Drive).
-- **Cuentas**: movimientos por cuenta, gastos de los arriendos, distribuciones a socios y fondo.
+- **Arriendos (dashboard)**: filtro por año y mes, dinero en cada cuenta, ingresos, gastos, utilidad y fondo en tarjetas, gráfico de ingresos por mes y por apartamento, quién pagó el mes y el **cierre de mes**.
+- **Cierre de mes**: primero el traslado obligatorio al fondo de emergencias (10 % sugerido, Nu → Bolsillo Nu), después el reparto a socios. El mes queda bloqueado 🔒; solo Julián puede **reabrirlo** (eso borra el fondo y el reparto de ese mes para volver a hacerlos) y sacar el **PDF del cierre** (queda en la carpeta `Lumina Cierres` de Drive).
+- **Registros**: pagos (la fecha de registro se pone sola; el periodo se elige con mes y año), apartamentos e inquilinos.
+- **Obra (dashboard)**: aparte de los arriendos. Total, gráficos por mes, concepto y tipo, buscador y foto de la factura.
+- **Cuentas**: movimientos por cuenta, gastos, repartos a socios y fondo.
+- **🔔 Avisos**: lo último registrado (pagos, gastos y gastos de obra) con una descripción corta.
+- **Permisos**: el link de Julián puede cambiar todo; el link de Caro y David solo deja ver (el servidor también lo bloquea).
 
 Funciona sin internet para mirar (usa la última copia guardada en el aparato). Para guardar necesita internet.
 
@@ -27,7 +30,7 @@ Funciona sin internet para mirar (usa la última copia guardada en el aparato). 
    - `CLASPRC_JSON` = el mismo valor que pusiste en el repo `vma`
 5. Pestaña **Actions → Publicar en Apps Script → Run workflow**. Debe quedar en verde ✅.
 6. En el editor de Apps Script recarga la página, abre `Code.gs`, elige `crearClave` y dale **▶ Ejecutar**. Acepta los permisos.
-   En el **Registro de ejecución** aparece tu link con la clave (`.../exec?k=...`). Guárdalo: es tu entrada a la app.
+   En el **Registro de ejecución** aparecen dos links: el tuyo (puedes cambiar todo) y el de Caro y David (solo ven). Guárdalos.
 
 ### Para instalarla como app en el celular (opcional)
 

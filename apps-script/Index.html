@@ -63,88 +63,152 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 #sheet h2{margin:0 0 4px;font-size:18px}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:20;max-width:90vw}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
+.hdr-logo{width:34px;height:34px;border-radius:9px;object-fit:cover;background:#fff}
+.icon-btn{position:relative;border:0;background:var(--brand-soft);color:var(--brand);width:40px;height:40px;border-radius:12px;font-size:18px;cursor:pointer}
+.dot{position:absolute;top:-4px;right:-4px;background:var(--out);color:#fff;font:700 11px system-ui;border-radius:99px;padding:1px 6px}
+.filt{display:flex;gap:8px;margin:4px 0 12px}.filt select{width:auto;flex:1;padding:8px 10px;font-size:15px}
+.kpi{display:flex;gap:10px;align-items:flex-start}.kpi .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--brand-soft);flex:none}
+.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font:10px system-ui}
+.hb{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.hb .n{width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .tr{flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}.hb .tr i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.hb .v{font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+.ro input,.ro select{pointer-events:none;opacity:.75}
+.two{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:760px){.two{grid-template-columns:1fr 1fr}.two .card{margin:0}}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:8px 0}
 </style>
 </head>
 <body>
-<header><h1>✦ Lumina</h1><small id="st"></small><button class="btn ghost" id="reload" aria-label="Actualizar">↻</button></header>
+<header><img class="hdr-logo" alt="" src="<?!= HtmlService.createHtmlOutputFromFile('Logo').getContent() ?>"><h1>Lumina</h1><small id="st"></small>
+  <button class="icon-btn" id="bell" aria-label="Avisos">🔔<span class="dot" id="dot" hidden></span></button>
+  <button class="icon-btn" id="reload" aria-label="Actualizar">↻</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
 <div id="sheet"><div class="in" id="sheet-in"></div></div>
 <div id="toast"></div>
 
-<script>var K = <?!= JSON.stringify(k) ?>;</script>
-<script>/* el mismo cálculo que usa el servidor al distribuir (viene de Code.gs) */
+<script>var K = <?!= JSON.stringify(k) ?>, ADMIN = <?!= JSON.stringify(rol === 'admin') ?>, ALIAS = <?!= JSON.stringify(ALIAS) ?>;</script>
+<script>/* el mismo cálculo que usa el servidor al cerrar el mes (viene de Code.gs) */
 <?!= calcDistribucion + '\n' + pct_ ?>
 </script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = n => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(+n || 0)).toLocaleString('es-CO');
-const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const fecha = f => f && /^\d{4}-\d{2}-\d{2}/.test(f) ? +f.slice(8,10) + ' ' + MESES[+f.slice(5,7)-1] + ' ' + f.slice(2,4) : (f || '');
-const mesTxt = m => m ? MESES[+String(m).slice(5,7)-1] + ' ' + String(m).slice(0,4) : '';
+const corto = n => { n = Math.round(+n || 0); const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',') + 'M' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const fecha = f => f && /^\d{4}-\d{2}-\d{2}/.test(f) ? +f.slice(8,10) + ' ' + MESES[+f.slice(5,7)-1].slice(0,3).toLowerCase() + ' ' + f.slice(2,4) : (f || '');
+const mesTxt = m => m && /^\d{4}-\d{2}/.test(m) ? MESES[+String(m).slice(5,7)-1] + ' ' + String(m).slice(0,4) : '';
 const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 const sum = (a, f) => a.reduce((s, r) => s + (+f(r) || 0), 0);
 const trim = s => String(s ?? '').trim();
 const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
+const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
-const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos', cuentas: 'Cuenta' }, q: '', chip: '', mes: hoy().slice(0,7), ent: '' };
+const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos', cuentas: 'Cuenta' }, q: '', chip: '', ent: '',
+  anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // filtro: anio '' = todos; mes '' = todo el año
 try { S.d = JSON.parse(localStorage.getItem('lumina-d')); } catch (e) {}
 
-/* nombres a partir de los ids */
 const by = (t, id) => (S.d[t] || []).find(r => r.ID === id) || {};
 const apt = id => { const a = by('Apartamentos', id); return a.Apartamento ? 'Apto ' + trim(a.Apartamento) : (id || ''); };
 const inq = id => by('Inquilinos', id).Nombre || id || '';
 const ent = id => by('Entidades', id).Bancos || id || '';
-const socio = id => by('Socios', id).Socio || id || '';
+const socio = id => { const n = by('Socios', id).Socio || id || ''; return ALIAS[n] || n; };
+const cerrados = () => new Set(S.d.DistribucionesSocios.map(r => String(r.Periodo).slice(0,7)));
+const mesSel = () => S.anio && S.mes ? ym(S.anio, S.mes) : '';
+/* ¿la fecha f cae en el filtro? */
+const enFiltro = f => { f = String(f || ''); if (!S.anio) return true; if (f.slice(0,4) !== S.anio) return false; return !S.mes || f.slice(5,7) === S.mes; };
 
-/* cómo se ve cada tabla en las listas */
+/* cómo se ve cada tabla en las listas; campo = fecha que usa el filtro de mes/año */
 const T = {
-  PagosArriendos: { label: 'Pagos', sort: 'Periodo', title: r => apt(r.Apartamento) + ' · ' + mesTxt(r.Periodo),
-    sub: r => inq(r.Inquilino) + ' · pagó ' + fecha(r.FechaPago) + ' · ' + ent(r.MetodoPago), amt: r => r.ValorPagado, sign: () => 1,
-    badge: r => trim(r.Estado) },
+  PagosArriendos: { label: 'Pagos', campo: 'Periodo', title: r => apt(r.Apartamento) + ' · ' + mesTxt(r.Periodo),
+    sub: r => inq(r.Inquilino) + ' · pagó ' + fecha(r.FechaPago) + ' · ' + ent(r.MetodoPago), amt: r => r.ValorPagado, sign: () => 1, badge: r => trim(r.Estado) },
   Apartamentos: { label: 'Apartamentos', title: r => 'Apto ' + trim(r.Apartamento), sub: r => trim(r.Estado), amt: r => r.Canon, sign: () => 0 },
   Inquilinos: { label: 'Inquilinos', title: r => r.Nombre, sub: r => apt(r.Apartamento) + (r.Telefono ? ' · ' + r.Telefono : '') + (isTrue(r.Activo) ? '' : ' · ya no vive'), sign: () => 0 },
-  GastosConstruccion: { label: 'Gastos obra', sort: 'Fecha', title: r => r.Observaciones || r.concepto,
-    sub: r => [fecha(r.Fecha), r.concepto, r.Subconcepto].filter(Boolean).join(' · ') + (r.factura ? ' · 🧾' : ''), amt: r => r.valor, sign: () => -1 },
-  Cuenta: { label: 'Movimientos', sort: 'Fecha', title: r => r.Concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad) + (r.Observaciones ? ' · ' + r.Observaciones : ''),
+  GastosConstruccion: { label: 'Gastos obra', campo: 'Fecha', title: r => r.Observaciones || r.concepto,
+    sub: r => [fecha(r.Fecha) || 'sin fecha', r.concepto, r.Subconcepto].filter(Boolean).join(' · ') + (r.factura ? ' · 🧾' : ''), amt: r => r.valor, sign: () => -1 },
+  Cuenta: { label: 'Movimientos', campo: 'Fecha', title: r => r.Concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad) + (r.Observaciones ? ' · ' + r.Observaciones : ''),
     amt: r => r.Valor, sign: r => r.Tipo === 'Egreso' ? -1 : 1, locked: r => r.PagoArriendo || r.Gasto || r.DistribucionSocio || r.MovimientoFondo },
-  Gastos: { label: 'Gastos', sort: 'Fecha', title: r => r.concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.valor, sign: () => -1 },
-  DistribucionesSocios: { label: 'Socios', sort: 'Periodo', title: r => socio(r.Socio) + ' · ' + mesTxt(r.Periodo), sub: r => 'Pagado ' + fecha(r.Fecha) + ' · ' + ent(r.Entidad),
-    amt: r => r.Valor, sign: () => -1, onlyDelete: true },
-  FondoEmergencias: { label: 'Fondo', sort: 'Periodo', title: r => 'Fondo · ' + mesTxt(r.Periodo), sub: r => 'Desde ' + ent(r.EntidadOrigen), amt: r => r.ValorApartado, sign: () => 1, onlyDelete: true },
+  Gastos: { label: 'Gastos', campo: 'Fecha', title: r => r.concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.valor, sign: () => -1 },
+  DistribucionesSocios: { label: 'Socios', campo: 'Periodo', ro: true, title: r => socio(r.Socio) + ' · ' + mesTxt(r.Periodo), sub: r => 'Pagado ' + fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.Valor, sign: () => -1 },
+  FondoEmergencias: { label: 'Fondo', campo: 'Periodo', ro: true, title: r => 'Fondo · ' + mesTxt(r.Periodo), sub: r => 'Desde ' + ent(r.EntidadOrigen), amt: r => r.ValorApartado, sign: () => 1 },
 };
 
-/* campos de cada formulario */
+/* campos de cada formulario. FechaPago no se ve: se pone sola con la fecha de hoy */
 const F = {
-  PagosArriendos: [['Apartamento','apt'],['Inquilino','inq'],['Periodo','month'],['FechaPago','date'],['ValorEsperado','num'],['ValorPagado','num'],['MetodoPago','ent'],['Observaciones','text']],
+  PagosArriendos: [['Apartamento','apt'],['Inquilino','inq'],['Periodo','periodo'],['ValorEsperado','num'],['ValorPagado','num'],['MetodoPago','ent'],['Observaciones','text']],
   Apartamentos: [['Apartamento','text'],['Canon','num'],['Estado','sel:Ocupado|Disponible']],
   Inquilinos: [['Nombre','text'],['Telefono','tel'],['Apartamento','apt'],['FechaInicio','date'],['FechaFin','date'],['Activo','bool']],
   GastosConstruccion: [['Fecha','date'],['concepto','list'],['Subconcepto','list'],['valor','num'],['Entidad','list'],['Observaciones','text'],['factura','foto']],
   Gastos: [['Fecha','date'],['concepto','list'],['valor','num'],['Entidad','ent'],['Observaciones','text']],
   Cuenta: [['Fecha','date'],['Tipo','sel:Ingreso|Egreso'],['Concepto','list'],['Valor','num'],['Entidad','ent'],['Referencia','text'],['Observaciones','text']],
 };
-const LBL = { FechaPago: 'Fecha de pago', ValorEsperado: 'Valor esperado', ValorPagado: 'Valor pagado', MetodoPago: 'Cuenta donde entró', Telefono: 'Teléfono',
+const LBL = { ValorEsperado: 'Valor esperado', ValorPagado: 'Valor pagado', MetodoPago: 'Cuenta donde entró', Telefono: 'Teléfono', Periodo: 'Periodo (mes que paga)',
   FechaInicio: 'Inicio', FechaFin: 'Fin', concepto: 'Concepto', valor: 'Valor', factura: 'Factura (foto)', Canon: 'Canon mensual', Entidad: 'Cuenta / banco' };
 const ID = r => r.ID || r.id;
+const idKey = t => t === 'GastosConstruccion' || t === 'Gastos' ? 'id' : 'ID';
 
 /* ---------- servidor ---------- */
 function call(fn, ...args) {
   return new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => ko(e)) [fn](K, ...args));
 }
-function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3200); }
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
 async function load() {
   $('#st').textContent = 'actualizando…';
   try { S.d = await call('getData'); localStorage.setItem('lumina-d', JSON.stringify(S.d)); $('#st').textContent = ''; render(); }
-  catch (e) { $('#st').textContent = S.d ? 'sin conexión · copia guardada' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
+  catch (e) { $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
 }
 
+/* ---------- avisos: lo último registrado; "nuevo" = que este aparato todavía no ha visto ---------- */
+function avisos() {
+  const d = S.d, a = [];
+  d.PagosArriendos.forEach(r => a.push({ id: r.ID, f: r.FechaPago, ic: '🏠', t: apt(r.Apartamento) + ' pagó ' + money(r.ValorPagado), s: 'Arriendo de ' + mesTxt(r.Periodo) + ' · ' + inq(r.Inquilino) }));
+  d.Gastos.forEach(r => a.push({ id: r.id, f: r.Fecha, ic: '🧾', t: 'Gasto ' + money(r.valor), s: r.concepto + (r.Observaciones ? ' · ' + r.Observaciones : '') }));
+  d.GastosConstruccion.forEach(r => a.push({ id: r.id, f: r.Fecha, ic: '🏗', t: 'Obra ' + money(r.valor), s: [r.concepto, r.Subconcepto, r.Observaciones].filter(Boolean).join(' · ') }));
+  return a.filter(x => x.f).sort((x, y) => String(y.f).localeCompare(String(x.f))).slice(0, 40);
+}
+function vistos() { try { const v = JSON.parse(localStorage.getItem('lumina-vistos')); return Array.isArray(v) ? new Set(v) : null; } catch (e) { return null; } }
+function pintarCampana() {
+  const all = avisos(); let v = vistos();
+  if (!v) { v = new Set(all.map(x => x.id)); localStorage.setItem('lumina-vistos', JSON.stringify([...v])); }   // primera vez: nada es "nuevo"
+  const n = all.filter(x => !v.has(x.id)).length;
+  $('#dot').hidden = !n; $('#dot').textContent = n;
+}
+function abrirAvisos() {
+  const all = avisos(), v = vistos() || new Set();
+  abrir(`<h2>Avisos</h2>${all.map(x => `<div class="row"><div class="kpi"><span class="ic">${x.ic}</span></div><div class="t"><div>${esc(x.t)}${v.has(x.id) ? '' : ' <span class="badge w">nuevo</span>'}</div><div class="s">${esc(fecha(x.f))} · ${esc(x.s)}</div></div></div>`).join('') || '<div class="empty">Sin avisos</div>'}
+    <div class="bar" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" id="cancel">Cerrar</button></div>`);
+  localStorage.setItem('lumina-vistos', JSON.stringify([...new Set([...v, ...all.map(x => x.id)])])); pintarCampana();
+}
+
+/* ---------- gráficos ---------- */
+function barras(items, color) {   // items: [{l, v, on}]
+  const W = 340, H = 150, max = Math.max(1, ...items.map(i => i.v)), bw = W / items.length;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Gráfico de barras">${items.map((it, i) => { const h = Math.round(it.v / max * (H - 16));
+    return `<g><title>${esc(it.l)}: ${money(it.v)}</title><rect x="${i * bw + bw * .18}" y="${H - h}" width="${bw * .64}" height="${h}" rx="4" fill="${color}" opacity="${it.on === false ? .35 : 1}"></rect>
+      ${it.v ? `<text x="${i * bw + bw / 2}" y="${H - h - 4}" text-anchor="middle">${corto(it.v)}</text>` : ''}<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${esc(it.l)}</text></g>`; }).join('')}</svg>`;
+}
+function hbars(obj, color) {
+  const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1]));
+  return e.map(([k, v]) => `<div class="hb"><span class="n" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${v / max * 100}%;${color ? 'background:' + color : ''}"></i></span><span class="v">${money(v)}</span></div>`).join('') || '<div class="empty">Sin datos</div>';
+}
+const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ l: MESES[i].slice(0,3), on: !S.mes || +S.mes === i + 1,
+  v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
+const kpi = (ic, l, v, cls) => `<div class="card kpi"><span class="ic">${ic}</span><div><div class="lbl">${l}</div><div class="mid ${cls || ''}">${v}</div></div></div>`;
+
 /* ---------- pantallas ---------- */
-const TABS = [['inicio','⌂','Inicio'],['arriendos','🏠','Arriendos'],['obra','🏗','Obra'],['cuentas','💳','Cuentas']];
+const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['obra','🏗','Obra'],['cuentas','💳','Cuentas']];
 function render() {
   $('#nav').innerHTML = TABS.map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('');
   if (!S.d) { $('#app').innerHTML = '<div class="empty">Cargando…</div>'; return; }
-  $('#app').innerHTML = ({ inicio, arriendos: () => tabla('arriendos', ['PagosArriendos','Apartamentos','Inquilinos']), obra, cuentas: () => tabla('cuentas', ['Cuenta','Gastos','DistribucionesSocios','FondoEmergencias']) })[S.tab]();
+  pintarCampana();
+  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Apartamentos','Inquilinos']),
+    cuentas: () => tabla('cuentas', ['Cuenta','Gastos','DistribucionesSocios','FondoEmergencias']) })[S.tab]();
+}
+
+function filtro() {
+  const ys = [...new Set([...S.d.PagosArriendos.map(r => String(r.Periodo).slice(0,4)), ...S.d.GastosConstruccion.map(r => String(r.Fecha).slice(0,4)), hoy().slice(0,4)])].filter(y => /^\d{4}$/.test(y)).sort();
+  return `<div class="filt"><select id="f-anio" aria-label="Año"><option value="">Todos los años</option>${ys.map(y => `<option ${S.anio === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+    <select id="f-mes" aria-label="Mes" ${S.anio ? '' : 'disabled'}><option value="">Todo el año</option>${MESES.map((m, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}" ${S.mes === v ? 'selected' : ''}>${m}</option>`; }).join('')}</select></div>`;
 }
 
 function saldos() {
@@ -153,38 +217,66 @@ function saldos() {
   return m;
 }
 
+/* Dashboard de arriendos + cierre de mes */
 function inicio() {
-  const sal = saldos(), total = Object.values(sal).reduce((a, b) => a + b, 0);
-  const c = calcDistribucion(S.d, S.mes, 10);
-  const pagos = S.d.PagosArriendos.filter(p => String(p.Periodo).slice(0,7) === S.mes);
-  const apts = S.d.Apartamentos.filter(a => trim(a.Estado) === 'Ocupado' || pagos.some(p => p.Apartamento === a.ID));
-  return `
-  <div class="card hero"><div class="lbl">Dinero en cuentas</div><div class="big">${money(total)}</div></div>
-  <div class="grid">${Object.entries(sal).map(([e, v]) => `<div class="card"><div class="lbl">${esc(ent(e))}</div><div class="mid">${money(v)}</div></div>`).join('')}
-    <div class="card"><div class="lbl">Fondo emergencias</div><div class="mid">${money(sum(S.d.FondoEmergencias, r => r.ValorApartado))}</div></div>
-    <div class="card"><div class="lbl">Obra (total)</div><div class="mid neg">${money(sum(S.d.GastosConstruccion, r => r.valor))}</div></div></div>
-  <div class="bar mes"><button data-mes="-1" aria-label="Mes anterior">‹</button><b>${mesTxt(S.mes)}</b><button data-mes="1" aria-label="Mes siguiente">›</button></div>
-  <div class="card"><div class="lbl">Arriendos del mes</div>
-    ${apts.map(a => { const pag = sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado), ok = pag >= (+a.Canon || 0);
-      return `<div class="row"><div class="t"><div>Apto ${esc(trim(a.Apartamento))}</div><div class="s">${esc(inq((S.d.Inquilinos.find(i => i.Apartamento === a.ID && isTrue(i.Activo)) || {}).ID))}</div></div>
-      <span class="amt">${money(pag)}</span><span class="badge ${ok ? '' : 'w'}">${ok ? 'Pagado' : pag ? 'Falta ' + money(a.Canon - pag) : 'Pendiente'}</span></div>`; }).join('') || '<div class="empty">Sin apartamentos ocupados</div>'}
+  const d = S.d, sal = saldos(), total = Object.values(sal).reduce((a, b) => a + b, 0);
+  const pagos = d.PagosArriendos.filter(p => enFiltro(p.Periodo)), gastos = d.Gastos.filter(g => enFiltro(g.Fecha));
+  const fondoF = sum(d.FondoEmergencias.filter(f => enFiltro(f.Periodo)), f => f.ValorApartado);
+  const ing = sum(pagos, p => p.ValorPagado), gas = sum(gastos, g => g.valor);
+  const porApt = {}; pagos.forEach(p => { const k = apt(p.Apartamento); porApt[k] = (porApt[k] || 0) + (+p.ValorPagado || 0); });
+  const periodo = S.mes ? mesTxt(ym(S.anio, S.mes)) : S.anio ? 'Año ' + S.anio : 'Todo';
+  return `${filtro()}
+  <div class="card hero"><div class="lbl">Dinero en cuentas hoy</div><div class="big">${money(total)}</div>
+    <div style="opacity:.85;font-size:13px">${Object.entries(sal).map(([e, v]) => esc(ent(e)) + ' ' + money(v)).join(' · ')}</div></div>
+  <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos')}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas))}${kpi('🐷', 'Al fondo', money(fondoF))}
+    ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias, f => f.ValorApartado)))}</div>
+  <div class="two">
+    <div class="card"><div class="lbl">Ingresos por mes · ${esc(S.anio || hoy().slice(0,4))}</div>${barras(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), '#0F766E')}</div>
+    <div class="card"><div class="lbl">Ingresos por apartamento · ${esc(periodo)}</div>${hbars(porApt)}</div>
   </div>
-  <div class="card"><div class="lbl">Utilidad del mes</div>
-    <div class="row"><div class="t">Ingresos arriendos</div><span class="amt pos">${money(c.ingresos)}</span></div>
-    <div class="row"><div class="t">Gastos</div><span class="amt neg">${money(-c.gastos)}</span></div>
-    <div class="row"><div class="t"><b>Utilidad</b></div><span class="amt">${money(c.utilidad)}</span></div>
-    <div class="bar" style="margin:8px 0 0">${c.yaHecho ? '<span class="badge">Distribuido ✓</span>' : c.utilidad > 0 ? '<button class="btn" data-dist>↗ Distribuir a socios</button>' : ''}</div>
-  </div>`;
+  ${mesSel() ? estadoMes() + cierre() : '<div class="note" style="margin-top:12px">Elige un mes para ver quién pagó y hacer el cierre.</div>'}`;
 }
 
+function estadoMes() {
+  const mes = mesSel(), pagos = S.d.PagosArriendos.filter(p => String(p.Periodo).slice(0,7) === mes);
+  const apts = S.d.Apartamentos.filter(a => trim(a.Estado) === 'Ocupado' || pagos.some(p => p.Apartamento === a.ID));
+  return `<div class="card" style="margin-top:12px"><div class="lbl">Arriendos de ${mesTxt(mes)}</div>
+    ${apts.map(a => { const pag = sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado), ok = pag >= (+a.Canon || 0);
+      return `<div class="row"><div class="kpi"><span class="ic">${ok ? '✅' : '⏳'}</span></div><div class="t"><div>Apto ${esc(trim(a.Apartamento))}</div><div class="s">${esc(inq((S.d.Inquilinos.find(i => i.Apartamento === a.ID && isTrue(i.Activo)) || {}).ID))}</div></div>
+      <span class="amt">${money(pag)}</span><span class="badge ${ok ? '' : 'w'}">${ok ? 'Pagado' : pag ? 'Falta ' + money(a.Canon - pag) : 'Pendiente'}</span></div>`; }).join('') || '<div class="empty">Sin apartamentos ocupados</div>'}</div>`;
+}
+
+function cierre() {
+  const mes = mesSel(), c = calcDistribucion(S.d, mes, 10), hecho = c.yaHecho;
+  const fondo = sum(S.d.FondoEmergencias.filter(f => String(f.Periodo).slice(0,7) === mes), f => f.ValorApartado);
+  const dist = S.d.DistribucionesSocios.filter(x => String(x.Periodo).slice(0,7) === mes);
+  const rep = hecho ? c.utilidad - fondo : c.utilidad - c.fondo;
+  return `<div class="card"><div class="bar" style="margin:0"><div class="lbl sp">Cierre de ${mesTxt(mes)}</div><span class="badge ${hecho ? '' : 'w'}">${hecho ? '🔒 Cerrado' : 'Abierto'}</span></div>
+    <div class="row"><div class="t">💰 Ingresos</div><span class="amt pos">${money(c.ingresos)}</span></div>
+    <div class="row"><div class="t">🧾 Gastos</div><span class="amt neg">${money(-c.gastos)}</span></div>
+    <div class="row"><div class="t">🐷 Fondo de emergencias${hecho ? '' : ' (10% sugerido)'}</div><span class="amt">${money(hecho ? fondo : c.fondo)}</span></div>
+    ${c.socios.map(s => { const pag = sum(dist.filter(x => x.Socio === s.ID), x => x.Valor), deb = hecho ? pag : Math.round(rep * s.pct);
+      return `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(deb)}</span><span class="badge ${pag ? '' : 'w'}">${pag ? '✓ Pagado' : 'Pendiente'}</span></div>`; }).join('')}
+    <div class="bar" style="margin:10px 0 0">${ADMIN ? (hecho ? '<button class="btn ghost" data-pdf>📄 PDF del cierre</button><span class="sp"></span><button class="btn red" data-reabrir>🔓 Reabrir mes</button>'
+      : c.utilidad > 0 ? '<button class="btn" data-dist>🔒 Cerrar mes</button>' : '') : ''}</div></div>`;
+}
+
+/* Dashboard de la obra */
 function obra() {
-  const rows = S.d.GastosConstruccion, por = {};
-  rows.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); });
-  const vis = S.chip ? rows.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : rows;
-  return `
-  <div class="card hero"><div class="lbl">${S.chip ? esc(S.chip) : 'Total obra'}</div><div class="big">${money(sum(vis, r => r.valor))}</div></div>
-  <div class="chips">${Object.entries(por).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<button class="chip ${S.chip === k ? 'on' : ''}" data-chip="${esc(k)}">${esc(k)} · ${money(v)}</button>`).join('')}</div>
-  ${lista('GastosConstruccion', vis)}`;
+  const rows = S.d.GastosConstruccion, vis = rows.filter(r => enFiltro(r.Fecha)), por = {}, sub = {};
+  vis.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
+  const lst = S.chip ? vis.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : vis;
+  const fact = vis.filter(r => r.factura).length;
+  return `${filtro()}
+  <div class="card hero"><div class="lbl">Total obra${S.anio ? '' : ' (todo)'}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
+    <div style="opacity:.85;font-size:13px">${vis.length} gastos · ${fact} con factura · total histórico ${money(sum(rows, r => r.valor))}</div></div>
+  <div class="two">
+    ${S.anio ? `<div class="card"><div class="lbl">Gasto por mes · ${S.anio}</div>${barras(porMes(rows, 'Fecha', r => r.valor), '#B45309')}</div>` : ''}
+    <div class="card"><div class="lbl">Por concepto</div>${hbars(por, '#B45309')}</div>
+    <div class="card"><div class="lbl">Por tipo de gasto</div>${hbars(sub, '#0F766E')}</div>
+  </div>
+  <div class="chips" style="margin-top:12px">${Object.keys(por).map(k => `<button class="chip ${S.chip === k ? 'on' : ''}" data-chip="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+  ${lista('GastosConstruccion', lst, true)}`;
 }
 
 function tabla(tab, tablas) {
@@ -193,24 +285,29 @@ function tabla(tab, tablas) {
   const ents = t === 'Cuenta' ? [...new Set(rows.map(r => r.Entidad))] : [];
   if (t === 'Cuenta' && S.ent) rows = rows.filter(r => r.Entidad === S.ent);
   return `<div class="bar"><div class="seg">${tablas.map(n => `<button data-sub="${tab}:${n}" class="${t === n ? 'on' : ''}">${T[n].label}</button>`).join('')}</div></div>
+  ${T[t].campo ? filtro() : ''}
   ${ents.length ? `<div class="chips">${ents.map(e => `<button class="chip ${S.ent === e ? 'on' : ''}" data-ent="${esc(e)}">${esc(ent(e))} · ${money(saldos()[e])}</button>`).join('')}</div>` : ''}
   ${lista(t, rows)}`;
 }
 
-function lista(t, rows) {
+function lista(t, rows, yaFiltrado) {
   const c = T[t], q = S.q.toLowerCase();
+  if (c.campo && !yaFiltrado) rows = rows.filter(r => enFiltro(r[c.campo]));
   rows = rows.filter(r => !q || JSON.stringify(r).toLowerCase().includes(q) || (c.title(r) + c.sub(r)).toLowerCase().includes(q));
-  if (c.sort) rows = rows.slice().sort((a, b) => String(b[c.sort]).localeCompare(String(a[c.sort])));
-  return `<div class="bar"><input class="search" id="q" placeholder="Buscar…" value="${esc(S.q)}">${c.onlyDelete ? '' : `<button class="btn" data-new="${t}">+ Nuevo</button>`}</div>
+  if (c.campo) rows = rows.slice().sort((a, b) => String(b[c.campo]).localeCompare(String(a[c.campo])));
+  const tot = c.amt ? sum(rows, r => (c.sign(r) || 1) * c.amt(r)) : 0;
+  return `<div class="bar"><input class="search" id="q" placeholder="Buscar…" value="${esc(S.q)}">${c.ro || !ADMIN ? '' : `<button class="btn" data-new="${t}">+ Nuevo</button>`}</div>
+  ${c.amt && c.campo ? `<div class="s" style="margin:-4px 2px 8px">${rows.length} registros · total <b>${money(tot)}</b></div>` : ''}
   <div class="card">${rows.map(r => { const s = c.sign(r), b = c.badge && c.badge(r);
     return `<div class="row tap" data-open="${t}:${esc(ID(r))}"><div class="t"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div></div>
       ${b ? `<span class="badge ${b === 'Pagado' ? '' : 'w'}">${esc(b)}</span>` : ''}
-      ${c.amt ? `<span class="amt ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${money((s || 1) * c.amt(r))}</span>` : ''}</div>`; }).join('') || '<div class="empty">Nada por aquí todavía</div>'}</div>`;
+      ${c.amt ? `<span class="amt ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${money((s || 1) * c.amt(r))}</span>` : ''}</div>`; }).join('') || '<div class="empty">Nada en este periodo</div>'}</div>`;
 }
 
 /* ---------- formulario ---------- */
 function abrir(html) { $('#sheet-in').innerHTML = html; $('#sheet').style.display = 'flex'; }
 function cerrar() { $('#sheet').style.display = 'none'; }
+const mesAbierto = () => { const c = cerrados(); let [y, m] = hoy().slice(0,7).split('-').map(Number); while (c.has(ym(y, m))) { m++; if (m > 12) { m = 1; y++; } } return ym(y, m) + '-01'; };
 
 function campo([k, tipo], v) {
   const opts = (list, cur) => '<option value=""></option>' + list.map(([id, n]) => `<option value="${esc(id)}" ${trim(cur) === trim(id) ? 'selected' : ''}>${esc(n)}</option>`).join('');
@@ -222,31 +319,37 @@ function campo([k, tipo], v) {
   if (tipo === 'bool') return lab + `<select id="f-${k}" name="${k}">${opts([['TRUE','Sí'],['FALSE','No']], v === '' ? 'TRUE' : String(v).toUpperCase())}</select>`;
   if (tipo === 'num') return lab + `<input id="f-${k}" name="${k}" type="number" inputmode="decimal" step="any" value="${esc(v)}">`;
   if (tipo === 'date') return lab + `<input id="f-${k}" name="${k}" type="date" value="${esc(v)}">`;
-  if (tipo === 'month') return lab + `<input id="f-${k}" name="${k}" type="month" value="${esc(String(v).slice(0,7))}">`;
+  if (tipo === 'periodo') { const y = +String(v).slice(0,4) || +hoy().slice(0,4), m = String(v).slice(5,7), c = cerrados();
+    return lab + `<div class="filt" style="margin:0"><select id="f-${k}" name="${k}_m">${MESES.map((n, i) => { const mm = String(i + 1).padStart(2, '0'); return `<option value="${mm}" ${mm === m ? 'selected' : ''}>${n}${c.has(y + '-' + mm) ? ' 🔒' : ''}</option>`; }).join('')}</select>
+      <select name="${k}_y" aria-label="Año">${[y - 1, y, y + 1].map(a => `<option ${a === y ? 'selected' : ''}>${a}</option>`).join('')}</select></div>`; }
   if (tipo === 'tel') return lab + `<input id="f-${k}" name="${k}" type="tel" value="${esc(v)}">`;
   if (tipo === 'list') { const t = S.form.t, vals = [...new Set(S.d[t].map(r => trim(r[k])).filter(Boolean))];
     return lab + `<input id="f-${k}" name="${k}" list="l-${k}" value="${esc(v)}"><datalist id="l-${k}">${vals.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`; }
   if (tipo === 'foto') return lab + (v ? `<button type="button" class="btn ghost" data-foto="${esc(v)}">🧾 Ver factura</button> ` : '') +
-    `<input id="f-${k}" name="_foto" type="file" accept="image/*" style="margin-top:6px">`;
+    (ADMIN ? `<input id="f-${k}" name="_foto" type="file" accept="image/*" style="margin-top:6px">` : '');
   return lab + `<input id="f-${k}" name="${k}" value="${esc(v)}">`;
 }
 
 function form(t, id) {
-  const r = id ? S.d[t].find(x => ID(x) === id) : null;
-  if (t === 'Cuenta' && r && T.Cuenta.locked(r)) return toast('Este movimiento lo creó un pago, gasto o distribución: cámbialo allí.');
+  const r = id ? S.d[t].find(x => ID(x) === id) : null, c = T[t];
   S.form = { t, id };
-  const nuevo = { Fecha: hoy(), FechaPago: hoy(), Periodo: S.mes + '-01', Activo: 'TRUE', Tipo: 'Egreso', MetodoPago: 'CTA01', Entidad: t === 'GastosConstruccion' ? 'Davivienda' : 'CTA01' };
+  const nuevo = { Fecha: hoy(), Periodo: mesAbierto(), Activo: 'TRUE', Tipo: 'Egreso', MetodoPago: 'CTA01', Entidad: t === 'GastosConstruccion' ? 'Davivienda' : 'CTA01' };
   const v = k => r ? (r[k] ?? '') : (nuevo[k] ?? '');
-  const only = T[t].onlyDelete;
-  abrir(`<form id="frm"><h2>${r ? esc(T[t].title(r)) : 'Nuevo · ' + T[t].label}</h2>
-    ${only ? `<p class="s">${esc(T[t].sub(r))} · <b>${money(T[t].amt(r))}</b></p><p class="s">Para corregirlo, bórralo y vuelve a distribuir el mes.</p>` : F[t].map(f => campo(f, v(f[0]))).join('')}
-    <div class="bar" style="margin-top:16px">${r ? '<button type="button" class="btn red" id="del">🗑 Borrar</button>' : ''}<span class="sp"></span>
-      <button type="button" class="btn ghost" id="cancel">Cancelar</button>${only ? '' : '<button class="btn" id="save">✓ Guardar</button>'}</div></form>`);
+  const mesCerrado = r && c.campo && cerrados().has(String(r[c.campo]).slice(0,7));
+  const porLink = t === 'Cuenta' && r && c.locked(r);
+  const ro = !ADMIN || c.ro || mesCerrado || porLink;
+  const aviso = !ADMIN ? '' : mesCerrado ? 'Este mes está cerrado 🔒. Reábrelo desde el cierre para cambiarlo.' : porLink ? 'Este movimiento lo creó un pago, gasto o cierre: cámbialo allí.' : c.ro ? 'Para corregirlo, reabre el mes desde el cierre.' : '';
+  abrir(`<form id="frm" class="${ro ? 'ro' : ''}"><h2>${r ? esc(c.title(r)) : 'Nuevo · ' + c.label}</h2>
+    ${aviso ? `<div class="note">${aviso}</div>` : ''}
+    ${r && c.amt ? `<p class="s">${esc(c.sub(r))} · <b>${money(c.amt(r))}</b></p>` : ''}
+    ${F[t] ? F[t].map(f => campo(f, v(f[0]))).join('') : ''}
+    <div class="bar" style="margin-top:16px">${r && !ro ? '<button type="button" class="btn red" id="del">🗑 Borrar</button>' : ''}<span class="sp"></span>
+      <button type="button" class="btn ghost" id="cancel">${ro ? 'Cerrar' : 'Cancelar'}</button>${ro ? '' : '<button class="btn" id="save">✓ Guardar</button>'}</div></form>`);
 }
 
 /* al elegir apartamento en un pago: pone canon e inquilino activo */
 function autollenar(e) {
-  if (S.form.t !== 'PagosArriendos' || e.target.name !== 'Apartamento') return;
+  if (!S.form || S.form.t !== 'PagosArriendos' || e.target.name !== 'Apartamento') return;
   const a = by('Apartamentos', e.target.value), i = S.d.Inquilinos.find(x => x.Apartamento === a.ID && isTrue(x.Activo));
   const f = $('#frm');
   if (i) f.Inquilino.value = i.ID;
@@ -256,7 +359,7 @@ function autollenar(e) {
 
 function fotoADataUrl(file) {   // achica la foto para que suba rápido
   return new Promise((ok, ko) => { const img = new Image(); img.onload = () => {
-    const m = 1600 / Math.max(img.width, img.height), s = Math.min(1, m), c = document.createElement('canvas');
+    const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     ok(c.toDataURL('image/jpeg', .8)); URL.revokeObjectURL(img.src); }; img.onerror = ko; img.src = URL.createObjectURL(file); });
 }
@@ -264,50 +367,55 @@ function fotoADataUrl(file) {   // achica la foto para que suba rápido
 async function guardar(ev) {
   ev.preventDefault();
   const { t, id } = S.form, f = $('#frm'), o = {};
-  F[t].forEach(([k, tipo]) => { if (tipo === 'foto') return; let x = f[k].value.trim();
-    if (tipo === 'num') x = x === '' ? '' : +x; if (tipo === 'month') x = x ? x + '-01' : ''; if (tipo === 'bool') x = x === 'TRUE'; o[k] = x; });
-  const req = { PagosArriendos: ['Apartamento','Periodo','ValorPagado','MetodoPago'], GastosConstruccion: ['concepto','valor'], Gastos: ['concepto','valor','Entidad'],
-    Cuenta: ['Tipo','Concepto','Valor','Entidad'], Apartamentos: ['Apartamento'], Inquilinos: ['Nombre'] }[t] || [];
+  F[t].forEach(([k, tipo]) => { if (tipo === 'foto') return;
+    if (tipo === 'periodo') { o[k] = f[k + '_y'].value + '-' + f[k + '_m'].value + '-01'; return; }
+    let x = f[k].value.trim(); if (tipo === 'num') x = x === '' ? '' : +x; if (tipo === 'bool') x = x === 'TRUE'; o[k] = x; });
+  const req = { PagosArriendos: ['Apartamento','ValorPagado','MetodoPago'], GastosConstruccion: ['concepto','valor'], Gastos: ['Fecha','concepto','valor','Entidad'],
+    Cuenta: ['Fecha','Tipo','Concepto','Valor','Entidad'], Apartamentos: ['Apartamento'], Inquilinos: ['Nombre'] }[t] || [];
   const falta = req.find(k => o[k] === '' || o[k] == null);
   if (falta) return toast('Falta: ' + (LBL[falta] || falta));
-  if (t === 'PagosArriendos') { o.Saldo = (+o.ValorEsperado || 0) - (+o.ValorPagado || 0); o.Estado = o.Saldo > 0 ? 'Parcial' : 'Pagado'; }
-  if (id) o[t === 'GastosConstruccion' || t === 'Gastos' ? 'id' : 'ID'] = id;
+  const campoMes = T[t].campo; if (campoMes && cerrados().has(String(o[campoMes]).slice(0,7))) return toast(mesTxt(o[campoMes]) + ' está cerrado 🔒. Elige otro mes.');
+  if (t === 'PagosArriendos') { if (!id) o.FechaPago = hoy(); o.Saldo = (+o.ValorEsperado || 0) - (+o.ValorPagado || 0); o.Estado = o.Saldo > 0 ? 'Parcial' : 'Pagado'; }
+  if (id) o[idKey(t)] = id;
   const file = f._foto && f._foto.files[0];
   const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
   try { if (file) o._foto = await fotoADataUrl(file); await call('guardar', t, o); cerrar(); toast('Guardado ✓'); await load(); }
   catch (e) { toast('No se guardó: ' + (e.message || e)); b.disabled = false; b.textContent = '✓ Guardar'; }
 }
 
-async function borrar(btn) {
-  if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.textContent = '¿Seguro? Toca otra vez'; return; }
-  btn.disabled = true; btn.textContent = 'Borrando…';
-  try { await call('borrar', S.form.t, S.form.id); cerrar(); toast('Borrado'); await load(); }
-  catch (e) { toast('No se borró: ' + (e.message || e)); btn.disabled = false; }
+async function confirmar(btn, fn, okTxt) {   // primer toque pide confirmar, el segundo ejecuta
+  if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.dataset.txt = btn.textContent; btn.textContent = '¿Seguro? Toca otra vez'; return; }
+  btn.disabled = true; btn.textContent = 'Un momento…';
+  try { await fn(); cerrar(); toast(okTxt); await load(); }
+  catch (e) { toast('No se pudo: ' + (e.message || e)); btn.disabled = false; btn.textContent = btn.dataset.txt; delete btn.dataset.ok; }
 }
 
-function formDistribuir() {
-  const c = calcDistribucion(S.d, S.mes, 10);
+function formCierre() {
+  const mes = mesSel(), c = calcDistribucion(S.d, mes, 10);
   S.form = { t: '_dist' };
-  abrir(`<form id="frm"><h2>Distribuir ${mesTxt(S.mes)}</h2>
-    <div class="row"><div class="t">Utilidad</div><span class="amt">${money(c.utilidad)}</span></div>
-    <label for="f-fondo">Al fondo de emergencias (10% sugerido)</label><input id="f-fondo" name="fondo" type="number" inputmode="numeric" value="${c.fondo}">
-    <label for="f-ent">Sale de la cuenta</label><select id="f-ent" name="ent">${S.d.Entidades.map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)}</option>`).join('')}</select>
-    <div id="rep" style="margin-top:10px"></div>
-    <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">↗ Distribuir</button></div></form>`);
+  abrir(`<form id="frm"><h2>Cerrar ${mesTxt(mes)}</h2>
+    <div class="row"><div class="t">Utilidad del mes</div><span class="amt">${money(c.utilidad)}</span></div>
+    <label for="f-fondo">1. Traslado al fondo de emergencias (obligatorio, 10% sugerido)</label><input id="f-fondo" name="fondo" type="number" inputmode="numeric" value="${c.fondo}">
+    <label for="f-ent">Sale de la cuenta (entra al Bolsillo Nu)</label><select id="f-ent" name="ent">${S.d.Entidades.map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)}</option>`).join('')}</select>
+    <label>2. Reparto a socios</label><div id="rep"></div>
+    <div class="note">Al cerrar, el mes queda bloqueado 🔒.</div>
+    <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">🔒 Cerrar mes</button></div></form>`);
   const pinta = () => { const fondo = +$('#f-fondo').value || 0, rep = c.utilidad - fondo;
-    $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">${esc(s.Socio)} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join(''); };
+    $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join(''); };
   $('#f-fondo').oninput = pinta; pinta();
 }
-async function distribuir(ev) {
+async function cerrarMes(ev) {
   ev.preventDefault();
-  const b = $('#save'); b.disabled = true; b.textContent = 'Distribuyendo…';
-  try { await call('distribuir', S.mes, +$('#f-fondo').value || 0, $('#f-ent').value); cerrar(); toast('Distribuido ✓'); await load(); }
-  catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '↗ Distribuir'; }
+  const fondo = +$('#f-fondo').value || 0;
+  if (fondo <= 0) return toast('El traslado al fondo es obligatorio');
+  const b = $('#save'); b.disabled = true; b.textContent = 'Cerrando…';
+  try { await call('distribuir', mesSel(), fondo, $('#f-ent').value); cerrar(); toast('Mes cerrado 🔒'); await load(); }
+  catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '🔒 Cerrar mes'; }
 }
 
-async function verFoto(ruta) {
+async function abrirUrl(fn, ...args) {
   const w = window.open('', '_blank');   // se abre ya, si no el celular la bloquea
-  try { const url = await call('verFactura', ruta); if (w) w.location = url; else location.href = url; }
+  try { const url = await call(fn, ...args); if (w) w.location = url; else location.href = url; }
   catch (e) { if (w) w.close(); toast(e.message || e); }
 }
 
@@ -315,21 +423,27 @@ async function verFoto(ruta) {
 document.addEventListener('click', e => {
   const x = e.target.closest('button,[data-open]'); if (!x) return;
   const d = x.dataset;
-  if (d.tab) { S.tab = d.tab; S.q = ''; render(); scrollTo(0, 0); }
+  if (d.tab) { S.tab = d.tab; S.q = ''; S.chip = ''; render(); scrollTo(0, 0); }
   else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
   else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); }
   else if (d.ent !== undefined) { S.ent = S.ent === d.ent ? '' : d.ent; render(); }
-  else if (d.mes) { const [y, m] = S.mes.split('-').map(Number), n = new Date(y, m - 1 + +d.mes, 1); S.mes = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); render(); }
   else if (d.new) form(d.new);
   else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
-  else if (d.dist !== undefined) formDistribuir();
-  else if (d.foto) verFoto(d.foto);
+  else if (d.dist !== undefined) formCierre();
+  else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
+  else if (d.pdf !== undefined) { toast('Creando PDF…'); abrirUrl('pdfCierre', mesSel()); }
+  else if (d.foto) abrirUrl('verFactura', d.foto);
   else if (x.id === 'cancel') cerrar();
-  else if (x.id === 'del') borrar(x);
+  else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');
   else if (x.id === 'reload') load();
+  else if (x.id === 'bell') abrirAvisos();
 });
-document.addEventListener('submit', e => S.form.t === '_dist' ? distribuir(e) : guardar(e));
-document.addEventListener('change', e => S.form && autollenar(e));
+document.addEventListener('submit', e => S.form.t === '_dist' ? cerrarMes(e) : guardar(e));
+document.addEventListener('change', e => {
+  if (e.target.id === 'f-anio') { S.anio = e.target.value; if (!S.anio) S.mes = ''; render(); }
+  else if (e.target.id === 'f-mes') { S.mes = e.target.value; render(); }
+  else autollenar(e);
+});
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') cerrar(); });
 
