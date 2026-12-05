@@ -102,6 +102,8 @@ document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>
 <?!= calcDistribucion + '\n' + pct_ ?>
 </script>
 <script>
+/* Google reescribe la etiqueta de formulario escrita tal cual dentro del código y lo rompe: por eso se arma con esta variable */
+const FORM = 'form';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = n => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(+n || 0)).toLocaleString('es-CO');
@@ -351,12 +353,12 @@ function form(t, id) {
   const porLink = t === 'Cuenta' && r && c.locked(r);
   const ro = !ADMIN || c.ro || mesCerrado || porLink;
   const aviso = !ADMIN ? '' : mesCerrado ? 'Este mes está cerrado 🔒. Reábrelo desde el cierre para cambiarlo.' : porLink ? 'Este movimiento lo creó un pago, gasto o cierre: cámbialo allí.' : c.ro ? 'Para corregirlo, reabre el mes desde el cierre.' : '';
-  abrir(`<form id="frm" class="${ro ? 'ro' : ''}"><h2>${r ? esc(c.title(r)) : 'Nuevo · ' + c.label}</h2>
+  abrir(`<${FORM} id="frm" class="${ro ? 'ro' : ''}"><h2>${r ? esc(c.title(r)) : 'Nuevo · ' + c.label}</h2>
     ${aviso ? `<div class="note">${aviso}</div>` : ''}
     ${r && c.amt ? `<p class="s">${esc(c.sub(r))} · <b>${money(c.amt(r))}</b></p>` : ''}
     ${F[t] ? F[t].map(f => campo(f, v(f[0]))).join('') : ''}
     <div class="bar" style="margin-top:16px">${r && !ro ? '<button type="button" class="btn red" id="del">🗑 Borrar</button>' : ''}<span class="sp"></span>
-      <button type="button" class="btn ghost" id="cancel">${ro ? 'Cerrar' : 'Cancelar'}</button>${ro ? '' : '<button class="btn" id="save">✓ Guardar</button>'}</div></form>`);
+      <button type="button" class="btn ghost" id="cancel">${ro ? 'Cerrar' : 'Cancelar'}</button>${ro ? '' : '<button class="btn" id="save">✓ Guardar</button>'}</div></${FORM}>`);
 }
 
 /* al elegir apartamento en un pago: pone canon e inquilino activo */
@@ -405,13 +407,13 @@ async function confirmar(btn, fn, okTxt) {   // primer toque pide confirmar, el 
 function formCierre() {
   const mes = mesSel(), c = calcDistribucion(S.d, mes, 10);
   S.form = { t: '_dist' };
-  abrir(`<form id="frm"><h2>Cerrar ${mesTxt(mes)}</h2>
+  abrir(`<${FORM} id="frm"><h2>Cerrar ${mesTxt(mes)}</h2>
     <div class="row"><div class="t">Utilidad del mes</div><span class="amt">${money(c.utilidad)}</span></div>
     <label for="f-fondo">1. Traslado al fondo de emergencias (obligatorio, 10% sugerido)</label><input id="f-fondo" name="fondo" type="number" inputmode="numeric" value="${c.fondo}">
     <label for="f-ent">Sale de la cuenta (entra al Bolsillo Nu)</label><select id="f-ent" name="ent">${S.d.Entidades.map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)}</option>`).join('')}</select>
     <label>2. Reparto a socios</label><div id="rep"></div>
     <div class="note">Al cerrar, el mes queda bloqueado 🔒.</div>
-    <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">🔒 Cerrar mes</button></div></form>`);
+    <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">🔒 Cerrar mes</button></div></${FORM}>`);
   const pinta = () => { const fondo = +$('#f-fondo').value || 0, rep = c.utilidad - fondo;
     $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join(''); };
   $('#f-fondo').oninput = pinta; pinta();
