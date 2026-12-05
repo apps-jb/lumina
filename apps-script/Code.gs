@@ -29,7 +29,10 @@ function crearClave() {
   Logger.log('Clave de Julián (administra): ' + a + '\nClave de Caro y David (solo ven): ' + l);
 }
 
+var SIN_CLAVES = true;   // por ahora todos entran y editan sin clave (pedido de Julián); false = vuelven las claves
+
 function rol_(k) {
+  if (SIN_CLAVES) return 'admin';
   var p = PropertiesService.getScriptProperties().getProperties();
   return !k ? null : k === p.CLAVE ? 'admin' : k === p.CLAVE_LECTURA ? 'lector' : null;
 }

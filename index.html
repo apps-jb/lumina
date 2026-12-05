@@ -61,11 +61,11 @@
   function aviso(t) { msgT.innerHTML = t; msg.style.display = 'flex'; if (fr) { fr.remove(); fr = null; } }
   function abrir() {
     msg.style.display = 'none';
-    if (!k) { aviso('Pega tu clave para entrar. Solo se pide una vez en este aparato.'); document.getElementById('msg-b').style.display = 'none'; document.getElementById('kf').style.display = 'block'; return; }
+    if (false && !k) { aviso('Pega tu clave para entrar. Solo se pide una vez en este aparato.'); document.getElementById('msg-b').style.display = 'none'; document.getElementById('kf').style.display = 'block'; return; }
     if (navigator.onLine === false) { aviso('Sin conexión. Conéctate a internet para ver tus rentas.'); return; }
     fr = document.createElement('iframe');
     fr.allow = 'clipboard-write; web-share; publickey-credentials-get *; publickey-credentials-create *';
-    fr.src = APP + '?k=' + encodeURIComponent(k);
+    fr.src = APP + (k ? '?k=' + encodeURIComponent(k) : '');
     document.body.appendChild(fr);
   }
   document.getElementById('msg-b').addEventListener('click', abrir);

@@ -1,5 +1,6 @@
 # Cada cambio en apps-script/ que llega a main se sube solo a Apps Script y actualiza la MISMA implementación (el link /exec no cambia).
-# Secretos (Settings > Secrets and variables > Actions): CLASPRC_JSON, SCRIPT_ID y DEPLOYMENT_ID.
+# Secretos (Settings > Secrets and variables > Actions): CLASPRC_JSON y SCRIPT_ID.
+# DEPLOYMENT_ID es el de la URL /exec que usa la app (no es secreto).
 name: Publicar en Apps Script
 
 on:
@@ -9,6 +10,9 @@ on:
   workflow_dispatch:
 
 concurrency: apps-script
+
+env:
+  DEPLOYMENT_ID: AKfycbxV9quOBwRlWM-R8C0SO2-td3AmzRG_pdluA1RxM4A9mgNd5-TfJzUnxmayPJc8E7kC
 
 jobs:
   publicar:
@@ -25,9 +29,8 @@ jobs:
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
           SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
-          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
         run: |
-          test -n "$CLASPRC_JSON" && test -n "$SCRIPT_ID" && test -n "$DEPLOYMENT_ID" || { echo "Faltan los secretos CLASPRC_JSON, SCRIPT_ID o DEPLOYMENT_ID"; exit 1; }
+          test -n "$CLASPRC_JSON" && test -n "$SCRIPT_ID" || { echo "Faltan los secretos CLASPRC_JSON o SCRIPT_ID"; exit 1; }
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
           printf '{"scriptId":"%s","rootDir":".","scriptExtensions":[".gs"]}' "$SCRIPT_ID" > .clasp.json
           clasp push -f
