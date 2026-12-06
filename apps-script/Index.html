@@ -9,10 +9,12 @@
   --in:#059669;--out:#E11D48;--warn:#B45309;--warn-soft:#FFF1D6;--ok-soft:#D9F7EC;--r:16px;
   --hero:linear-gradient(135deg,#1E0B3F 0%,#3B0F7A 50%,#6D28D9 100%);
   --head:linear-gradient(120deg,#2E1065,#5B21B6 70%,#7C3AED);--shadow:0 1px 2px rgba(30,11,63,.05),0 10px 28px -14px rgba(46,16,101,.35);
-  --viz-bar:#6D28D9;--viz-mute:#DCD2F4;--viz-track:#EEE9F8;--viz-grid:rgba(26,21,48,.08);--viz-gastos:#E8577A;--viz-fondo:#E8A33D;--viz-s1:#6D28D9;--viz-s2:#0E9F8E}
+  --viz-bar:#6D28D9;--viz-mute:#DCD2F4;--viz-track:#EEE9F8;--viz-grid:rgba(26,21,48,.08);--viz-gastos:#E8577A;--viz-fondo:#E8A33D;--viz-s1:#6D28D9;--viz-s2:#0E9F8E;
+  --c0:#7C3AED;--c1:#DB2777;--c2:#0D9488;--c3:#D97706;--c4:#2563EB;--c5:#059669;--c6:#EA580C;--c7:#0891B2;--c8:#4F46E5;--c9:#E11D48;--c10:#65A30D;--c11:#C026D3}
 [data-theme=dark]{--bg:#0D0A18;--card:#17122A;--ink:#ECE8F7;--muted:#A39BBF;--line:#2A2342;--brand:#A78BFA;--brand-soft:#2A1F4D;--warn-soft:#3A2A0C;--ok-soft:#0F3328;
   --hero:linear-gradient(135deg,#140828 0%,#2E1065 55%,#5B21B6 100%);--head:linear-gradient(120deg,#22094F,#4C1D95 70%,#6D28D9);--shadow:0 10px 28px -14px rgba(0,0,0,.6);
-  --viz-bar:#9B7BF0;--viz-mute:#3A2E5E;--viz-track:#241C3D;--viz-grid:rgba(255,255,255,.07);--viz-gastos:#E0607F;--viz-fondo:#C98A30;--viz-s1:#9B7BF0;--viz-s2:#1FA898}
+  --viz-bar:#9B7BF0;--viz-mute:#3A2E5E;--viz-track:#241C3D;--viz-grid:rgba(255,255,255,.07);--viz-gastos:#E0607F;--viz-fondo:#C98A30;--viz-s1:#9B7BF0;--viz-s2:#1FA898;
+  --c0:#A78BFA;--c1:#F472B6;--c2:#2DD4BF;--c3:#FBBF24;--c4:#60A5FA;--c5:#34D399;--c6:#FB923C;--c7:#22D3EE;--c8:#818CF8;--c9:#FB7185;--c10:#A3E635;--c11:#E879F9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
 header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;max-width:980px;margin:auto}
@@ -110,15 +112,15 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .cc-cols{position:absolute;inset:0;display:flex}
 .cc-c{position:relative;flex:1;outline:0;cursor:default}
 .cc-c i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(24px,62%);background:var(--viz-bar);border-radius:4px 4px 0 0;transition:opacity .15s}
-.cc.foco .cc-c i{background:var(--viz-mute)}.cc.foco .cc-c.on i{background:var(--viz-bar)}
-.cc-c:hover i,.cc-c:focus-visible i{opacity:.78}.cc-c:focus-visible{box-shadow:inset 0 0 0 2px var(--brand-soft);border-radius:6px}
+.cc.foco .cc-c:not(.on) i{opacity:.28}
+.cc-c:hover i,.cc-c:focus-visible i{filter:brightness(1.12)}.cc-c:focus-visible{box-shadow:inset 0 0 0 2px var(--brand-soft);border-radius:6px}
 .cc-v{position:absolute;left:50%;transform:translateX(-50%);margin-bottom:5px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cc-x{display:flex;margin-left:34px;padding-top:6px}.cc-x span{flex:1;text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap}.cc-x span.on{color:var(--ink);font-weight:700}
 .hb{display:block;margin:0 -6px;padding:7px 6px;border-radius:10px}
 .hb .hd{display:flex;align-items:baseline;gap:8px;font-size:13.5px;margin-bottom:6px}.hb .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .hb .p{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .hb .tr{height:8px;background:var(--viz-track);border-radius:99px}.hb .tr i{display:block;height:100%;min-width:4px;background:var(--viz-bar);border-radius:99px}
-.hb.tap{cursor:pointer}.hb.tap:hover{background:var(--bg)}.hb.on{background:var(--brand-soft)}.hbs.sel .hb:not(.on) .tr i{background:var(--viz-mute)}
+.hb.tap{cursor:pointer}.hb.tap:hover{background:var(--bg)}.hb.on{background:var(--brand-soft)}.hbs.sel .hb:not(.on) .tr i{opacity:.28}
 .hb .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 .seg-bar{display:flex;gap:2px;height:28px;margin:4px 0 6px}.seg-bar i{display:flex;align-items:center;padding:0 7px;border-radius:4px;font:700 11px system-ui;font-style:normal;color:#fff;overflow:hidden;white-space:nowrap;min-width:3px}
 .seg-bar i.osc{color:#1A1530}
@@ -284,16 +286,18 @@ function columnas(items, o) {
   <figure class="cc${foco ? ' foco' : ''}" role="img" aria-label="${esc(o.nombre || 'Gráfico por mes')}">
     <div class="cc-plot">${[.5, 1].map(f => `<div class="cc-g" style="bottom:${f * 100}%"><span>${corto(max * f)}</span></div>`).join('')}<div class="cc-g" style="bottom:0;border:0"><span>0</span></div>
       <div class="cc-cols">${items.map((it, i) => { const h = it.v / max * 100, lab = it.v && (i === isel || (i === imax && !(isel >= 0 && items[isel].v === it.v)));
-        return `<div class="cc-c${it.on !== false ? ' on' : ''}" tabindex="0" data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%)"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
+        return `<div class="cc-c${it.on !== false ? ' on' : ''}" tabindex="0" data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%);background:var(--c${it.c ?? i % 12})"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
     <div class="cc-x">${items.map((it, i) => `<span class="${foco && it.on !== false ? 'on' : ''}">${i % cada ? '' : esc(it.l)}</span>`).join('')}</div></figure>`;
 }
+/* cada nombre tiene siempre el mismo color (no cambia al filtrar) */
+const colorDe = k => Math.abs([...String(k)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) % 12;
 /* barras horizontales: nombre y valor arriba, barra delgada abajo, todas del mismo color */
 function hbars(obj, tap) {   // tap: al tocar una barra filtra la lista por ese nombre
   const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1])), tot = e.reduce((s, x) => s + x[1], 0);
   if (!e.length) return '<div class="empty">Sin datos</div>';
   return `<div class="hbs${tap && S.chip ? ' sel' : ''}">${e.map(([k, v]) => `<div class="hb${tap ? ' tap' : ''}${tap && S.chip === k ? ' on' : ''}"${tap ? ` data-chip="${esc(k)}" role="button" tabindex="0"` : ''}>
     <div class="hd"><span class="n" title="${esc(k)}">${esc(k)}</span><span class="p">${Math.round(tot ? v / tot * 100 : 0)}%</span><span class="v">${money(v)}</span></div>
-    <div class="tr"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>`;
+    <div class="tr"><i style="width:${(v / max * 100).toFixed(1)}%;background:var(--c${colorDe(k)})"></i></div></div>`).join('')}</div>`;
 }
 /* barra partida: cómo se reparte un total (gastos, fondo, socios). partes: [{n, v, c, osc}] */
 function partida(partes, total) {
@@ -301,14 +305,14 @@ function partida(partes, total) {
   return `<div class="seg-bar" role="img" aria-label="${esc(partes.map(p => p.n + ' ' + money(p.v)).join(', '))}">${partes.map(p => { const pc = p.v / total * 100;
     return `<i class="${p.osc ? 'osc' : ''}" style="flex:${p.v} 1 0;background:${p.c}" tabindex="0" data-tt="${esc(p.n + ' · ' + money(p.v) + ' · ' + Math.round(pc) + '%')}">${pc >= 11 ? Math.round(pc) + '%' : ''}</i>`; }).join('')}</div>`;
 }
-const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ l: MESES[i].slice(0,3), t: MESES[i] + ' ' + (S.anio || hoy().slice(0,4)), on: !S.mes || +S.mes === i + 1,
+const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ c: i, l: MESES[i].slice(0,3), t: MESES[i] + ' ' + (S.anio || hoy().slice(0,4)), on: !S.mes || +S.mes === i + 1,
   v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
 /* todos los meses entre el primer y el último dato (los registros sin fecha no entran) */
 function porRango(rows, campo, val) {
   const ms = rows.map(r => String(r[campo]).slice(0,7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort(), out = [];
   if (!ms.length) return out;
   let [y, m] = ms[0].split('-').map(Number); const fin = ms[ms.length - 1];
-  for (;;) { const k = ym(y, m); out.push({ l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), t: MESES[m - 1] + ' ' + y, v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
+  for (;;) { const k = ym(y, m); out.push({ c: m - 1, l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), t: MESES[m - 1] + ' ' + y, v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
   return out;
 }
 /* cambio contra el mes anterior: sube = verde si subir es bueno */
