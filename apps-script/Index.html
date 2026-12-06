@@ -486,7 +486,7 @@ async function pdf(mes) {
     abrir(`<h2>${esc(tit)}</h2><p class="s">Listo. Si arriba no te salió el botón para compartir, usa estos:</p>
       <div class="bar">${navigator.canShare && navigator.canShare({ files: [file] }) ? '<button class="btn" id="share">📤 Compartir</button>' : ''}
       <a class="btn ghost" style="text-decoration:none" href="${url}" download="${esc(r.nombre)}" target="_blank">⬇️ Descargar</a><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cerrar</button></div>`);
-    const b = $('#share'); if (b) b.onclick = () => navigator.share({ files: [file], title: r.nombre }).catch(() => {});
+    const b = $('#share'); if (b) b.onclick = () => navigator.share({ files: [file] }).catch(() => {});
   } catch (e) { abrir(`<h2>${esc(tit)}</h2><div class="note">No se pudo: ${esc(e.message || e)}</div>`); }
 }
 async function abrirUrl(titulo, fn, ...args) {   // primero se genera; luego un botón que el usuario toca (los celulares bloquean ventanas abiertas solas)

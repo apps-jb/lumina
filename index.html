@@ -88,7 +88,7 @@
     document.getElementById('pdf-a').href = url;
     var sh = document.getElementById('pdf-s');
     sh.style.display = navigator.canShare && navigator.canShare({ files: [file] }) ? '' : 'none';
-    sh.onclick = function () { navigator.share({ files: [file], title: d.nombre }).catch(function () {}); };
+    sh.onclick = function () { navigator.share({ files: [file] }).catch(function () {}); };
     pdfBox.style.display = 'flex';
   });
   document.getElementById('pdf-c').addEventListener('click', function () { pdfBox.style.display = 'none'; });

@@ -237,7 +237,7 @@ function pdfCierre(k, mes) {
   var d = getData(k), c = calcDistribucion(d, mes, 10);
   if (!c.yaHecho) throw new Error('Primero cierra el mes');
   var html = cierreHtml_(d, mes, HtmlService.createHtmlOutputFromFile('Logo').getContent());
-  var nombre = 'Lumina - Cierre ' + nombreMes_(mes) + '.pdf';
+  var nombre = 'Lumina-Cierre-' + nombreMes_(mes).replace(' ', '-') + '.pdf';   // sin espacios: WhatsApp en iPhone muestra "Unknown" con nombres raros
   // se manda el PDF mismo al celular (no a Drive) para abrirlo y compartirlo por WhatsApp
   return { nombre: nombre, b64: Utilities.base64Encode(Utilities.newBlob(html, 'text/html', 'c.html').getAs('application/pdf').getBytes()) };
 }
