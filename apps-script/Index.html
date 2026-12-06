@@ -143,6 +143,19 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .ro input,.ro select{pointer-events:none;opacity:.75}
 .two{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:760px){.two{grid-template-columns:1fr 1fr}.two .card{margin:0}}
 .note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:8px 0}
+.reg-top .reg-big{font-size:28px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-top:2px}.reg-top .reg-big small{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+.reg-top .s{color:var(--muted);font-size:13px;margin-top:2px}.reg-top .warn{color:var(--warn)}
+.reg-tr{height:8px;background:var(--viz-track);border-radius:99px;margin-top:12px}.reg-tr i{display:block;height:100%;background:var(--viz-bar);border-radius:99px}
+.card.reg-grp{padding:0 14px}.card.reg-grp>.lbl:first-child{display:flex;justify-content:space-between;gap:10px;margin:0 -14px}.reg-tot{font-variant-numeric:tabular-nums;opacity:.92}
+.reg{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.reg-grp>.lbl+.reg{border-top:0}
+.reg .t{flex:1;min-width:0}.reg .t>div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg .s{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:none;background:color-mix(in srgb,var(--ac,var(--brand)) 16%,var(--card))}
+.reg-ic.gas{background:color-mix(in srgb,var(--out) 12%,var(--card))}
+.reg-ic.ini{border-radius:99px;font:800 14px system-ui;color:var(--ac,var(--brand));letter-spacing:.3px}
+.reg-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.reg.off{opacity:.6}.reg:hover .t>div:first-child{color:var(--brand)}
+.reg-aptos{margin:0 0 12px}.apto.tap{cursor:pointer;box-shadow:var(--shadow)}.apto.tap:hover{border-color:var(--ac)}.apto.libre{opacity:.75}
 </style>
 </head>
 <body>
@@ -585,6 +598,54 @@ function tabla(tab, tablas) {
   ${lista(t, rows)}`;
 }
 
+/* Registros: resumen arriba y cada lista con el estilo de las tarjetas (color de cada apartamento, meses agrupados) */
+const iniciales = n => trim(n).split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase() || '?';
+const acAp = id => `--ac:var(--c${colorDe(apt(id))})`;
+function registros(t, rows, tot) {
+  const d = S.d, per = S.mes ? mesTxt(ym(S.anio, S.mes)) : S.anio ? 'Año ' + S.anio : 'Todos los años';
+  const resumen = (titulo, big, meta, extra) => `<div class="card reg-top"><div class="lbl">${titulo}</div><div class="reg-big">${big}</div><div class="s">${meta}</div>${extra || ''}</div>`;
+  const vacio = txt => `<div class="card empty">${txt}</div>`;
+  const porMesGrupos = (campo, fila, val) => { const g = {}; rows.forEach(r => { const k = String(r[campo] || '').slice(0, 7) || 'sin'; (g[k] = g[k] || []).push(r); });
+    return Object.keys(g).sort().reverse().map(k => `<div class="card reg-grp"><div class="lbl"><span>${k === 'sin' ? 'Sin fecha' : esc(mesTxt(k))}</span><span class="reg-tot">${money(sum(g[k], val))}</span></div>${g[k].map(fila).join('')}</div>`).join(''); };
+
+  if (t === 'PagosArriendos') {
+    const esp = sum(rows, r => r.ValorEsperado || by('Apartamentos', r.Apartamento).Canon), pc = esp ? Math.min(100, tot / esp * 100) : 0, parc = rows.filter(r => trim(r.Estado) && trim(r.Estado) !== 'Pagado').length;
+    const fila = r => { const b = trim(r.Estado), falta = (+r.ValorEsperado || 0) - (+r.ValorPagado || 0);
+      return `<div class="reg tap" data-open="${t}:${esc(ID(r))}" style="${acAp(r.Apartamento)}"><span class="reg-ic">🏠</span>
+        <div class="t"><div>${esc(apt(r.Apartamento))}</div><div class="s">${esc(inq(r.Inquilino))} · pagó ${esc(fecha(r.FechaPago))} · ${esc(ent(r.MetodoPago))}</div></div>
+        <div class="reg-r"><span class="amt">${money(r.ValorPagado)}</span>${b ? `<span class="badge ${b === 'Pagado' ? '' : 'w'}">${b === 'Pagado' ? '✓ ' : ''}${esc(b)}${b !== 'Pagado' && falta > 0 ? ' · falta ' + money(falta) : ''}</span>` : ''}</div></div>`; };
+    return resumen('💵 Pagos recibidos · ' + esc(per), money(tot), `${rows.length} pago${rows.length === 1 ? '' : 's'}${parc ? ` · <b class="warn">${parc} parcial${parc === 1 ? '' : 'es'}</b>` : ''}${esp ? ' · de ' + money(esp) + ' esperado' : ''}`,
+      esp ? `<div class="tr reg-tr"><i style="width:${pc.toFixed(1)}%"></i></div>` : '') + (rows.length ? porMesGrupos('Periodo', fila, r => r.ValorPagado) : vacio('No hay pagos en este periodo'));
+  }
+  if (t === 'Gastos') {
+    const fila = r => `<div class="reg tap" data-open="${t}:${esc(ID(r))}"><span class="reg-ic gas">🧾</span>
+      <div class="t"><div>${esc(r.concepto || 'Sin concepto')}</div><div class="s">${esc(fecha(r.Fecha))} · ${esc(ent(r.Entidad))}${r.Observaciones ? ' · ' + esc(r.Observaciones) : ''}</div></div>
+      <div class="reg-r"><span class="amt neg">${money(-r.valor)}</span></div></div>`;
+    return resumen('🧾 Gastos de arriendos · ' + esc(per), `<span class="neg">${money(tot)}</span>`, `${rows.length} gasto${rows.length === 1 ? '' : 's'}`) +
+      (rows.length ? porMesGrupos('Fecha', fila, r => -r.valor) : vacio('No hay gastos en este periodo'));
+  }
+  if (t === 'Apartamentos') {
+    const ocup = rows.filter(a => trim(a.Estado) === 'Ocupado');
+    return resumen('🏢 Apartamentos', `${ocup.length} <small>de ${rows.length} ocupados</small>`, `Canon mensual de los ocupados: <b>${money(sum(ocup, a => a.Canon))}</b>`) +
+      (rows.length ? `<div class="aptos reg-aptos">${rows.slice().sort((a, b) => String(a.Apartamento).localeCompare(String(b.Apartamento), 'es', { numeric: true })).map(a => {
+        const ok = trim(a.Estado) === 'Ocupado', quien = d.Inquilinos.filter(i => i.Apartamento === a.ID && isTrue(i.Activo)).map(i => i.Nombre).join(' y ');
+        return `<div class="apto tap${ok ? '' : ' libre'}" data-open="Apartamentos:${esc(ID(a))}" style="${acAp(a.ID)}"><div class="apto-hd"><span class="apto-ic">🏠</span>
+          <div class="t"><div class="apto-n">${esc(apt(a.ID))}</div><div class="s">${esc(quien || (ok ? 'Sin inquilino registrado' : 'Nadie vive aquí'))}</div></div>
+          <span class="badge ${ok ? '' : 'w'}">${esc(trim(a.Estado) || 'Sin estado')}</span></div>
+          <div class="apto-v"><b>${money(a.Canon)}</b><span>al mes</span></div></div>`; }).join('')}</div>` : vacio('Aún no hay apartamentos'));
+  }
+  if (t === 'Inquilinos') {
+    const act = rows.filter(i => isTrue(i.Activo)), ord = rows.slice().sort((a, b) => (isTrue(b.Activo) - isTrue(a.Activo)) || String(a.Nombre).localeCompare(String(b.Nombre), 'es'));
+    const fila = i => { const on = isTrue(i.Activo);
+      return `<div class="reg tap${on ? '' : ' off'}" data-open="Inquilinos:${esc(ID(i))}" style="${acAp(i.Apartamento)}"><span class="reg-ic ini">${esc(iniciales(i.Nombre))}</span>
+        <div class="t"><div>${esc(i.Nombre)}</div><div class="s">${esc(apt(i.Apartamento) || 'Sin apartamento')}${i.Telefono ? ' · 📞 ' + esc(i.Telefono) : ''}</div></div>
+        <span class="badge ${on ? '' : 'w'}">${on ? 'Vive aquí' : 'Ya no vive'}</span></div>`; };
+    return resumen('👥 Inquilinos', `${act.length} <small>viven hoy</small>`, rows.length - act.length ? `${rows.length - act.length} ya no vive${rows.length - act.length === 1 ? '' : 'n'} aquí` : 'Todos viven aquí') +
+      (rows.length ? `<div class="card reg-grp">${ord.map(fila).join('')}</div>` : vacio('Aún no hay inquilinos'));
+  }
+  return '';
+}
+
 function lista(t, rows, yaFiltrado) {
   const c = T[t], q = S.q.toLowerCase();
   if (c.campo && !yaFiltrado) rows = rows.filter(r => enFiltro(r[c.campo]));
@@ -592,14 +653,10 @@ function lista(t, rows, yaFiltrado) {
   if (c.campo) rows = rows.slice().sort((a, b) => String(b[c.campo]).localeCompare(String(a[c.campo])));
   const tot = c.amt ? sum(rows, r => (c.sign(r) || 1) * c.amt(r)) : 0;
   return `<div class="bar"><input class="search" id="q" placeholder="Buscar…" value="${esc(S.q)}">${c.ro || !puede('crea', SEC[t]) ? '' : `<button class="btn" data-new="${t}">+ Nuevo</button>`}</div>
-  ${c.amt && c.campo ? `<div class="s" style="margin:-4px 2px 8px">${rows.length} registros · total <b>${money(tot)}</b></div>` : ''}
+  ${t !== 'GastosConstruccion' ? registros(t, rows, tot) : c.amt && c.campo ? `<div class="s" style="margin:-4px 2px 8px">${rows.length} registros · total <b>${money(tot)}</b></div>` : ''}
   ${t === 'GastosConstruccion' ? rows.map(r => { const id = esc(t + ':' + ID(r));
     return `<div class="card gasto">${thumb(r.factura)}<div class="t tap" data-open="${id}"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div><span class="amt neg">${money(-c.amt(r))}</span></div>
-      ${puede('edita', 'obra') || puede('borra', 'obra') ? `<div class="acc">${puede('edita', 'obra') ? `<button class="ico" data-open="${id}" aria-label="Editar">✏️</button>` : ''}${puede('borra', 'obra') ? `<button class="ico" data-borrar="${id}" aria-label="Borrar">🗑</button>` : ''}</div>` : ''}</div>`; }).join('') || '<div class="card empty">Nada aquí</div>' :
-  `<div class="card">${rows.map(r => { const s = c.sign(r), b = c.badge && c.badge(r);
-    return `<div class="row tap" data-open="${t}:${esc(ID(r))}"><div class="t"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div></div>
-      ${b ? `<span class="badge ${b === 'Pagado' ? '' : 'w'}">${esc(b)}</span>` : ''}
-      ${c.amt ? `<span class="amt ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${money((s || 1) * c.amt(r))}</span>` : ''}</div>`; }).join('') || '<div class="empty">Nada en este periodo</div>'}</div>`}`;
+      ${puede('edita', 'obra') || puede('borra', 'obra') ? `<div class="acc">${puede('edita', 'obra') ? `<button class="ico" data-open="${id}" aria-label="Editar">✏️</button>` : ''}${puede('borra', 'obra') ? `<button class="ico" data-borrar="${id}" aria-label="Borrar">🗑</button>` : ''}</div>` : ''}</div>`; }).join('') || '<div class="card empty">Nada aquí</div>' : ''}`;
 }
 
 /* ---------- formulario ---------- */
