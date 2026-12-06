@@ -269,7 +269,7 @@ async function load() {
     if (!S.logos) { S.logos = await call('logos'); ls.set('lumina-logos', JSON.stringify(S.logos)); render(); }
     arriba({ lumina: 'snap', snap: { d: S.d, logos: S.logos } }); }
   catch (e) { if (/login/.test(e.message || e)) { $('#st').textContent = ''; S.d = S.yo = null; ls.set('lumina-d', ''); S.login = K.u ? 'Correo o clave incorrectos' : ' '; return render(); }
-    $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
+    $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) { $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; listo(); } }
 }
 
 /* ---------- avisos: lo último registrado; "nuevo" = que este aparato todavía no ha visto ---------- */
@@ -350,13 +350,16 @@ const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['o
 const ABAJO = ['inicio', 'arriendos', 'cuentas'];   // la obra va en el menú lateral ☰
 const verTab = k => !S.yo || S.yo.ve.includes(k);
 function render() {
-  if (S.login) { $('#nav').innerHTML = ''; return pantallaLogin(S.login); }
+  if (S.login) { $('#nav').innerHTML = ''; listo(); return pantallaLogin(S.login); }
   $('#nav').innerHTML = TABS.filter(([k]) => ABAJO.includes(k) && verTab(k)).map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('');
   if (!S.d) { $('#app').innerHTML = '<div class="empty">Cargando…</div>'; return; }
   pintarCampana();
   $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas, usuarios })[S.tab]();
   if (S.tab === 'obra') cargarMiniaturas();
+  listo();
 }
+/* avisa a la página de GitHub que ya hay algo que ver: hasta ese momento ella muestra la última copia guardada */
+function listo() { if (window.__OFF || listo.ya) return; listo.ya = true; arriba({ lumina: 'ready' }); }
 
 /* ---------- menú lateral, entrada y usuarios ---------- */
 function abrirMenu() {
@@ -871,10 +874,9 @@ function arriba(m) { try { window.top.postMessage(m, 'https://apps-jb.github.io'
 if (window.__OFF) {
   S.d = __OFF.d; S.logos = __OFF.logos;
   S.yo = Object.assign({}, S.d._yo, { crea: [], edita: [], borra: [], admin: false });
-  render(); $('#st').textContent = '📴 sin internet · solo ver';
+  render(); $('#st').textContent = __OFF.cargando ? 'actualizando…' : '📴 sin internet · solo ver';
 } else {
   arriba({ lumina: 'html', html: '<!DOCTYPE html>' + document.documentElement.outerHTML });
-  arriba({ lumina: 'ready' });
   render(); load();
 }
 </script>
