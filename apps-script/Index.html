@@ -123,7 +123,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .hb .tr{height:8px;background:var(--viz-track);border-radius:99px}.hb .tr i{display:block;height:100%;min-width:4px;background:var(--viz-bar);border-radius:99px}
 .hb.tap{cursor:pointer}.hb.tap:hover{background:var(--bg)}.hb.on{background:var(--brand-soft)}.hbs.sel .hb:not(.on) .tr i{opacity:.28}
 .hb .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
-.seg-bar{display:flex;gap:2px;height:28px;margin:4px 0 6px}.seg-bar i{display:flex;align-items:center;padding:0 7px;border-radius:4px;font:700 11px system-ui;font-style:normal;color:#fff;overflow:hidden;white-space:nowrap;min-width:3px}
+.seg-bar{display:flex;gap:2px;height:28px;margin:4px 0 6px}.seg-bar i{display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:4px;font:700 11px system-ui;font-style:normal;color:#fff;overflow:hidden;white-space:nowrap;min-width:3px}
 .seg-bar i.osc{color:#1A1530}
 .key{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
 .meter{margin:2px 0 8px}.meter .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:7px}.meter .hd b{color:var(--ink);font-size:15px}
@@ -189,7 +189,7 @@ const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', filtros: {},
-  anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // filtro: anio '' = todos; mes '' = todo el año
+  anio: hoy().slice(0,4), mes: '' };   // Arriendos abre sin mes (como Obra): tocar una barra filtra. filtro: anio '' = todos; mes '' = todo el año
 try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
 try { S.thumbs = JSON.parse(ls.get('lumina-thumbs')) || {}; } catch (e) { S.thumbs = {}; }
 if (!K.u) try { K = JSON.parse(ls.get('lumina-cred')) || K; } catch (e) {}
@@ -312,7 +312,7 @@ function hbars(obj, tap) {   // tap: al tocar una barra filtra la lista por ese 
 function partida(partes, total) {
   partes = partes.filter(p => p.v > 0); if (!total || !partes.length) return '';
   return `<div class="seg-bar" role="img" aria-label="${esc(partes.map(p => p.n + ' ' + money(p.v)).join(', '))}">${partes.map(p => { const pc = p.v / total * 100;
-    return `<i class="${p.osc ? 'osc' : ''}" style="flex:${p.v} 1 0;background:${p.c}" tabindex="0" data-tt="${esc(p.n + ' · ' + money(p.v) + ' · ' + Math.round(pc) + '%')}">${pc >= 11 ? Math.round(pc) + '%' : ''}</i>`; }).join('')}</div>`;
+    return `<i class="${p.osc ? 'osc' : ''}" style="flex:${p.v} 1 0;background:${p.c}" tabindex="0" data-tt="${esc(p.n + ' · ' + money(p.v) + ' · ' + Math.round(pc) + '%')}">${pc >= 4 ? Math.round(pc) + '%' : ''}</i>`; }).join('')}</div>`;
 }
 const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ c: i, k: ym(S.anio || hoy().slice(0,4), i + 1), l: MESES[i].slice(0,3), t: MESES[i] + ' ' + (S.anio || hoy().slice(0,4)), on: !S.mes || +S.mes === i + 1,
   v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
@@ -488,10 +488,10 @@ function inicio() {
   <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos', dIng)}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas), '', dUti)}${kpi('🐷', 'Al fondo', money(fondoF))}
     ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado)))}</div>
   <div class="two">
-    <div class="card"><div class="lbl">Ingresos por mes · ${esc(S.anio || hoy().slice(0,4))}</div>${columnas(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), { nombre: 'Ingresos por mes' })}</div>
+    <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Ingresos por mes · ${S.mes ? esc(mesTxt(ym(S.anio, S.mes))) + ' ✕' : esc(S.anio || hoy().slice(0,4)) + ' · toca un mes'}</div>${columnas(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), { nombre: 'Ingresos por mes' })}</div>
     <div class="card"><div class="lbl">Ingresos por apartamento · ${esc(periodo)}</div>${hbars(porApt)}</div>
   </div>
-  ${mesSel() ? estadoMes() + cierre() : '<div class="note" style="margin-top:12px">Elige un mes para ver quién pagó y hacer el cierre.</div>'}`;
+  ${mesSel() ? estadoMes() + cierre() : '<div class="note" style="margin-top:12px">Toca un mes en el gráfico (o elígelo arriba) para ver solo ese mes, quién pagó y hacer el cierre.</div>'}`;
 }
 
 function estadoMes() {
@@ -756,10 +756,11 @@ document.addEventListener('click', e => {
   if (x.closest('#drawer')) $('#drawer').hidden = true;
   const d = x.dataset;
   if (d.tab) { S.filtros[S.tab] = { anio: S.anio, mes: S.mes }; S.tab = d.tab;
-    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' ? '' : hoy().slice(5,7) }); S.q = ''; S.chip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
+    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' || S.tab === 'inicio' ? '' : hoy().slice(5,7) }); if (S.tab === 'inicio') S.mes = ''; S.q = ''; S.chip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
   else if (d.mesbar !== undefined) { const k = d.mesbar;   // barra de un mes: filtra; tocarla otra vez (o el título) quita el filtro
     if (S.tab === 'obra') S.mesObra = !k || S.mesObra === k ? '' : k;
-    else if (k) { if (S.mes && ym(S.anio, S.mes) === k) S.mes = ''; else { S.anio = k.slice(0,4); S.mes = k.slice(5,7); } }
+    else if (!k || (S.mes && ym(S.anio, S.mes) === k)) S.mes = '';
+    else { S.anio = k.slice(0,4); S.mes = k.slice(5,7); }
     globo(null); render(); }
   else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
   else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); if (S.chip) $('#lst-obra').scrollIntoView({ behavior: 'smooth' }); }
