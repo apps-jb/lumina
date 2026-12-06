@@ -85,6 +85,15 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 .galeria .thumb{width:100%;height:auto;aspect-ratio:1}
 .galeria figure{margin:0;font-size:11.5px;color:var(--muted);text-align:center}
 .galeria figcaption{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawer{position:fixed;inset:0;z-index:8;background:rgba(20,8,40,.45)}#drawer[hidden]{display:none}
+.dr-in{position:absolute;top:0;bottom:0;left:0;width:min(80vw,300px);background:var(--card);padding:calc(16px + env(safe-area-inset-top)) 12px 16px;display:flex;flex-direction:column;gap:4px;overflow:auto;box-shadow:8px 0 30px rgba(20,8,40,.3)}
+.dr-top{background:var(--hero);color:#fff;border-radius:14px;padding:16px;margin-bottom:8px}.dr-top b{font-size:20px}.dr-top div{opacity:.8;font-size:13px;margin-top:2px}
+.dr-it{display:flex;align-items:center;gap:12px;border:0;background:none;padding:12px;border-radius:12px;font:600 15px system-ui,-apple-system,sans-serif;color:var(--ink);text-align:left;cursor:pointer;width:100%}
+.dr-it b{font-size:20px;width:28px;text-align:center}.dr-it.on{background:var(--brand-soft);color:var(--brand)}
+.dr-sep{border:0;border-top:1px solid var(--line);margin:8px 0}
+table.perm{width:100%;border-collapse:collapse;font-size:13px}table.perm th{font-weight:600;color:var(--muted);padding:4px 2px}table.perm td{padding:6px 2px;border-top:1px solid var(--line);text-align:center}table.perm td:first-child{text-align:left;font-weight:600}
+table.perm input{width:20px;height:20px;accent-color:var(--brand)}
+label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk input{width:20px;height:20px;accent-color:var(--brand)}
 .logo.txt{display:grid;place-items:center;font-weight:800;color:#fff;border:0}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
 .hdr-logo{width:34px;height:34px;border-radius:9px;object-fit:cover;background:#fff}
@@ -103,7 +112,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 </style>
 </head>
 <body>
-<header><img class="hdr-logo" alt="" src="<?!= HtmlService.createHtmlOutputFromFile('Logo').getContent() ?>"><h1>Lumina</h1><small id="st"></small>
+<header><button class="icon-btn" id="menu" aria-label="Menú">☰</button><img class="hdr-logo" alt="" src="<?!= HtmlService.createHtmlOutputFromFile('Logo').getContent() ?>"><h1>Lumina</h1><small id="st"></small>
   <button class="icon-btn" id="bell" aria-label="Avisos">🔔<span class="dot" id="dot" hidden></span></button>
   <button class="icon-btn" id="tema" aria-label="Cambiar modo claro u oscuro">🌙</button>
   <button class="icon-btn" id="reload" aria-label="Actualizar">↻</button></header>
@@ -111,6 +120,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 <main id="app"></main>
 <div id="sheet"><div class="in" id="sheet-in"></div></div>
 <div id="toast"></div>
+<div id="drawer" hidden><div class="dr-in" id="drawer-in"></div></div>
 
 <script>/* si algo falla, mostrarlo en pantalla en vez de dejarla en blanco */
 window.onerror = function (m, src, l, c) { var a = document.getElementById('app'), t = '';
@@ -123,7 +133,7 @@ window.onerror = function (m, src, l, c) { var a = document.getElementById('app'
   if (a) a.innerHTML = '<div class="empty">⚠️ Error: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ':' + c + ')<br><textarea style="width:100%;height:320px;font-size:11px">' + t.replace(/</g, '&lt;') + '</textarea></div>'; };
 window.onunhandledrejection = function (e) { window.onerror(e.reason && e.reason.message || e.reason, '', 0, 0); };
 document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>';</script>
-<script>var K = <?!= JSON.stringify(k) ?>, ADMIN = <?!= JSON.stringify(rol === 'admin') ?>, ALIAS = <?!= JSON.stringify(ALIAS) ?>;</script>
+<script>var K = <?!= JSON.stringify(cred).replace(/</g, '\\u003c') ?>, TEMA = <?!= JSON.stringify(tema) ?>, ALIAS = <?!= JSON.stringify(ALIAS) ?>;</script>
 <script>/* el mismo cálculo que usa el servidor al cerrar el mes (viene de Code.gs) */
 <?!= calcDistribucion + '\n' + pct_ ?>
 </script>
@@ -132,7 +142,7 @@ document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = n => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(+n || 0)).toLocaleString('es-CO');
-const corto = n => { n = Math.round(+n || 0); const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',') + 'M' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
+const corto = n => { n = Math.round(+n || 0); const a = Math.abs(n); return a >= 1e6 ? (+(n / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)).toLocaleString('es-CO') + 'M' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const fecha = f => f && /^\d{4}-\d{2}-\d{2}/.test(f) ? +f.slice(8,10) + ' ' + MESES[+f.slice(5,7)-1].slice(0,3).toLowerCase() + ' ' + f.slice(2,4) : (f || '');
 const mesTxt = m => m && /^\d{4}-\d{2}/.test(m) ? MESES[+String(m).slice(5,7)-1] + ' ' + String(m).slice(0,4) : '';
@@ -142,11 +152,16 @@ const trim = s => String(s ?? '').trim();
 const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
 const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
-const ls = { get: k => { try { return ls.get(k); } catch (e) { return null; } }, set: (k, v) => { try { ls.set(k, v); } catch (e) {} } };
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', filtros: {},
   anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // filtro: anio '' = todos; mes '' = todo el año
 try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
 try { S.thumbs = JSON.parse(ls.get('lumina-thumbs')) || {}; } catch (e) { S.thumbs = {}; }
+if (!K.u) try { K = JSON.parse(ls.get('lumina-cred')) || K; } catch (e) {}
+S.yo = S.d && S.d._yo;
+/* permisos del usuario: accion = ve | crea | edita | borra; sec = inicio | arriendos | obra | cuentas */
+const SEC = { PagosArriendos: 'arriendos', Gastos: 'arriendos', Apartamentos: 'arriendos', Inquilinos: 'arriendos', GastosConstruccion: 'obra', Cuenta: 'cuentas' };
+const puede = (a, sec) => !!(S.yo && (S.yo[a] || []).includes(sec));
 
 const by = (t, id) => (S.d[t] || []).find(r => r.ID === id) || {};
 const apt = id => { const a = by('Apartamentos', id); return a.Apartamento ? 'Apto ' + trim(a.Apartamento) : (id || ''); };
@@ -182,7 +197,7 @@ const F = {
   PagosArriendos: [['Apartamento','apt'],['Inquilino','inq'],['Periodo','periodo'],['ValorEsperado','num'],['ValorPagado','num'],['MetodoPago','ent'],['Observaciones','text']],
   Apartamentos: [['Apartamento','text'],['Canon','num'],['Estado','sel:Ocupado|Disponible']],
   Inquilinos: [['Nombre','text'],['Telefono','tel'],['Apartamento','apt'],['FechaInicio','date'],['FechaFin','date'],['Activo','bool']],
-  GastosConstruccion: [['Fecha','date'],['concepto','list'],['Subconcepto','list'],['valor','num'],['Entidad','list'],['Observaciones','text'],['factura','foto']],
+  GastosConstruccion: [['Fecha','date'],['concepto','list'],['Subconcepto','list'],['valor','num'],['Entidad','list'],['Observaciones','list'],['factura','foto']],
   Gastos: [['Fecha','date'],['concepto','list'],['valor','num'],['Entidad','ent'],['Observaciones','text']],
   Cuenta: [['Fecha','date'],['Tipo','sel:Ingreso|Egreso'],['Concepto','list'],['Valor','num'],['Entidad','ent'],['Referencia','text'],['Observaciones','text']],
 };
@@ -198,9 +213,13 @@ function call(fn, ...args) {
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
 async function load() {
   $('#st').textContent = 'actualizando…';
-  try { S.d = await call('getData'); ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = ''; render();
+  try { S.d = await call('getData'); S.yo = S.d._yo; S.login = false; ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = '';
+    if (K.u && !S.yo.abierto) guardarCred(K.u, K.k);
+    if (!S.yo.ve.includes(S.tab) && !(S.tab === 'usuarios' && S.yo.admin)) S.tab = S.yo.ve[0] || 'inicio';
+    render();
     if (!S.logos) { S.logos = await call('logos'); ls.set('lumina-logos', JSON.stringify(S.logos)); render(); } }
-  catch (e) { $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
+  catch (e) { if (/login/.test(e.message || e)) { $('#st').textContent = ''; S.d = S.yo = null; ls.set('lumina-d', ''); S.login = K.u ? 'Correo o clave incorrectos' : ' '; return render(); }
+    $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
 }
 
 /* ---------- avisos: lo último registrado; "nuevo" = que este aparato todavía no ha visto ---------- */
@@ -251,12 +270,100 @@ const kpi = (ic, l, v, cls) => `<div class="card kpi"><span class="ic">${ic}</sp
 
 /* ---------- pantallas ---------- */
 const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['obra','🏗','Obra'],['cuentas','💳','Cuentas']];
+const ABAJO = ['inicio', 'arriendos', 'cuentas'];   // la obra va en el menú lateral ☰
+const verTab = k => !S.yo || S.yo.ve.includes(k);
 function render() {
-  $('#nav').innerHTML = TABS.map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('');
+  if (S.login) { $('#nav').innerHTML = ''; return pantallaLogin(S.login); }
+  $('#nav').innerHTML = TABS.filter(([k]) => ABAJO.includes(k) && verTab(k)).map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('');
   if (!S.d) { $('#app').innerHTML = '<div class="empty">Cargando…</div>'; return; }
   pintarCampana();
-  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas })[S.tab]();
+  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas, usuarios })[S.tab]();
   if (S.tab === 'obra') cargarMiniaturas();
+}
+
+/* ---------- menú lateral, entrada y usuarios ---------- */
+function abrirMenu() {
+  const it = (attr, ic, n, on) => `<button class="dr-it ${on ? 'on' : ''}" ${attr}><b>${ic}</b>${n}</button>`;
+  $('#drawer-in').innerHTML = `<div class="dr-top"><b>Lumina</b><div>${esc(S.yo && !S.yo.abierto ? (S.yo.nombre || S.yo.correo) : 'Sin usuarios todavía')}</div></div>
+    ${TABS.filter(([k]) => verTab(k)).map(([k, i, n]) => it(`data-tab="${k}"`, i, n, S.tab === k)).join('')}
+    ${S.yo && S.yo.admin ? it('data-tab="usuarios"', '👥', 'Usuarios y permisos', S.tab === 'usuarios') : ''}
+    <hr class="dr-sep">${it('data-tema', document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙', document.documentElement.dataset.theme === 'dark' ? 'Modo claro' : 'Modo oscuro')}
+    ${S.yo && !S.yo.abierto ? it('data-salir', '🚪', 'Cerrar sesión') : ''}`;
+  $('#drawer').hidden = false;
+}
+function guardarCred(u, k) {
+  K = { u, k }; ls.set('lumina-cred', JSON.stringify(K));
+  try { window.top.postMessage({ lumina: 'cred', u, k }, 'https://apps-jb.github.io'); } catch (e) {}
+}
+function salir() {
+  K = { u: '', k: '' }; ls.set('lumina-cred', ''); ls.set('lumina-d', ''); S.d = S.yo = S.us = null; S.login = ' ';
+  try { window.top.postMessage({ lumina: 'salir' }, 'https://apps-jb.github.io'); } catch (e) {}
+  render();
+}
+function pantallaLogin(msg) {
+  $('#app').innerHTML = `<form id="login" class="card" style="max-width:380px;margin:40px auto"><div class="lbl">🔐 Entrar</div>
+    <p class="s" style="white-space:normal">Escribe tu correo y tu clave. Si no las tienes, pídeselas al administrador.</p>
+    <input name="u" type="email" autocapitalize="off" autocomplete="username" placeholder="Correo" value="${esc(K.u)}" style="width:100%">
+    <input name="k" type="password" autocomplete="current-password" placeholder="Clave" style="width:100%;margin-top:8px">
+    <div class="s" id="lg-m" style="color:var(--out);min-height:22px;margin:6px 0">${esc(msg.trim())}</div><button class="btn" style="width:100%">Entrar</button></form>`;
+}
+async function entrar(e) {
+  e.preventDefault(); const f = e.target;
+  K = { u: f.u.value.trim().toLowerCase(), k: f.k.value.trim() };
+  if (!K.u || !K.k) return $('#lg-m').textContent = 'Escribe correo y clave';
+  $('#lg-m').textContent = 'Verificando…'; await load();
+}
+
+const SECS = [['inicio', '📊 Arriendos'], ['arriendos', '🏠 Registros'], ['obra', '🏗 Obra'], ['cuentas', '💳 Cuentas y cierres']];
+const ACC = [['ve', 'Ver'], ['crea', 'Crear'], ['edita', 'Editar'], ['borra', 'Borrar']];
+const linkDe = u => 'https://apps-jb.github.io/lumina/?u=' + encodeURIComponent(u.correo) + '&k=' + encodeURIComponent(u.clave);
+const msgDe = u => `Hola${u.nombre ? ' ' + u.nombre : ''}, este es tu acceso a Lumina:\n${linkDe(u)}\nEn iPhone: abre el link, toca Compartir y luego "Agregar a pantalla de inicio".`;
+function usuarios() {
+  if (!S.yo || !S.yo.admin) return '<div class="empty">Solo un administrador ve esta pantalla</div>';
+  if (!S.us) { call('listarUsuarios').then(u => { S.us = u; if (S.tab === 'usuarios') render(); }).catch(e => toast('No se pudo: ' + (e.message || e))); return '<div class="empty">Cargando…</div>'; }
+  const resumen = u => u.admin ? '👑 Administrador' : (SECS.filter(([s]) => u.ve.includes(s)).map(([, n]) => n.split(' ')[1]).join(', ') || 'Sin acceso') + (u.crea.length + u.edita.length + u.borra.length ? ' · puede cambiar' : ' · solo ve');
+  return `${S.yo.abierto ? '<div class="note">Todavía no hay usuarios: cualquiera con el link entra como administrador. Crea primero TU usuario; al guardarlo se activa la entrada con correo y clave.</div>' : ''}
+  <div class="bar"><b class="sp" style="font-size:18px">👥 Usuarios</b><button class="btn" data-us="">+ Nuevo usuario</button></div>
+  ${S.us.map(u => `<div class="card gasto tap" data-us="${esc(u.correo)}"><span class="thumb vacia" style="opacity:1">${u.admin ? '👑' : '👤'}</span>
+    <div class="t"><div>${esc(u.nombre || u.correo)}</div><div class="s">${esc(u.correo)}</div><div class="s">${esc(resumen(u))}</div></div><span style="font-size:20px;color:var(--muted)">›</span></div>`).join('') || '<div class="card empty">Sin usuarios</div>'}`;
+}
+function formUsuario(correo) {
+  const u = (S.us || []).find(x => x.correo === correo) || { correo: '', nombre: '', clave: '', admin: !!S.yo.abierto, ve: SECS.map(s => s[0]), crea: [], edita: [], borra: [] };
+  S.form = { t: '_us', id: correo };
+  abrir(`<form id="frm"><h2>${correo ? esc(u.nombre || u.correo) : 'Nuevo usuario'}</h2>
+    <label for="u-n">Nombre</label><input id="u-n" name="nombre" value="${esc(u.nombre)}">
+    <label for="u-c">Correo</label><input id="u-c" name="correo" type="email" autocapitalize="off" value="${esc(u.correo)}">
+    <label for="u-k">Clave</label><div class="bar" style="margin:0"><input id="u-k" name="clave" autocapitalize="off" value="${esc(u.clave)}" placeholder="Mínimo 4" style="flex:1"><button type="button" class="btn ghost" id="u-gen">🎲 Generar</button></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" name="admin" ${u.admin ? 'checked' : ''} ${S.yo.abierto ? 'disabled' : ''}> 👑 Administrador: puede todo y maneja usuarios</label>
+    <div id="u-perm" ${u.admin ? 'hidden' : ''}><label>Qué puede hacer</label>
+      <table class="perm"><tr><th></th>${ACC.map(([, n]) => `<th>${n}</th>`).join('')}</tr>
+      ${SECS.map(([s, n]) => `<tr><td>${n}</td>${ACC.map(([a, an]) => `<td><input type="checkbox" data-p="${a}:${s}" ${u[a].includes(s) ? 'checked' : ''} aria-label="${an} ${esc(n)}"></td>`).join('')}</tr>`).join('')}</table>
+      <p class="s" style="white-space:normal">Lo que no marques no lo puede hacer. Sin "Ver", la sección no le aparece. "Editar" en Cuentas deja cerrar y reabrir meses.</p></div>
+    ${correo ? `<div class="card" style="margin-top:14px"><div class="lbl">🔗 Link personal</div>
+      <p class="s" style="white-space:normal">Envíaselo a esta persona: al abrirlo entra sola, sin escribir nada. En iPhone: Compartir → Agregar a pantalla de inicio.</p>
+      <input id="u-link" readonly value="${esc(linkDe(u))}" style="width:100%">
+      <div class="bar" style="margin-top:8px"><button type="button" class="btn ghost" id="u-copy">📋 Copiar link</button>
+      <a class="btn" style="text-decoration:none;background:#1f9d55" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgDe(u))}">💬 WhatsApp</a></div></div>` : ''}
+    <div class="bar" style="margin-top:16px">${correo ? '<button type="button" class="btn red" id="u-del">🗑 Borrar</button>' : ''}<span class="sp"></span>
+      <button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">✓ Guardar</button></div></form>`);
+}
+async function guardarUs(ev) {
+  ev.preventDefault();
+  const f = $('#frm'), u = { nombre: f.nombre.value.trim(), correo: f.correo.value.trim().toLowerCase(), clave: f.clave.value.trim(), admin: f.admin.checked || !!S.yo.abierto };
+  ACC.forEach(([a]) => { u[a] = SECS.map(s => s[0]).filter(s => { const c = f.querySelector(`[data-p="${a}:${s}"]`); return c && c.checked; }); });
+  ['crea', 'edita', 'borra'].forEach(a => { u[a] = u[a].filter(s => u.ve.includes(s)); });   // sin ver no puede cambiar
+  if (!u.correo || u.clave.length < 4) return toast('Escribe el correo y una clave de mínimo 4 letras');
+  const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    await call('guardarUsuario', u, S.form.id || '');
+    if (S.yo.abierto || K.u === S.form.id || K.u === u.correo) guardarCred(u.correo, u.clave);   // es mi propio usuario
+    S.us = await call('listarUsuarios'); toast('Usuario guardado ✓'); await load(); formUsuario(u.correo);
+  } catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '✓ Guardar'; }
+}
+function copiar(inp, btn) {
+  const ok = () => { btn.textContent = 'Copiado ✓'; setTimeout(() => btn.textContent = '📋 Copiar link', 2000); };
+  inp.select(); inp.setSelectionRange(0, 9999);
+  (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(ok, () => { try { document.execCommand('copy'); ok(); } catch (e) { toast('Mantén presionado el link para copiarlo'); } });
 }
 
 /* ---------- facturas de la obra: miniaturas (se piden poco a poco y se guardan en el aparato) y visor ---------- */
@@ -338,8 +445,8 @@ function cierre() {
     <div class="row"><div class="t">🐷 Fondo de emergencias${hecho ? '' : ' (10% sugerido)'}</div><span class="amt">${money(hecho ? fondo : c.fondo)}</span></div>
     ${c.socios.map(s => { const pag = sum(dist.filter(x => x.Socio === s.ID), x => x.Valor), deb = hecho ? pag : Math.round(rep * s.pct);
       return `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(deb)}</span><span class="badge ${pag ? '' : 'w'}">${pag ? '✓ Pagado' : 'Pendiente'}</span></div>`; }).join('')}
-    <div class="bar" style="margin:10px 0 0">${ADMIN ? (hecho ? '<button class="btn ghost" data-pdf>📄 PDF del cierre</button><span class="sp"></span><button class="btn red" data-reabrir>🔓 Reabrir mes</button>'
-      : c.utilidad > 0 ? '<button class="btn" data-dist>🔒 Cerrar mes</button>' : '') : ''}</div></div>`;
+    <div class="bar" style="margin:10px 0 0">${hecho ? '<button class="btn ghost" data-pdf>📄 PDF del cierre</button><span class="sp"></span>' + (puede('edita', 'cuentas') ? '<button class="btn red" data-reabrir>🔓 Reabrir mes</button>' : '')
+      : c.utilidad > 0 && puede('edita', 'cuentas') ? '<button class="btn" data-dist>🔒 Cerrar mes</button>' : ''}</div></div>`;
 }
 
 /* Cuentas: saldos por banco, fondo de emergencias y repartos a socios (estos dos se llenan solos al cerrar un mes) */
@@ -404,11 +511,11 @@ function lista(t, rows, yaFiltrado) {
   rows = rows.filter(r => !q || JSON.stringify(r).toLowerCase().includes(q) || (c.title(r) + c.sub(r)).toLowerCase().includes(q));
   if (c.campo) rows = rows.slice().sort((a, b) => String(b[c.campo]).localeCompare(String(a[c.campo])));
   const tot = c.amt ? sum(rows, r => (c.sign(r) || 1) * c.amt(r)) : 0;
-  return `<div class="bar"><input class="search" id="q" placeholder="Buscar…" value="${esc(S.q)}">${c.ro || !ADMIN ? '' : `<button class="btn" data-new="${t}">+ Nuevo</button>`}</div>
+  return `<div class="bar"><input class="search" id="q" placeholder="Buscar…" value="${esc(S.q)}">${c.ro || !puede('crea', SEC[t]) ? '' : `<button class="btn" data-new="${t}">+ Nuevo</button>`}</div>
   ${c.amt && c.campo ? `<div class="s" style="margin:-4px 2px 8px">${rows.length} registros · total <b>${money(tot)}</b></div>` : ''}
   ${t === 'GastosConstruccion' ? rows.map(r => { const id = esc(t + ':' + ID(r));
     return `<div class="card gasto">${thumb(r.factura)}<div class="t tap" data-open="${id}"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div><span class="amt neg">${money(-c.amt(r))}</span></div>
-      ${ADMIN ? `<div class="acc"><button class="ico" data-open="${id}" aria-label="Editar">✏️</button><button class="ico" data-borrar="${id}" aria-label="Borrar">🗑</button></div>` : ''}</div>`; }).join('') || '<div class="card empty">Nada aquí</div>' :
+      ${puede('edita', 'obra') || puede('borra', 'obra') ? `<div class="acc">${puede('edita', 'obra') ? `<button class="ico" data-open="${id}" aria-label="Editar">✏️</button>` : ''}${puede('borra', 'obra') ? `<button class="ico" data-borrar="${id}" aria-label="Borrar">🗑</button>` : ''}</div>` : ''}</div>`; }).join('') || '<div class="card empty">Nada aquí</div>' :
   `<div class="card">${rows.map(r => { const s = c.sign(r), b = c.badge && c.badge(r);
     return `<div class="row tap" data-open="${t}:${esc(ID(r))}"><div class="t"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div></div>
       ${b ? `<span class="badge ${b === 'Pagado' ? '' : 'w'}">${esc(b)}</span>` : ''}
@@ -434,27 +541,30 @@ function campo([k, tipo], v) {
     return lab + `<div class="filt" style="margin:0"><select id="f-${k}" name="${k}_m">${MESES.map((n, i) => { const mm = String(i + 1).padStart(2, '0'); return `<option value="${mm}" ${mm === m ? 'selected' : ''}>${n}${c.has(y + '-' + mm) ? ' 🔒' : ''}</option>`; }).join('')}</select>
       <select name="${k}_y" aria-label="Año">${[y - 1, y, y + 1].map(a => `<option ${a === y ? 'selected' : ''}>${a}</option>`).join('')}</select></div>`; }
   if (tipo === 'tel') return lab + `<input id="f-${k}" name="${k}" type="tel" value="${esc(v)}">`;
-  if (tipo === 'list') { const t = S.form.t, vals = [...new Set(S.d[t].map(r => trim(r[k])).filter(Boolean))];
-    return lab + `<input id="f-${k}" name="${k}" list="l-${k}" value="${esc(v)}"><datalist id="l-${k}">${vals.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`; }
+  if (tipo === 'list') {   // lista con lo que ya se ha escrito + opción de escribir uno nuevo
+    const vals = [...new Set(S.d[S.form.t].map(r => trim(r[k])).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')), cur = trim(v), nuevo = cur && !vals.includes(cur);
+    return lab + `<select id="f-${k}" data-lista="${k}"><option value=""></option>${vals.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="__nuevo" ${nuevo ? 'selected' : ''}>➕ Escribir uno nuevo…</option></select>
+      <input name="${k}" id="n-${k}" value="${esc(cur)}" placeholder="Escribe el nuevo" ${nuevo ? '' : 'hidden'} style="margin-top:6px">`; }
   if (tipo === 'foto') return lab + (v ? `<button type="button" class="btn ghost" data-ver="${esc(v)}">🧾 Ver factura</button> ` : '') +
-    (ADMIN ? `<input id="f-${k}" name="_foto" type="file" accept="image/&#42;" style="margin-top:6px">` : '');
+    (!S.form.ro ? `<input id="f-${k}" name="_foto" type="file" accept="image/&#42;" style="margin-top:6px">` : '');
   return lab + `<input id="f-${k}" name="${k}" value="${esc(v)}">`;
 }
 
 function form(t, id) {
   const r = id ? S.d[t].find(x => ID(x) === id) : null, c = T[t];
-  S.form = { t, id };
+  const permiso = puede(r ? 'edita' : 'crea', SEC[t]);
+  S.form = { t, id, ro: !permiso || c.ro };
   const nuevo = { Fecha: hoy(), Periodo: mesAbierto(), Activo: 'TRUE', Tipo: 'Egreso', MetodoPago: 'CTA01', Entidad: t === 'GastosConstruccion' ? 'Davivienda' : 'CTA01' };
   const v = k => r ? (r[k] ?? '') : (nuevo[k] ?? '');
   const mesCerrado = r && c.campo && cerrados().has(String(r[c.campo]).slice(0,7));
   const porLink = t === 'Cuenta' && r && c.locked(r);
-  const ro = !ADMIN || c.ro || mesCerrado || porLink;
-  const aviso = !ADMIN ? '' : mesCerrado ? 'Este mes está cerrado 🔒. Reábrelo desde el cierre para cambiarlo.' : porLink ? 'Este movimiento lo creó un pago, gasto o cierre: cámbialo allí.' : c.ro ? 'Para corregirlo, reabre el mes desde el cierre.' : '';
+  const ro = S.form.ro = !permiso || c.ro || mesCerrado || porLink;
+  const aviso = !permiso ? '' : mesCerrado ? 'Este mes está cerrado 🔒. Reábrelo desde el cierre para cambiarlo.' : porLink ? 'Este movimiento lo creó un pago, gasto o cierre: cámbialo allí.' : c.ro ? 'Para corregirlo, reabre el mes desde el cierre.' : '';
   abrir(`<form id="frm" class="${ro ? 'ro' : ''}"><h2>${r ? esc(c.title(r)) : 'Nuevo · ' + c.label}</h2>
     ${aviso ? `<div class="note">${aviso}</div>` : ''}
     ${r && c.amt ? `<p class="s">${esc(c.sub(r))} · <b>${money(c.amt(r))}</b></p>` : ''}
     ${F[t] ? F[t].map(f => campo(f, v(f[0]))).join('') : ''}
-    <div class="bar" style="margin-top:16px">${r && !ro ? '<button type="button" class="btn red" id="del">🗑 Borrar</button>' : ''}<span class="sp"></span>
+    <div class="bar" style="margin-top:16px">${r && !c.ro && !mesCerrado && !porLink && puede('borra', SEC[t]) ? '<button type="button" class="btn red" id="del">🗑 Borrar</button>' : ''}<span class="sp"></span>
       <button type="button" class="btn ghost" id="cancel">${ro ? 'Cerrar' : 'Cancelar'}</button>${ro ? '' : '<button class="btn" id="save">✓ Guardar</button>'}</div></form>`);
 }
 
@@ -544,7 +654,9 @@ async function pdf(mes) {
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
-  const x = e.target.closest('button,[data-open],[data-chip]'); if (!x) return;
+  if (e.target.id === 'drawer') { $('#drawer').hidden = true; return; }
+  const x = e.target.closest('button,[data-open],[data-chip],[data-us]'); if (!x) return;
+  if (x.closest('#drawer')) $('#drawer').hidden = true;
   const d = x.dataset;
   if (d.tab) { S.filtros[S.tab] = { anio: S.anio, mes: S.mes }; S.tab = d.tab;
     Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' ? '' : hoy().slice(5,7) }); S.q = ''; S.chip = ''; render(); scrollTo(0, 0); }
@@ -556,25 +668,37 @@ document.addEventListener('click', e => {
   else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
   else if (d.pdf !== undefined) pdf(mesSel());
   else if (d.ver) verFoto(d.ver);
+  else if (x.id === 'menu') abrirMenu();
+  else if (d.salir !== undefined) salir();
+  else if (d.us !== undefined) formUsuario(d.us);
+  else if (x.id === 'u-gen') $('#frm').clave.value = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  else if (x.id === 'u-copy') copiar($('#u-link'), x);
+  else if (x.id === 'u-del') confirmar(x, () => call('borrarUsuario', S.form.id).then(() => { S.us = null; }), 'Usuario borrado');
   else if (d.vista) { S.vista = d.vista; render(); }
   else if (d.borrar) { const i = d.borrar.indexOf(':'); confirmar(x, () => call('borrar', d.borrar.slice(0, i), d.borrar.slice(i + 1)), 'Borrado'); }
   else if (x.id === 'cancel' || d.close !== undefined) cerrar();
   else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');
   else if (x.id === 'reload') load();
-  else if (x.id === 'tema') ponerTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  else if (x.id === 'tema' || d.tema !== undefined) ponerTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
   else if (x.id === 'bell') abrirAvisos();
 });
-document.addEventListener('submit', e => S.form.t === '_dist' ? cerrarMes(e) : guardar(e));
+document.addEventListener('submit', e => e.target.id === 'login' ? entrar(e) : S.form.t === '_dist' ? cerrarMes(e) : S.form.t === '_us' ? guardarUs(e) : guardar(e));
 document.addEventListener('change', e => {
   if (e.target.id === 'f-anio') { S.anio = e.target.value; if (!S.anio) S.mes = ''; render(); }
   else if (e.target.id === 'f-mes') { S.mes = e.target.value; render(); }
+  else if (e.target.dataset.lista) { const n = $('#n-' + e.target.dataset.lista), nv = e.target.value === '__nuevo';
+    n.hidden = !nv; n.value = nv ? '' : e.target.value; if (nv) n.focus(); }
+  else if (e.target.name === 'admin' && $('#u-perm')) $('#u-perm').hidden = e.target.checked;
   else autollenar(e);
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') cerrar(); });
 
-function ponerTema(t) { document.documentElement.dataset.theme = t; ls.set('lumina-tema', t); $('#tema').textContent = t === 'dark' ? '☀️' : '🌙'; }
-ponerTema(ls.get('lumina-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+function ponerTema(t, guardar) {   // queda como lo escojas (en este aparato y en la página de GitHub), no según la hora
+  document.documentElement.dataset.theme = t; $('#tema').textContent = t === 'dark' ? '☀️' : '🌙';
+  if (guardar) { ls.set('lumina-tema', t); try { window.top.postMessage({ lumina: 'tema', t }, 'https://apps-jb.github.io'); } catch (e) {} }
+}
+ponerTema(ls.get('lumina-tema') || TEMA || 'light');
 render(); load();
 </script>
 </body>

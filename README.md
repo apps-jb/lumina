@@ -29,11 +29,11 @@ Funciona sin internet para mirar (usa la última copia guardada en el aparato). 
    - `DEPLOYMENT_ID` = el ID del paso 3
    - `CLASPRC_JSON` = el mismo valor que pusiste en el repo `vma`
 5. Pestaña **Actions → Publicar en Apps Script → Run workflow**. Debe quedar en verde ✅.
-6. En el editor de Apps Script recarga la página, abre `Code.gs`, elige `crearClave` y dale **▶ Ejecutar**. Acepta los permisos.
-   En el **Registro de ejecución** aparecen dos links: el tuyo (puedes cambiar todo) y el de Caro y David (solo ven). Guárdalos.
+6. Abre la app, toca ☰ → **Usuarios y permisos** y crea primero TU usuario (queda como administrador). Mientras no haya usuarios, cualquiera con el link entra como administrador.
+   A cada persona le creas su usuario, marcas qué ve, crea, edita y borra, y le mandas su **link personal** (ya trae correo y clave) por WhatsApp.
 
 ### Para instalarla como app en el celular (opcional)
 
 GitHub Pages gratis solo funciona con repos públicos (el código no tiene tus datos ni tu clave).
 Settings → General → **Change visibility → Public**; luego Settings → **Pages** → Branch `main` / `root`.
-Cambia la línea `APP` de `index.html` por tu link `/exec` (sin `?k=`), y abre `https://apps-jb.github.io/lumina/?k=TU_CLAVE`.
+Cambia la línea `APP` de `index.html` por tu link `/exec` y abre tu link personal `https://apps-jb.github.io/lumina/?u=correo&k=clave`.

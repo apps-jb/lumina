@@ -8,41 +8,91 @@ var CARPETA_FACTURAS = 'GastosConstruccion_Images';
 var ALIAS = { JulCa: 'Juli y Caro' };   // cómo se muestra cada socio (la hoja no cambia)
 
 /* ---------- entrada ---------- */
+// el link personal trae ?u=correo&k=clave (igual que VMA); sin usuarios creados, cualquiera entra como admin
 function doGet(e) {
-  var rol = rol_(e && e.parameter.k);
-  if (!rol) return HtmlService.createHtmlOutput('<p style="font:18px system-ui;padding:24px">🔒 La clave del link no sirve: falta, está incompleta o es una clave vieja. Usa la clave que salió la última vez que corriste crearClave.</p>');
+  var p = (e && e.parameter) || {};
   var t = HtmlService.createTemplateFromFile('Index');
-  t.k = e.parameter.k || ''; t.rol = rol;
+  t.cred = { u: String(p.u || ''), k: String(p.k || '') }; t.tema = p.t === 'dark' ? 'dark' : p.t === 'light' ? 'light' : '';
   return t.evaluate().setTitle('Lumina').addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/* Córrelo UNA vez en el editor (▶ Ejecutar): pide los permisos y escribe en el registro los dos links.
-   CLAVE = Julián (puede cambiar todo). CLAVE_LECTURA = Caro y David (solo ven). Correrlo otra vez cambia las claves. */
-function crearClave() {
-  SpreadsheetApp.openById(HOJA_ID).getName(); DriveApp.getRootFolder();   // fuerza a Google a pedir permisos de hoja y Drive
-  var p = PropertiesService.getScriptProperties();
-  var a = Utilities.getUuid().replace(/-/g, ''), l = Utilities.getUuid().replace(/-/g, '');
-  p.setProperties({ CLAVE: a, CLAVE_LECTURA: l });
-  // desde el editor getUrl() da el link /dev (solo de prueba); el link real es el /exec de "Administrar implementaciones"
-  Logger.log('Clave de Julián (administra): ' + a + '\nClave de Caro y David (solo ven): ' + l);
+/* ---------- usuarios y permisos (pestaña "Usuarios" de la hoja; se crea sola al guardar el primero) ---------- */
+var SECCIONES = ['inicio', 'arriendos', 'obra', 'cuentas'];   // Arriendos (tablero), Registros, Obra, Cuentas
+var ACCIONES = ['ve', 'crea', 'edita', 'borra'];
+var COLS_US = ['correo', 'nombre', 'clave', 'admin', 've', 'crea', 'edita', 'borra'];
+var esSi_ = function (x) { return /^(true|1|si|sí|x)$/i.test(String(x).trim()); };
+var lista_ = function (x) { return String(x || '').split(',').map(function (y) { return y.trim(); }).filter(function (y) { return SECCIONES.indexOf(y) >= 0; }); };
+
+function hojaUs_(crear) {
+  var ss = SpreadsheetApp.openById(HOJA_ID), sh = ss.getSheetByName('Usuarios');
+  if (!sh && crear) { sh = ss.insertSheet('Usuarios'); sh.getRange(1, 1, 1, COLS_US.length).setValues([COLS_US]); sh.getRange('A:H').setNumberFormat('@'); }
+  return sh;
+}
+function usuarios_() { var sh = hojaUs_(false); return sh ? leer_(sh, 'America/Bogota').rows : []; }
+
+function perfil_(u) {
+  var adm = esSi_(u.admin), o = { correo: String(u.correo).trim().toLowerCase(), nombre: String(u.nombre || ''), admin: adm };
+  ACCIONES.forEach(function (a) { o[a] = adm ? SECCIONES.slice() : lista_(u[a]); });
+  return o;
 }
 
-var SIN_CLAVES = true;   // por ahora todos entran y editan sin clave (pedido de Julián); false = vuelven las claves
-
-function rol_(k) {
-  if (SIN_CLAVES) return 'admin';
-  var p = PropertiesService.getScriptProperties().getProperties();
-  return !k ? null : k === p.CLAVE ? 'admin' : k === p.CLAVE_LECTURA ? 'lector' : null;
+// quién está usando la app; k = { u: correo, k: clave }
+function yo_(k) {
+  var us = usuarios_();
+  if (!us.length) { var o = perfil_({ correo: '', admin: true }); o.abierto = true; return o; }
+  var c = String(k && k.u || '').trim().toLowerCase(), cl = String(k && k.k || '');
+  var u = us.filter(function (x) { return String(x.correo).trim().toLowerCase() === c && String(x.clave) === cl; })[0];
+  if (!u || !cl) throw new Error('login');
+  return perfil_(u);
 }
-function guard_(k) { if (!rol_(k)) throw new Error('Clave inválida'); }
-function admin_(k) { if (rol_(k) !== 'admin') throw new Error('Solo Julián puede hacer cambios'); }
+function puede_(k, accion, sec) {
+  var me = yo_(k);
+  if (me[accion].indexOf(sec) < 0) throw new Error('No tienes permiso para esto');
+  return me;
+}
+function soloAdmin_(k) { var me = yo_(k); if (!me.admin) throw new Error('Solo un administrador puede hacer esto'); return me; }
+var SEC_TABLA = { PagosArriendos: 'arriendos', Gastos: 'arriendos', Apartamentos: 'arriendos', Inquilinos: 'arriendos', GastosConstruccion: 'obra', Cuenta: 'cuentas' };
+
+function listarUsuarios(k) { soloAdmin_(k); return usuarios_().map(function (u) { var o = perfil_(u); o.clave = String(u.clave); return o; }); }
+
+function guardarUsuario(k, u, correoViejo) {
+  var me = soloAdmin_(k);
+  var c = String(u.correo || '').trim().toLowerCase();
+  if (!c || String(u.clave || '').length < 4) throw new Error('Escribe el correo y una clave de mínimo 4 letras');
+  return conLock_(function () {
+    var sh = hojaUs_(true), v = sh.getDataRange().getValues(), viejo = String(correoViejo || c).toLowerCase(), fila = -1;
+    for (var i = 1; i < v.length; i++) {
+      var ci = String(v[i][0]).trim().toLowerCase();
+      if (ci === viejo) fila = i + 1; else if (ci === c) throw new Error('Ya hay un usuario con ese correo');
+    }
+    var adm = me.abierto ? true : !!u.admin;   // el primer usuario siempre es admin
+    var row = [c, String(u.nombre || ''), String(u.clave), adm ? 'TRUE' : 'FALSE'].concat(['ve', 'crea', 'edita', 'borra'].map(function (a) { return lista_((u[a] || []).join(',')).join(','); }));
+    var otrosAdmin = v.slice(1).some(function (r, i) { return i + 2 !== fila && r[0] !== '' && esSi_(r[3]); });
+    if (!adm && !otrosAdmin) throw new Error('Debe quedar al menos un administrador');
+    if (fila > 0) sh.getRange(fila, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    return true;
+  });
+}
+
+function borrarUsuario(k, correo) {
+  soloAdmin_(k);
+  return conLock_(function () {
+    var sh = hojaUs_(false), v = sh ? sh.getDataRange().getValues() : [], c = String(correo).toLowerCase();
+    var quedan = v.slice(1).filter(function (r) { return String(r[0]).trim().toLowerCase() !== c && r[0] !== '' && esSi_(r[3]); }).length;
+    if (!quedan) throw new Error('No puedes borrar al último administrador');
+    for (var i = v.length - 1; i >= 1; i--) if (String(v[i][0]).trim().toLowerCase() === c) sh.deleteRow(i + 1);
+    return true;
+  });
+}
 
 /* ---------- lectura ---------- */
 function getData(k) {
-  guard_(k);
+  var me = yo_(k);
   var ss = SpreadsheetApp.openById(HOJA_ID), tz = ss.getSpreadsheetTimeZone(), out = {};
-  TABLAS.forEach(function (n) { out[n] = leer_(ss.getSheetByName(n), tz).rows; });
+  var arr = ['inicio', 'arriendos', 'cuentas'].some(function (x) { return me.ve.indexOf(x) >= 0; });
+  TABLAS.forEach(function (n) { out[n] = (n === 'GastosConstruccion' ? me.ve.indexOf('obra') >= 0 : arr) ? leer_(ss.getSheetByName(n), tz).rows : []; });
+  out._yo = me;
   return out;
 }
 
@@ -73,8 +123,8 @@ function fechaTexto_(x) {
 var EDITABLES = ['Apartamentos', 'Inquilinos', 'PagosArriendos', 'Gastos', 'GastosConstruccion', 'Cuenta'];
 
 function guardar(k, tabla, obj) {
-  admin_(k);
   if (EDITABLES.indexOf(tabla) < 0) throw new Error('Esa tabla no se edita aquí');
+  puede_(k, (obj[idDe_(tabla)] || obj.id || obj.ID) ? 'edita' : 'crea', SEC_TABLA[tabla]);
   return conLock_(function (ss) {
     revisarMes_(ss, tabla, obj[idDe_(tabla)] || obj.id || obj.ID, obj);
     if (obj._foto) obj.factura = subirFoto_(obj._foto, obj.id || (obj.id = nuevoId_()));   // solo GastosConstruccion tiene factura (columna id)
@@ -86,8 +136,8 @@ function guardar(k, tabla, obj) {
 }
 
 function borrar(k, tabla, id) {
-  admin_(k);
   if (EDITABLES.indexOf(tabla) < 0) throw new Error('Esa tabla no se borra aquí: reabre el mes');
+  puede_(k, 'borra', SEC_TABLA[tabla]);
   return conLock_(function (ss) {
     revisarMes_(ss, tabla, id, null);
     borrarFilas_(ss, tabla, function (o) { return o[idCol_(o)] === id; });
@@ -191,7 +241,7 @@ function pct_(p) { var n = parseFloat(p); return String(p).indexOf('%') >= 0 || 
 
 /* Cierre de mes: primero el traslado al fondo (obligatorio) y después el reparto a socios. */
 function distribuir(k, mes, fondo, entidad) {
-  admin_(k);
+  puede_(k, 'edita', 'cuentas');
   if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error('Mes inválido');
   return conLock_(function (ss) {
     var d = {}, tz = ss.getSpreadsheetTimeZone();
@@ -218,7 +268,7 @@ function distribuir(k, mes, fondo, entidad) {
 
 /* Reabrir: borra el fondo y el reparto de ese mes (con sus movimientos en Cuenta) para corregir y volver a cerrar. */
 function reabrirMes(k, mes) {
-  admin_(k);
+  puede_(k, 'edita', 'cuentas');
   if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error('Mes inválido');
   return conLock_(function (ss) {
     [['DistribucionesSocios', 'DistribucionSocio'], ['FondoEmergencias', 'MovimientoFondo']].forEach(function (x) {
@@ -233,7 +283,7 @@ function reabrirMes(k, mes) {
 
 /* ---------- PDF del cierre ---------- */
 function pdfCierre(k, mes) {
-  admin_(k);
+  puede_(k, 've', 'cuentas');
   var d = getData(k), c = calcDistribucion(d, mes, 10);
   if (!c.yaHecho) throw new Error('Primero cierra el mes');
   var html = cierreHtml_(d, mes, HtmlService.createHtmlOutputFromFile('Logo').getContent());
@@ -270,7 +320,7 @@ function cierreHtml_(d, mes, logo) {
 
 /* Logos de los bancos: las fotos que AppSheet guardó en Drive (columna Logo de Entidades), en miniatura */
 function logos(k) {
-  guard_(k);
+  yo_(k);
   var ss = SpreadsheetApp.openById(HOJA_ID), out = {};
   leer_(ss.getSheetByName('Entidades'), ss.getSpreadsheetTimeZone()).rows.forEach(function (e) {
     try {
@@ -291,7 +341,7 @@ function dataUrl_(b) { return 'data:' + b.getContentType() + ';base64,' + Utilit
 
 // miniaturas de varias facturas a la vez: { ruta: dataUrl } ('' si no se encontró)
 function miniaturas(k, rutas) {
-  guard_(k);
+  puede_(k, 've', 'obra');
   var out = {};
   (rutas || []).slice(0, 30).forEach(function (r) {
     try { var f = archivoFactura_(r), b = f && f.getThumbnail(); out[r] = b ? dataUrl_(b) : ''; } catch (x) { out[r] = ''; }
@@ -301,7 +351,7 @@ function miniaturas(k, rutas) {
 
 // la foto completa, para verla dentro de la app sin pasar por Drive
 function fotoFactura(k, ruta) {
-  guard_(k);
+  puede_(k, 've', 'obra');
   var f = archivoFactura_(ruta);
   if (!f) throw new Error('No encontré la foto ' + ruta);
   return dataUrl_(f.getBlob());

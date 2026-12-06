@@ -23,7 +23,7 @@
 </head>
 <body>
 <div id="msg"><div><div style="font-size:40px">🔒</div><b style="font-size:20px">Lumina</b><p id="msg-t"></p><button id="msg-b">Reintentar</button>
-<form id="kf" style="display:none;margin-top:12px"><input id="ki" placeholder="Pega aquí tu clave" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #c4b5fd;border-radius:12px"><button type="submit">Entrar</button></form></div></div>
+</div></div>
 
 <div id="pdf" style="display:none;position:fixed;inset:0;z-index:9;background:rgba(20,8,40,.55);align-items:flex-end;justify-content:center;font:16px system-ui,-apple-system,sans-serif">
   <div style="background:#fff;width:100%;max-width:620px;max-height:96vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom))">
@@ -35,27 +35,29 @@
     <iframe id="pdf-v" sandbox title="Vista del cierre" style="display:none;height:72vh;width:100%;border:1px solid #E7E2F3;border-radius:12px;margin-top:8px;background:#fff"></iframe></div></div>
 
 <!-- Muestra la app de Apps Script a pantalla completa (sin el aviso de Google) y la deja instalar como app.
-     Cambia SOLO la línea APP: la URL de tu implementación (la que termina en /exec). La clave NUNCA va aquí: va en tu link (?k=…). -->
+     Cambia SOLO la línea APP: la URL de tu implementación (la que termina en /exec). El usuario y la clave NUNCA van aquí: van en cada link personal (?u=…&k=…). -->
 <script>
 (function () {
   var APP = 'https://script.google.com/macros/s/AKfycbxV9quOBwRlWM-R8C0SO2-td3AmzRG_pdluA1RxM4A9mgNd5-TfJzUnxmayPJc8E7kC/exec';
-  var KEY = 'lumina-k';
+  var KEY = 'lumina-cred', u = '', k = '', tema = '';
 
-  /* clave: del link, o la guardada en este aparato */
-  var q = new URLSearchParams(location.search), k = q.get('k');
-  if (k) k = k.split('?')[0];
-  if (k) { try { localStorage.setItem(KEY, k); } catch (e) {} }
-  else { try { k = localStorage.getItem(KEY); } catch (e) {} }
+  /* usuario y clave: del link personal (?u=correo&k=clave), o los guardados en este aparato */
+  var q = new URLSearchParams(location.search);
+  function guardar() { try { localStorage.setItem(KEY, JSON.stringify({ u: u, k: k })); } catch (e) {} }
+  if (q.get('u') && q.get('k')) { u = q.get('u'); k = q.get('k'); guardar(); }
+  else { try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv && sv.u && sv.k) { u = sv.u; k = sv.k; } } catch (e) {} }
+  try { tema = localStorage.getItem('lumina-tema') || ''; } catch (e) {}
+  var conCred = function () { return u && k ? '?u=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(k) : ''; };
 
-  /* deja la clave en la dirección para que "Agregar a pantalla de inicio" abra ya con ella */
-  try { if (k && q.get('k') !== k) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(k)); } catch (e) {}
-  /* iPhone: sin manifest, "Agregar a pantalla de inicio" guarda la dirección actual (con ?k=). Android: manifest con la clave. */
+  /* deja el usuario en la dirección para que "Agregar a pantalla de inicio" abra ya con él */
+  try { history.replaceState(null, '', location.pathname + conCred()); } catch (e) {}
+  /* iPhone: sin manifest, "Agregar a pantalla de inicio" guarda la dirección actual. Android: manifest con el usuario. */
   var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   try {
-    if (k && !ios) {
+    if (u && !ios) {
       var base = location.origin + location.pathname.replace(/[^\/]*$/, '');
       var man = { name: 'Lumina', short_name: 'Lumina', lang: 'es', id: base, scope: base,
-        start_url: base + '?k=' + encodeURIComponent(k), display: 'standalone', background_color: '#F5F3FA', theme_color: '#5B21B6',
+        start_url: base + conCred(), display: 'standalone', background_color: '#F5F3FA', theme_color: '#5B21B6',
         icons: [{ src: base + 'icon-192.png?v=1', sizes: '192x192', type: 'image/png', purpose: 'any' },
                 { src: base + 'icon-512.png?v=1', sizes: '512x512', type: 'image/png', purpose: 'any' }] };
       var l = document.createElement('link'); l.rel = 'manifest';
@@ -70,19 +72,21 @@
   function aviso(t) { msgT.innerHTML = t; msg.style.display = 'flex'; if (fr) { fr.remove(); fr = null; } }
   function abrir() {
     msg.style.display = 'none';
-    if (false && !k) { aviso('Pega tu clave para entrar. Solo se pide una vez en este aparato.'); document.getElementById('msg-b').style.display = 'none'; document.getElementById('kf').style.display = 'block'; return; }
     if (navigator.onLine === false) { aviso('Sin conexión. Conéctate a internet para ver tus rentas.'); return; }
     fr = document.createElement('iframe');
     fr.allow = 'clipboard-write; web-share; publickey-credentials-get *; publickey-credentials-create *';
-    fr.src = APP + (k ? '?k=' + encodeURIComponent(k) : '');
+    var c = conCred(); fr.src = APP + (c || '?') + (tema ? '&t=' + tema : '');
     document.body.appendChild(fr);
   }
   /* PDF del cierre que manda la app: aquí arriba sí se puede compartir (WhatsApp) o abrir como documento normal */
   var pdfBox = document.getElementById('pdf');
   window.addEventListener('message', function (e) {
     var d = e.data;
-    if (!d || d.lumina !== 'pdf' || typeof d.b64 !== 'string') return;
-    if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin)) return;
+    if (!d || !/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin)) return;
+    if (d.lumina === 'cred') { u = String(d.u || ''); k = String(d.k || ''); guardar(); try { history.replaceState(null, '', location.pathname + conCred()); } catch (x) {} return; }
+    if (d.lumina === 'salir') { u = k = ''; try { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname); } catch (x) {} return; }
+    if (d.lumina === 'tema') { tema = d.t === 'dark' ? 'dark' : 'light'; try { localStorage.setItem('lumina-tema', tema); } catch (x) {} return; }
+    if (d.lumina !== 'pdf' || typeof d.b64 !== 'string') return;
     var bin = atob(d.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     var file = new File([u8], d.nombre, { type: 'application/pdf' });
     document.getElementById('pdf-n').textContent = d.nombre;
@@ -95,14 +99,6 @@
   document.getElementById('pdf-c').addEventListener('click', function () { pdfBox.style.display = 'none'; });
   document.getElementById('pdf-v-b').addEventListener('click', function () { var v = document.getElementById('pdf-v'); v.style.display = v.style.display === 'none' ? 'block' : 'none'; });
   document.getElementById('msg-b').addEventListener('click', abrir);
-  document.getElementById('kf').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var v = document.getElementById('ki').value.trim().replace(/^.*[?&]k=/, '').split(/[&#\s]/)[0];
-    if (!v) return;
-    k = v; try { localStorage.setItem(KEY, k); } catch (x) {}
-    try { history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(k)); } catch (x) {}
-    document.getElementById('kf').style.display = 'none'; abrir();
-  });
   window.addEventListener('online', function () { if (!fr) abrir(); });
   abrir();
 })();
