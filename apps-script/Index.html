@@ -156,6 +156,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .reg-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .reg.off{opacity:.6}.reg:hover .t>div:first-child{color:var(--brand)}
 .reg-aptos{margin:0 0 12px}.apto.tap{cursor:pointer;box-shadow:var(--shadow)}.apto.tap:hover{border-color:var(--ac)}.apto.libre{opacity:.75}
+.pista{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;padding:7px 10px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:600;line-height:1.3}.pista span{font-size:14px}
 </style>
 </head>
 <body>
@@ -202,7 +203,7 @@ const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', filtros: {},
-  anio: hoy().slice(0,4), mes: '' };   // Arriendos abre sin mes (como Obra): tocar una barra filtra. filtro: anio '' = todos; mes '' = todo el año
+  anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // Arriendos abre en el mes actual (con su cierre); tocar una barra cambia de mes. filtro: anio '' = todos; mes '' = todo el año
 try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
 try { S.thumbs = JSON.parse(ls.get('lumina-thumbs')) || {}; } catch (e) { S.thumbs = {}; }
 if (!K.u) try { K = JSON.parse(ls.get('lumina-cred')) || K; } catch (e) {}
@@ -314,6 +315,7 @@ function columnas(items, o) {
 /* cada nombre tiene siempre el mismo color (no cambia al filtrar) */
 const colorDe = k => Math.abs([...String(k)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) % 12;
 /* barras horizontales: nombre y valor arriba, barra delgada abajo, todas del mismo color */
+const pista = t => `<div class="pista"><span aria-hidden="true">👆</span>${esc(t)}</div>`;   // explica arriba del gráfico que tocar una barra filtra
 function hbars(obj, tap) {   // tap: al tocar una barra filtra la lista por ese nombre
   const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1])), tot = e.reduce((s, x) => s + x[1], 0);
   if (!e.length) return '<div class="empty">Sin datos</div>';
@@ -504,7 +506,7 @@ function inicio() {
   <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos', dIng)}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas), '', dUti)}${kpi('🐷', 'Al fondo', money(fondoF))}
     ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado)))}</div>
   <div class="two">
-    <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Ingresos por mes · ${S.mes ? esc(mesTxt(ym(S.anio, S.mes))) + ' ✕' : esc(S.anio || hoy().slice(0,4)) + ' · toca un mes'}</div>${columnas(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), { nombre: 'Ingresos por mes' })}</div>
+    <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Ingresos por mes · ${S.mes ? esc(mesTxt(ym(S.anio, S.mes))) + ' ✕' : esc(S.anio || hoy().slice(0,4))}</div>${pista(S.mes ? 'Toca otra barra para cambiar de mes, o la misma para ver todo el año.' : 'Toca una barra para ver solo ese mes, quién pagó y su cierre.')}${columnas(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), { nombre: 'Ingresos por mes' })}</div>
     <div class="card"><div class="lbl">Ingresos por apartamento · ${esc(periodo)}</div>${hbars(porApt)}</div>
   </div>
   ${mesSel() ? estadoMes() + cierre() : '<div class="note" style="margin-top:12px">Toca un mes en el gráfico (o elígelo arriba) para ver solo ese mes, quién pagó y hacer el cierre.</div>'}`;
@@ -559,10 +561,10 @@ function cuentas() {
     ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
   <div class="two">
     <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div><div class="s">acumulado · ${money(sum(fon, f => f.ValorApartado))} apartado en ${esc(periodo.toLowerCase())}</div>
-      <div class="lbl" style="margin:14px 0 8px">Apartado por mes</div>${columnas(graf(d.FondoEmergencias, f => f.ValorApartado), { nombre: 'Fondo apartado por mes' })}</div>
+      <div class="lbl" style="margin:14px 0 8px">Apartado por mes</div>${pista(S.mes ? 'Toca la misma barra otra vez para ver todo el año.' : 'Toca una barra para ver solo ese mes.')}${columnas(graf(d.FondoEmergencias, f => f.ValorApartado), { nombre: 'Fondo apartado por mes' })}</div>
     <div class="card"><div class="lbl">👥 Repartido a socios · ${esc(periodo)}</div><div class="big">${money(sum(dist, x => x.Valor))}</div>
       <div class="lbl" style="margin:14px 0 4px">Total por socio</div>${hbars(porSocio)}
-      <div class="lbl" style="margin:14px 0 8px">Reparto por mes</div>${columnas(graf(d.DistribucionesSocios, x => x.Valor), { nombre: 'Reparto a socios por mes' })}</div>
+      <div class="lbl" style="margin:14px 0 8px">Reparto por mes</div>${pista(S.mes ? 'Toca la misma barra otra vez para ver todo el año.' : 'Toca una barra para ver solo ese mes.')}${columnas(graf(d.DistribucionesSocios, x => x.Valor), { nombre: 'Reparto a socios por mes' })}</div>
   </div>
   <div class="card"><div class="lbl">Repartos · ${esc(periodo)}</div>
     ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
@@ -580,8 +582,8 @@ function obra() {
   return `<div class="card hero"><div class="lbl">Total obra${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) : ''}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
     <div style="opacity:.85;font-size:13px">${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div>
   <div class="two">
-    <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Gasto por mes${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) + ' ✕' : ' · toca un mes'}</div>${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
-    <div class="card"><div class="lbl">Por concepto · toca uno para ver sus gastos</div>${hbars(por, true)}</div>
+    <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Gasto por mes${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) + ' ✕' : ''}</div>${pista(S.mesObra ? 'Toca la misma barra otra vez para ver todos los meses.' : 'Toca una barra para ver solo los gastos de ese mes.')}${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
+    <div class="card"><div class="lbl">Por concepto</div>${pista(S.chip ? 'Toca el mismo concepto otra vez para ver todos.' : 'Toca un concepto para ver solo sus gastos.')}${hbars(por, true)}</div>
     <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub)}</div>
   </div>
   <div id="lst-obra" class="bar" style="margin-top:12px"><b class="sp">${S.chip ? esc(S.chip) + ' · ' + money(sum(lst, r => r.valor)) : 'Todos los gastos'}</b>${S.chip ? '<button class="chip on" data-chip="">✕ Quitar filtro</button>' : ''}</div>
@@ -816,7 +818,7 @@ document.addEventListener('click', e => {
   if (x.closest('#drawer')) $('#drawer').hidden = true;
   const d = x.dataset;
   if (d.tab) { S.filtros[S.tab] = { anio: S.anio, mes: S.mes }; S.tab = d.tab;
-    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' || S.tab === 'inicio' ? '' : hoy().slice(5,7) }); if (S.tab === 'inicio') S.mes = ''; S.q = ''; S.chip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
+    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' || S.tab === 'inicio' ? '' : hoy().slice(5,7) }); if (S.tab === 'inicio') { S.anio = hoy().slice(0,4); S.mes = hoy().slice(5,7); } S.q = ''; S.chip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
   else if (d.mesbar !== undefined) { const k = d.mesbar;   // barra de un mes: filtra; tocarla otra vez (o el título) quita el filtro
     if (S.tab === 'obra') S.mesObra = !k || S.mesObra === k ? '' : k;
     else if (!k || (S.mes && ym(S.anio, S.mes) === k)) S.mes = '';
