@@ -316,6 +316,7 @@ async function entrar(e) {
 
 const SECS = [['inicio', '📊 Arriendos'], ['arriendos', '🏠 Registros'], ['obra', '🏗 Obra'], ['cuentas', '💳 Cuentas y cierres']];
 const ACC = [['ve', 'Ver'], ['crea', 'Crear'], ['edita', 'Editar'], ['borra', 'Borrar']];
+const WA = 'https://wa.me/?text=';   // fuera de las comillas invertidas: Google corta lo que sigue a // dentro de ellas
 const linkDe = u => 'https://apps-jb.github.io/lumina/?u=' + encodeURIComponent(u.correo) + '&k=' + encodeURIComponent(u.clave);
 const msgDe = u => `Hola${u.nombre ? ' ' + u.nombre : ''}, este es tu acceso a Lumina:\n${linkDe(u)}\nEn iPhone: abre el link, toca Compartir y luego "Agregar a pantalla de inicio".`;
 function usuarios() {
@@ -343,7 +344,7 @@ function formUsuario(correo) {
       <p class="s" style="white-space:normal">Envíaselo a esta persona: al abrirlo entra sola, sin escribir nada. En iPhone: Compartir → Agregar a pantalla de inicio.</p>
       <input id="u-link" readonly value="${esc(linkDe(u))}" style="width:100%">
       <div class="bar" style="margin-top:8px"><button type="button" class="btn ghost" id="u-copy">📋 Copiar link</button>
-      <a class="btn" style="text-decoration:none;background:#1f9d55" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgDe(u))}">💬 WhatsApp</a></div></div>` : ''}
+      <a class="btn" style="text-decoration:none;background:#1f9d55" target="_blank" rel="noopener" href="${WA + encodeURIComponent(msgDe(u))}">💬 WhatsApp</a></div></div>` : ''}
     <div class="bar" style="margin-top:16px">${correo ? '<button type="button" class="btn red" id="u-del">🗑 Borrar</button>' : ''}<span class="sp"></span>
       <button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">✓ Guardar</button></div></form>`);
 }
