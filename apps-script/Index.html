@@ -105,12 +105,13 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .dot{position:absolute;top:-4px;right:-4px;background:var(--out);color:#fff;font:700 11px system-ui;border-radius:99px;padding:1px 6px}
 .filt{display:flex;gap:8px;margin:4px 0 12px}.filt select{width:auto;flex:1;padding:8px 10px;font-size:15px}
 .kpi{display:flex;gap:10px;align-items:flex-start}.kpi .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--brand-soft);flex:none}
-.cc{margin:4px 0 0}.cc-sum{display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 18px;font-size:12px;color:var(--muted)}
+.cc{margin:22px 0 0}.cc-sum{display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 18px;font-size:12px;color:var(--muted)}
 .cc-sum b{display:block;color:var(--ink);font-size:17px;font-weight:700;letter-spacing:-.2px}
 .cc-plot{position:relative;height:136px;margin-left:34px;border-bottom:1px solid var(--viz-grid)}
 .cc-g{position:absolute;left:0;right:0;border-top:1px solid var(--viz-grid)}.cc-g span{position:absolute;right:100%;top:-7px;padding-right:6px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cc-cols{position:absolute;inset:0;display:flex}
-.cc-c{position:relative;flex:1;outline:0;cursor:default}
+.cc-c{position:relative;flex:1;outline:0;cursor:pointer}
+.lbl[data-mesbar]{cursor:pointer}
 .cc-c i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(24px,62%);background:var(--viz-bar);border-radius:4px 4px 0 0;transition:opacity .15s}
 .cc.foco .cc-c:not(.on) i{opacity:.28}
 .cc-c:hover i,.cc-c:focus-visible i{filter:brightness(1.12)}.cc-c:focus-visible{box-shadow:inset 0 0 0 2px var(--brand-soft);border-radius:6px}
@@ -128,6 +129,15 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .meter{margin:2px 0 8px}.meter .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:7px}.meter .hd b{color:var(--ink);font-size:15px}
 .meter .tr{height:8px;background:var(--viz-track);border-radius:99px}.meter .tr i{display:block;height:100%;background:var(--viz-bar);border-radius:99px}
 .delta{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px;white-space:nowrap}.delta .up{color:var(--in)}.delta .dn{color:var(--out)}
+.aptos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.apto{position:relative;border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;background:var(--card);overflow:hidden}
+.apto::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac)}
+.apto-hd{display:flex;align-items:center;gap:10px}.apto-hd .t{flex:1;min-width:0}.apto-n{font-weight:700;font-size:15px}
+.apto-hd .s{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apto-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;flex:none;background:color-mix(in srgb,var(--ac) 16%,var(--card))}
+.apto-v{display:flex;align-items:baseline;gap:6px;margin:12px 0 7px}.apto-v b{font-size:19px;letter-spacing:-.3px}.apto-v span{color:var(--muted);font-size:12.5px}
+.apto .tr{height:6px;background:var(--viz-track);border-radius:99px}.apto .tr i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.apto-ft{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.apto-ft span:last-child{color:var(--warn);font-weight:600}
 #tt{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:8px;font:600 12px system-ui;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
 #tt.on{opacity:1}
 .ro input,.ro select{pointer-events:none;opacity:.75}
@@ -281,12 +291,11 @@ function columnas(items, o) {
   if (!items.some(i => i.v)) return '<div class="empty">Sin datos en este periodo</div>';
   const max = techo(Math.max(...items.map(i => i.v))), foco = items.some(i => i.on === false);
   const imax = items.reduce((b, it, i) => it.v > items[b].v ? i : b, 0), isel = foco ? items.findIndex(i => i.on !== false) : -1;
-  const tot = sum(items, i => i.v), con = items.filter(i => i.v).length, cada = Math.ceil(items.length / 12);
-  return `${o.resumen === false ? '' : `<div class="cc-sum"><div><b>${money(tot)}</b>total</div><div><b>${money(con ? tot / con : 0)}</b>promedio por mes</div></div>`}
-  <figure class="cc${foco ? ' foco' : ''}" role="img" aria-label="${esc(o.nombre || 'Gráfico por mes')}">
+  const cada = Math.ceil(items.length / 12);
+  return `<figure class="cc${foco ? ' foco' : ''}" role="img" aria-label="${esc(o.nombre || 'Gráfico por mes')}">
     <div class="cc-plot">${[.5, 1].map(f => `<div class="cc-g" style="bottom:${f * 100}%"><span>${corto(max * f)}</span></div>`).join('')}<div class="cc-g" style="bottom:0;border:0"><span>0</span></div>
       <div class="cc-cols">${items.map((it, i) => { const h = it.v / max * 100, lab = it.v && (i === isel || (i === imax && !(isel >= 0 && items[isel].v === it.v)));
-        return `<div class="cc-c${it.on !== false ? ' on' : ''}" tabindex="0" data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%);background:var(--c${it.c ?? i % 12})"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
+        return `<div class="cc-c${it.on !== false ? ' on' : ''}" tabindex="0" role="button" data-mesbar="${it.k}" data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%);background:var(--c${it.c ?? i % 12})"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
     <div class="cc-x">${items.map((it, i) => `<span class="${foco && it.on !== false ? 'on' : ''}">${i % cada ? '' : esc(it.l)}</span>`).join('')}</div></figure>`;
 }
 /* cada nombre tiene siempre el mismo color (no cambia al filtrar) */
@@ -305,14 +314,14 @@ function partida(partes, total) {
   return `<div class="seg-bar" role="img" aria-label="${esc(partes.map(p => p.n + ' ' + money(p.v)).join(', '))}">${partes.map(p => { const pc = p.v / total * 100;
     return `<i class="${p.osc ? 'osc' : ''}" style="flex:${p.v} 1 0;background:${p.c}" tabindex="0" data-tt="${esc(p.n + ' · ' + money(p.v) + ' · ' + Math.round(pc) + '%')}">${pc >= 11 ? Math.round(pc) + '%' : ''}</i>`; }).join('')}</div>`;
 }
-const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ c: i, l: MESES[i].slice(0,3), t: MESES[i] + ' ' + (S.anio || hoy().slice(0,4)), on: !S.mes || +S.mes === i + 1,
+const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ c: i, k: ym(S.anio || hoy().slice(0,4), i + 1), l: MESES[i].slice(0,3), t: MESES[i] + ' ' + (S.anio || hoy().slice(0,4)), on: !S.mes || +S.mes === i + 1,
   v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
 /* todos los meses entre el primer y el último dato (los registros sin fecha no entran) */
 function porRango(rows, campo, val) {
   const ms = rows.map(r => String(r[campo]).slice(0,7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort(), out = [];
   if (!ms.length) return out;
   let [y, m] = ms[0].split('-').map(Number); const fin = ms[ms.length - 1];
-  for (;;) { const k = ym(y, m); out.push({ c: m - 1, l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), t: MESES[m - 1] + ' ' + y, v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
+  for (;;) { const k = ym(y, m); out.push({ c: m - 1, k, on: !S.mesObra || S.mesObra === k, l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), t: MESES[m - 1] + ' ' + y, v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
   return out;
 }
 /* cambio contra el mes anterior: sube = verde si subir es bueno */
@@ -492,9 +501,13 @@ function estadoMes() {
   return `<div class="card" style="margin-top:12px"><div class="lbl">Arriendos de ${mesTxt(mes)}</div>
     ${esp ? `<div class="meter"><div class="hd"><span><b>${money(cob)}</b> de ${money(esp)}</span><span>${al} de ${apts.length} al día</span></div>
       <div class="tr" role="img" aria-label="Cobrado ${Math.round(cob / esp * 100)}%"><i style="width:${Math.min(100, cob / esp * 100).toFixed(1)}%"></i></div></div>` : ''}
-    ${apts.map(a => { const pag = sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado), ok = pag >= (+a.Canon || 0);
-      return `<div class="row"><div class="kpi"><span class="ic">${ok ? '✅' : '⏳'}</span></div><div class="t"><div>Apto ${esc(trim(a.Apartamento))}</div><div class="s">${esc(inq((S.d.Inquilinos.find(i => i.Apartamento === a.ID && isTrue(i.Activo)) || {}).ID))}</div></div>
-      <span class="amt">${money(pag)}</span><span class="badge ${ok ? '' : 'w'}">${ok ? 'Pagado' : pag ? 'Falta ' + money(a.Canon - pag) : 'Pendiente'}</span></div>`; }).join('') || '<div class="empty">Sin apartamentos ocupados</div>'}</div>`;
+    ${apts.length ? `<div class="aptos">${apts.map(a => { const pag = sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado), can = +a.Canon || 0, ok = pag >= can, c = colorDe(apt(a.ID));
+      const pc = can ? Math.min(100, pag / can * 100) : 0, ul = pagos.filter(p => p.Apartamento === a.ID).sort((x, y) => String(y.FechaPago).localeCompare(String(x.FechaPago)))[0];
+      return `<div class="apto" style="--ac:var(--c${c})"><div class="apto-hd"><span class="apto-ic">🏠</span><div class="t"><div class="apto-n">Apto ${esc(trim(a.Apartamento))}</div><div class="s">${esc(inq((S.d.Inquilinos.find(i => i.Apartamento === a.ID && isTrue(i.Activo)) || {}).ID) || 'Sin inquilino')}</div></div>
+        <span class="badge ${ok ? '' : 'w'}">${ok ? '✓ Pagado' : pag ? 'Parcial' : 'Pendiente'}</span></div>
+        <div class="apto-v"><b>${money(pag)}</b><span>de ${money(can)}</span></div>
+        <div class="tr"><i style="width:${pc.toFixed(1)}%"></i></div>
+        <div class="apto-ft"><span>${ul ? 'Pagó ' + esc(fecha(ul.FechaPago)) : 'Sin pagos este mes'}</span><span>${ok ? '' : 'Falta ' + money(can - pag)}</span></div></div>`; }).join('')}</div>` : '<div class="empty">Sin apartamentos ocupados</div>'}</div>`;
 }
 
 function cierre() {
@@ -530,10 +543,10 @@ function cuentas() {
     ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
   <div class="two">
     <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div><div class="s">acumulado · ${money(sum(fon, f => f.ValorApartado))} apartado en ${esc(periodo.toLowerCase())}</div>
-      <div class="lbl" style="margin:14px 0 8px">Apartado por mes</div>${columnas(graf(d.FondoEmergencias, f => f.ValorApartado), { resumen: false, nombre: 'Fondo apartado por mes' })}</div>
+      <div class="lbl" style="margin:14px 0 8px">Apartado por mes</div>${columnas(graf(d.FondoEmergencias, f => f.ValorApartado), { nombre: 'Fondo apartado por mes' })}</div>
     <div class="card"><div class="lbl">👥 Repartido a socios · ${esc(periodo)}</div><div class="big">${money(sum(dist, x => x.Valor))}</div>
       <div class="lbl" style="margin:14px 0 4px">Total por socio</div>${hbars(porSocio)}
-      <div class="lbl" style="margin:14px 0 8px">Reparto por mes</div>${columnas(graf(d.DistribucionesSocios, x => x.Valor), { resumen: false, nombre: 'Reparto a socios por mes' })}</div>
+      <div class="lbl" style="margin:14px 0 8px">Reparto por mes</div>${columnas(graf(d.DistribucionesSocios, x => x.Valor), { nombre: 'Reparto a socios por mes' })}</div>
   </div>
   <div class="card"><div class="lbl">Repartos · ${esc(periodo)}</div>
     ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
@@ -543,15 +556,15 @@ function cuentas() {
 /* Dashboard de la obra */
 function obra() {
   const rows = S.d.GastosConstruccion, por = {}, sub = {};
-  const vis = rows;   // la obra siempre muestra todo, sin filtro de mes/año
+  const vis = S.mesObra ? rows.filter(r => String(r.Fecha).slice(0,7) === S.mesObra) : rows;   // tocar una barra del gráfico filtra por ese mes
   vis.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); });
   const lst = S.chip ? vis.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : vis;
   lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
   const fact = vis.filter(r => r.factura).length;
-  return `<div class="card hero"><div class="lbl">Total obra</div><div class="big">${money(sum(vis, r => r.valor))}</div>
-    <div style="opacity:.85;font-size:13px">${vis.length} gastos · ${fact} con factura</div></div>
+  return `<div class="card hero"><div class="lbl">Total obra${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) : ''}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
+    <div style="opacity:.85;font-size:13px">${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div>
   <div class="two">
-    <div class="card"><div class="lbl">Gasto por mes</div>${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
+    <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Gasto por mes${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) + ' ✕' : ' · toca un mes'}</div>${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
     <div class="card"><div class="lbl">Por concepto · toca uno para ver sus gastos</div>${hbars(por, true)}</div>
     <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub)}</div>
   </div>
@@ -739,11 +752,15 @@ async function pdf(mes) {
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
   if (e.target.id === 'drawer') { $('#drawer').hidden = true; return; }
-  const x = e.target.closest('button,[data-open],[data-chip],[data-us]'); if (!x) return;
+  const x = e.target.closest('button,[data-open],[data-chip],[data-us],[data-mesbar]'); if (!x) return;
   if (x.closest('#drawer')) $('#drawer').hidden = true;
   const d = x.dataset;
   if (d.tab) { S.filtros[S.tab] = { anio: S.anio, mes: S.mes }; S.tab = d.tab;
-    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' ? '' : hoy().slice(5,7) }); S.q = ''; S.chip = ''; render(); scrollTo(0, 0); }
+    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' ? '' : hoy().slice(5,7) }); S.q = ''; S.chip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
+  else if (d.mesbar !== undefined) { const k = d.mesbar;   // barra de un mes: filtra; tocarla otra vez (o el título) quita el filtro
+    if (S.tab === 'obra') S.mesObra = !k || S.mesObra === k ? '' : k;
+    else if (k) { if (S.mes && ym(S.anio, S.mes) === k) S.mes = ''; else { S.anio = k.slice(0,4); S.mes = k.slice(5,7); } }
+    globo(null); render(); }
   else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
   else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); if (S.chip) $('#lst-obra').scrollIntoView({ behavior: 'smooth' }); }
   else if (d.new) form(d.new);
@@ -783,6 +800,7 @@ function globo(el) { const t = $('#tt'); if (!el) { t.classList.remove('on'); re
 document.addEventListener('pointerover', e => globo(e.target.closest && e.target.closest('[data-tt]')));
 document.addEventListener('focusin', e => globo(e.target.closest && e.target.closest('[data-tt]')));
 addEventListener('scroll', () => globo(null), { passive: true });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.mesbar !== undefined) e.target.click(); });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') cerrar(); });
 
 function ponerTema(t, guardar) {   // queda como lo escojas (en este aparato y en la página de GitHub), no según la hora
