@@ -8,22 +8,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lumina">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0F766E">
+<meta name="theme-color" content="#5B21B6">
 <title>Lumina</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <link rel="icon" type="image/png" href="icon-192.png?v=1">
 <style>
-  html, body { margin: 0; height: 100%; background: #F4F5F9; }
-  iframe { border: 0; position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #F4F5F9; }
+  html, body { margin: 0; height: 100%; background: #F5F3FA; }
+  iframe { border: 0; position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #F5F3FA; }
   #msg { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center;
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #134E4A; }
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #2E1065; }
   #msg div { max-width: 340px; }
-  #msg button { margin-top: 14px; padding: 12px 22px; font: inherit; font-weight: 700; border: 0; border-radius: 12px; background: #0F766E; color: #fff; }
+  #msg button { margin-top: 14px; padding: 12px 22px; font: inherit; font-weight: 700; border: 0; border-radius: 12px; background: #5B21B6; color: #fff; }
 </style>
 </head>
 <body>
 <div id="msg"><div><div style="font-size:40px">🔒</div><b style="font-size:20px">Lumina</b><p id="msg-t"></p><button id="msg-b">Reintentar</button>
-<form id="kf" style="display:none;margin-top:12px"><input id="ki" placeholder="Pega aquí tu clave" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #9fd6cf;border-radius:12px"><button type="submit">Entrar</button></form></div></div>
+<form id="kf" style="display:none;margin-top:12px"><input id="ki" placeholder="Pega aquí tu clave" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #c4b5fd;border-radius:12px"><button type="submit">Entrar</button></form></div></div>
 
 <!-- Muestra la app de Apps Script a pantalla completa (sin el aviso de Google) y la deja instalar como app.
      Cambia SOLO la línea APP: la URL de tu implementación (la que termina en /exec). La clave NUNCA va aquí: va en tu link (?k=…). -->
@@ -46,7 +46,7 @@
     if (k && !ios) {
       var base = location.origin + location.pathname.replace(/[^\/]*$/, '');
       var man = { name: 'Lumina', short_name: 'Lumina', lang: 'es', id: base, scope: base,
-        start_url: base + '?k=' + encodeURIComponent(k), display: 'standalone', background_color: '#F4F5F9', theme_color: '#0F766E',
+        start_url: base + '?k=' + encodeURIComponent(k), display: 'standalone', background_color: '#F5F3FA', theme_color: '#5B21B6',
         icons: [{ src: base + 'icon-192.png?v=1', sizes: '192x192', type: 'image/png', purpose: 'any' },
                 { src: base + 'icon-512.png?v=1', sizes: '512x512', type: 'image/png', purpose: 'any' }] };
       var l = document.createElement('link'); l.rel = 'manifest';

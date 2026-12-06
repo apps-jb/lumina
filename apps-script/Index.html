@@ -5,10 +5,12 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <style>
-:root{--bg:#F4F5F9;--card:#fff;--ink:#141827;--muted:#667085;--line:#E4E7EF;--brand:#0F766E;--brand-soft:#DDF3F0;
-  --in:#059669;--out:#E11D48;--warn:#B45309;--warn-soft:#FFF1D6;--ok-soft:#D9F7EC;--r:14px;
-  --hero:linear-gradient(135deg,#134E4A,#0F766E 60%,#14B8A6);}
-@media (prefers-color-scheme:dark){:root{--bg:#0B0E17;--card:#151A28;--ink:#E8EAF2;--muted:#98A0B5;--line:#262C3D;--brand-soft:#123B37;--warn-soft:#3A2A0C;--ok-soft:#0F3328}}
+:root{--bg:#F5F3FA;--card:#fff;--ink:#1A1530;--muted:#6B6585;--line:#E7E2F3;--brand:#5B21B6;--brand-soft:#EDE7FB;
+  --in:#059669;--out:#E11D48;--warn:#B45309;--warn-soft:#FFF1D6;--ok-soft:#D9F7EC;--r:16px;
+  --hero:linear-gradient(135deg,#1E0B3F 0%,#3B0F7A 50%,#6D28D9 100%);
+  --head:linear-gradient(120deg,#2E1065,#5B21B6 70%,#7C3AED);--shadow:0 1px 2px rgba(30,11,63,.05),0 10px 28px -14px rgba(46,16,101,.35)}
+[data-theme=dark]{--bg:#0D0A18;--card:#17122A;--ink:#ECE8F7;--muted:#A39BBF;--line:#2A2342;--brand:#A78BFA;--brand-soft:#2A1F4D;--warn-soft:#3A2A0C;--ok-soft:#0F3328;
+  --hero:linear-gradient(135deg,#140828 0%,#2E1065 55%,#5B21B6 100%);--head:linear-gradient(120deg,#22094F,#4C1D95 70%,#6D28D9);--shadow:0 10px 28px -14px rgba(0,0,0,.6)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
 header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;max-width:980px;margin:auto}
@@ -21,7 +23,11 @@ nav button b{display:block;font-size:20px;font-weight:400}
 nav button.on{color:var(--brand);background:var(--brand-soft)}
 @media (min-width:760px){nav{position:static;max-width:980px;margin:6px auto 0;border:0;background:none;padding:0 16px;gap:6px}
   nav button{flex:none;padding:8px 14px;font-size:14px}nav button b{display:inline;font-size:15px;margin-right:4px}body{padding-bottom:20px}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden}
+.card:not(.hero)>.lbl:first-child,.card>.bar:first-child{background:var(--head);color:#fff;margin:-14px -14px 10px;padding:11px 14px;font-size:13px;letter-spacing:.3px;text-transform:none;font-weight:700}
+.card>.bar:first-child .lbl{color:#fff;text-transform:none;font-size:13px;font-weight:700}
+.kpi.card{border:0;border-top:4px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,var(--head) border-box}
+.kpi .ic{background:var(--head)!important;filter:saturate(1.1)}
 .hero{background:var(--hero);color:#fff;border:0}
 .hero .lbl{color:#fff;opacity:.85}
 .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
@@ -44,6 +50,7 @@ nav button.on{color:var(--brand);background:var(--brand-soft)}
 .seg button{border:0;background:none;color:var(--muted);font:600 13px system-ui;padding:7px 12px;border-radius:9px;white-space:nowrap}
 .seg button.on{background:var(--brand);color:#fff}
 .btn{border:0;background:var(--brand);color:#fff;font:700 13px system-ui;padding:9px 14px;border-radius:10px;min-height:38px;cursor:pointer}
+.btn{background:var(--head)}
 .btn.ghost{background:var(--brand-soft);color:var(--brand)}
 .btn.red{background:#FFE3EA;color:var(--out)}
 .btn:disabled{opacity:.5}
@@ -84,6 +91,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 <body>
 <header><img class="hdr-logo" alt="" src="<?!= HtmlService.createHtmlOutputFromFile('Logo').getContent() ?>"><h1>Lumina</h1><small id="st"></small>
   <button class="icon-btn" id="bell" aria-label="Avisos">🔔<span class="dot" id="dot" hidden></span></button>
+  <button class="icon-btn" id="tema" aria-label="Cambiar modo claro u oscuro">🌙</button>
   <button class="icon-btn" id="reload" aria-label="Actualizar">↻</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
@@ -137,6 +145,8 @@ const mesSel = () => S.anio && S.mes ? ym(S.anio, S.mes) : '';
 /* ¿la fecha f cae en el filtro? */
 const enFiltro = f => { f = String(f || ''); if (!S.anio) return true; if (f.slice(0,4) !== S.anio) return false; return !S.mes || f.slice(5,7) === S.mes; };
 
+/* ¿la fecha f es anterior o igual al final del periodo elegido? (para acumulados) */
+const hastaFiltro = f => { f = String(f || '').slice(0,7); if (!S.anio) return true; return f <= (S.mes ? ym(S.anio, S.mes) : S.anio + '-12'); };
 /* cómo se ve cada tabla en las listas; campo = fecha que usa el filtro de mes/año */
 const T = {
   PagosArriendos: { label: 'Pagos', campo: 'Periodo', title: r => apt(r.Apartamento) + ' · ' + mesTxt(r.Periodo),
@@ -201,7 +211,7 @@ function abrirAvisos() {
 }
 
 /* ---------- gráficos ---------- */
-const PAL = ['#0F766E','#B45309','#2563EB','#7C3AED','#DB2777','#059669','#D97706','#0891B2','#4F46E5','#DC2626','#65A30D','#9333EA'];
+const PAL = ['#6D28D9','#DB2777','#0F766E','#B45309','#2563EB','#059669','#D97706','#0891B2','#4F46E5','#DC2626','#65A30D','#9333EA'];
 function barras(items) {   // items: [{l, v, on}]; cada barra de un color
   const W = 340, H = 150, max = Math.max(1, ...items.map(i => i.v)), bw = W / items.length;
   return `<svg class="chart" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Gráfico de barras">${items.map((it, i) => { const h = Math.round(it.v / max * (H - 16));
@@ -257,7 +267,7 @@ function inicio() {
   <div class="card hero"><div class="lbl">Dinero en cuentas hoy</div><div class="big">${money(total)}</div>
     <div style="opacity:.85;font-size:13px">${Object.entries(sal).map(([e, v]) => esc(ent(e)) + ' ' + money(v)).join(' · ')}</div></div>
   <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos')}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas))}${kpi('🐷', 'Al fondo', money(fondoF))}
-    ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias, f => f.ValorApartado)))}</div>
+    ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado)))}</div>
   <div class="two">
     <div class="card"><div class="lbl">Ingresos por mes · ${esc(S.anio || hoy().slice(0,4))}</div>${barras(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado))}</div>
     <div class="card"><div class="lbl">Ingresos por apartamento · ${esc(periodo)}</div>${hbars(porApt)}</div>
@@ -279,7 +289,7 @@ function cierre() {
   const fondo = sum(S.d.FondoEmergencias.filter(f => String(f.Periodo).slice(0,7) === mes), f => f.ValorApartado);
   const dist = S.d.DistribucionesSocios.filter(x => String(x.Periodo).slice(0,7) === mes);
   const rep = hecho ? c.utilidad - fondo : c.utilidad - c.fondo;
-  return `<div class="card"><div class="bar" style="margin:0"><div class="lbl sp">Cierre de ${mesTxt(mes)}</div><span class="badge ${hecho ? '' : 'w'}">${hecho ? '🔒 Cerrado' : 'Abierto'}</span></div>
+  return `<div class="card"><div class="bar"><div class="lbl sp">Cierre de ${mesTxt(mes)}</div><span class="badge ${hecho ? '' : 'w'}">${hecho ? '🔒 Cerrado' : 'Abierto'}</span></div>
     <div class="row"><div class="t">💰 Ingresos</div><span class="amt pos">${money(c.ingresos)}</span></div>
     <div class="row"><div class="t">🧾 Gastos</div><span class="amt neg">${money(-c.gastos)}</span></div>
     <div class="row"><div class="t">🐷 Fondo de emergencias${hecho ? '' : ' (10% sugerido)'}</div><span class="amt">${money(hecho ? fondo : c.fondo)}</span></div>
@@ -299,9 +309,9 @@ function cuentas() {
   <div class="card"><div class="lbl">Saldo por cuenta</div>
     ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
   <div class="two">
-    <div class="card"><div class="kpi"><span class="ic">🛟</span><div><div class="lbl">Fondo de emergencias</div><div class="mid">${money(fondoTot)}</div></div></div>
+    <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div>
       <div class="lbl" style="margin-top:10px">Apartado por mes</div>${barras(porRango(d.FondoEmergencias, 'Periodo', f => f.ValorApartado))}</div>
-    <div class="card"><div class="kpi"><span class="ic">👥</span><div><div class="lbl">Repartido a socios</div><div class="mid">${money(sum(d.DistribucionesSocios, x => x.Valor))}</div></div></div>
+    <div class="card"><div class="lbl">👥 Repartido a socios</div><div class="big">${money(sum(d.DistribucionesSocios, x => x.Valor))}</div>
       <div class="lbl" style="margin-top:10px">Total por socio</div>${hbars(porSocio)}
       <div class="lbl" style="margin-top:10px">Reparto por mes</div>${barras(porRango(d.DistribucionesSocios, 'Periodo', x => x.Valor))}</div>
   </div>
@@ -482,6 +492,7 @@ document.addEventListener('click', e => {
   else if (x.id === 'cancel' || d.close !== undefined) cerrar();
   else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');
   else if (x.id === 'reload') load();
+  else if (x.id === 'tema') ponerTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   else if (x.id === 'bell') abrirAvisos();
 });
 document.addEventListener('submit', e => S.form.t === '_dist' ? cerrarMes(e) : guardar(e));
@@ -493,6 +504,8 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') cerrar(); });
 
+function ponerTema(t) { document.documentElement.dataset.theme = t; ls.set('lumina-tema', t); $('#tema').textContent = t === 'dark' ? '☀️' : '🌙'; }
+ponerTema(ls.get('lumina-tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 render(); load();
 </script>
 </body>
