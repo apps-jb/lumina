@@ -70,9 +70,38 @@
 
   var msg = document.getElementById('msg'), msgT = document.getElementById('msg-t'), fr = null;
   function aviso(t) { msgT.innerHTML = t; msg.style.display = 'flex'; if (fr) { fr.remove(); fr = null; } }
+  /* copia para usar sin internet (como VMA): la pantalla y los datos quedan en este aparato (IndexedDB) */
+  function op(mode, fn) {
+    return new Promise(function (ok, no) {
+      var r = indexedDB.open('lumina', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('k'); };
+      r.onerror = function () { no(r.error); };
+      r.onsuccess = function () { var db = r.result, t = db.transaction('k', mode), q = fn(t.objectStore('k'));
+        t.oncomplete = function () { db.close(); ok(q && q.result !== undefined ? q.result : null); };
+        t.onerror = t.onabort = function () { db.close(); no(t.error); }; };
+    });
+  }
+  function put(key, v) { return op('readwrite', function (s) { return s.put(v, key); }).catch(function () {}); }
+  function get(key) { return op('readonly', function (s) { return s.get(key); }); }
+  var rep = null, listo = false, tm = 0;
+  function quitarCopia() { if (rep) { rep.remove(); rep = null; } }
+  function mostrarCopia() {
+    if (rep || listo) return;
+    Promise.all([get('html'), get('snap')]).then(function (r) {
+      if (rep || listo) return;
+      if (!r[0] || !r[1]) { aviso('Sin conexión. Conéctate a internet para ver tus rentas.'); return; }
+      msg.style.display = 'none';
+      rep = document.createElement('iframe');
+      rep.srcdoc = r[0].replace('<head>', function () { return '<head><script>window.__OFF=' + JSON.stringify(r[1]).replace(/</g, '\\u003c') + '<\/script>'; });
+      document.body.appendChild(rep);
+    }).catch(function () { aviso('Sin conexión. Conéctate a internet para ver tus rentas.'); });
+  }
   function abrir() {
     msg.style.display = 'none';
-    if (navigator.onLine === false) { aviso('Sin conexión. Conéctate a internet para ver tus rentas.'); return; }
+    if (navigator.onLine === false) { mostrarCopia(); return; }
+    listo = false; clearTimeout(tm);
+    tm = setTimeout(mostrarCopia, 15000);   // si Google no responde en 15 s, se ve la copia mientras tanto
+    if (fr) fr.remove();
     fr = document.createElement('iframe');
     fr.allow = 'clipboard-write; web-share; publickey-credentials-get *; publickey-credentials-create *';
     var c = conCred(); fr.src = APP + (c || '?') + (tema ? '&t=' + tema : '');
@@ -82,9 +111,12 @@
   var pdfBox = document.getElementById('pdf');
   window.addEventListener('message', function (e) {
     var d = e.data;
-    if (!d || !/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin)) return;
+    if (!d || !(/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin) || e.origin === location.origin)) return;
+    if (d.lumina === 'ready') { listo = true; clearTimeout(tm); quitarCopia(); return; }
+    if (d.lumina === 'html' && typeof d.html === 'string') { put('html', d.html); return; }
+    if (d.lumina === 'snap' && d.snap) { put('snap', d.snap); return; }
     if (d.lumina === 'cred') { u = String(d.u || ''); k = String(d.k || ''); guardar(); try { history.replaceState(null, '', location.pathname + conCred()); } catch (x) {} return; }
-    if (d.lumina === 'salir') { u = k = ''; try { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname); } catch (x) {} return; }
+    if (d.lumina === 'salir') { u = k = ''; op('readwrite', function (s) { return s.clear(); }).catch(function () {}); try { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname); } catch (x) {} return; }
     if (d.lumina === 'tema') { tema = d.t === 'dark' ? 'dark' : 'light'; try { localStorage.setItem('lumina-tema', tema); } catch (x) {} return; }
     if (d.lumina !== 'pdf' || typeof d.b64 !== 'string') return;
     var bin = atob(d.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -99,7 +131,8 @@
   document.getElementById('pdf-c').addEventListener('click', function () { pdfBox.style.display = 'none'; });
   document.getElementById('pdf-v-b').addEventListener('click', function () { var v = document.getElementById('pdf-v'); v.style.display = v.style.display === 'none' ? 'block' : 'none'; });
   document.getElementById('msg-b').addEventListener('click', abrir);
-  window.addEventListener('online', function () { if (!fr) abrir(); });
+  window.addEventListener('online', function () { if (!fr || rep) abrir(); });
+  window.addEventListener('offline', function () { if (!listo) mostrarCopia(); });
   abrir();
 })();
 </script>

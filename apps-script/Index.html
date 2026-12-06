@@ -213,11 +213,13 @@ function call(fn, ...args) {
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
 async function load() {
   $('#st').textContent = 'actualizando…';
-  try { S.d = await call('getData'); S.yo = S.d._yo; S.login = false; ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = '';
+  if (window.__OFF) return;
+  try { const d = await call('getData'); if (pend) return; S.d = d; S.yo = S.d._yo; S.login = false; ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = '';
     if (K.u && !S.yo.abierto) guardarCred(K.u, K.k);
     if (!S.yo.ve.includes(S.tab) && !(S.tab === 'usuarios' && S.yo.admin)) S.tab = S.yo.ve[0] || 'inicio';
     render();
-    if (!S.logos) { S.logos = await call('logos'); ls.set('lumina-logos', JSON.stringify(S.logos)); render(); } }
+    if (!S.logos) { S.logos = await call('logos'); ls.set('lumina-logos', JSON.stringify(S.logos)); render(); }
+    arriba({ lumina: 'snap', snap: { d: S.d, logos: S.logos } }); }
   catch (e) { if (/login/.test(e.message || e)) { $('#st').textContent = ''; S.d = S.yo = null; ls.set('lumina-d', ''); S.login = K.u ? 'Correo o clave incorrectos' : ' '; return render(); }
     $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
 }
@@ -285,7 +287,7 @@ function render() {
 function abrirMenu() {
   const it = (attr, ic, n, on) => `<button class="dr-it ${on ? 'on' : ''}" ${attr}><b>${ic}</b>${n}</button>`;
   $('#drawer-in').innerHTML = `<div class="dr-top"><b>Lumina</b><div>${esc(S.yo && !S.yo.abierto ? (S.yo.nombre || S.yo.correo) : 'Sin usuarios todavía')}</div></div>
-    ${TABS.filter(([k]) => verTab(k)).map(([k, i, n]) => it(`data-tab="${k}"`, i, n, S.tab === k)).join('')}
+    ${TABS.filter(([k]) => !ABAJO.includes(k) && verTab(k)).map(([k, i, n]) => it(`data-tab="${k}"`, i, n, S.tab === k)).join('')}
     ${S.yo && S.yo.admin ? it('data-tab="usuarios"', '👥', 'Usuarios y permisos', S.tab === 'usuarios') : ''}
     <hr class="dr-sep">${it('data-tema', document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙', document.documentElement.dataset.theme === 'dark' ? 'Modo claro' : 'Modo oscuro')}
     ${S.yo && !S.yo.abierto ? it('data-salir', '🚪', 'Cerrar sesión') : ''}`;
@@ -601,10 +603,27 @@ async function guardar(ev) {
   if (id) o[idKey(t)] = id;
   const file = f._foto && f._foto.files[0];
   const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
-  try { if (file) o._foto = await fotoADataUrl(file); await call('guardar', t, o); cerrar(); toast('Guardado ✓'); await load(); }
-  catch (e) { toast('No se guardó: ' + (e.message || e)); b.disabled = false; b.textContent = '✓ Guardar'; }
+  try { if (file) o._foto = await fotoADataUrl(file); }
+  catch (e) { toast('No se pudo leer la foto'); b.disabled = false; b.textContent = '✓ Guardar'; return; }
+  enviar(['guardar', t, o], () => {   // se ve al instante; el servidor guarda por detrás
+    const loc = Object.assign({}, o); delete loc._foto;
+    const r = id && S.d[t].find(x => ID(x) === id);
+    if (r) Object.assign(r, loc); else S.d[t].unshift(Object.assign(loc, { [idKey(t)]: 'tmp' + Date.now() }));
+  }, 'Guardado ✓');
 }
 
+/* rapidez (como VMA): el cambio se ve de una vez y se guarda en la hoja por detrás; si falla, se avisa y se vuelve a lo que hay en la hoja */
+let pend = 0;
+const estado = () => { $('#st').textContent = pend ? 'guardando…' : ''; };
+function enviar(args, local, okTxt) {
+  local(); cerrar(); render(); toast(okTxt); pend++; estado();
+  call(...args).then(() => { pend--; estado(); if (!pend) load(); },
+    e => { pend--; estado(); toast('⚠️ No se guardó: ' + (e.message || e)); load(); });
+}
+function borrarRapido(btn, t, id) {
+  if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.textContent = '¿Seguro? Toca otra vez'; return; }
+  enviar(['borrar', t, id], () => { S.d[t] = S.d[t].filter(r => ID(r) !== id); }, 'Borrado');
+}
 async function confirmar(btn, fn, okTxt) {   // primer toque pide confirmar, el segundo ejecuta
   if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.dataset.txt = btn.textContent; btn.textContent = '¿Seguro? Toca otra vez'; return; }
   btn.disabled = true; btn.textContent = 'Un momento…';
@@ -676,9 +695,9 @@ document.addEventListener('click', e => {
   else if (x.id === 'u-copy') copiar($('#u-link'), x);
   else if (x.id === 'u-del') confirmar(x, () => call('borrarUsuario', S.form.id).then(() => { S.us = null; }), 'Usuario borrado');
   else if (d.vista) { S.vista = d.vista; render(); }
-  else if (d.borrar) { const i = d.borrar.indexOf(':'); confirmar(x, () => call('borrar', d.borrar.slice(0, i), d.borrar.slice(i + 1)), 'Borrado'); }
+  else if (d.borrar) { const i = d.borrar.indexOf(':'); borrarRapido(x, d.borrar.slice(0, i), d.borrar.slice(i + 1)); }
   else if (x.id === 'cancel' || d.close !== undefined) cerrar();
-  else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');
+  else if (x.id === 'del') borrarRapido(x, S.form.t, S.form.id);
   else if (x.id === 'reload') load();
   else if (x.id === 'tema' || d.tema !== undefined) ponerTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
   else if (x.id === 'bell') abrirAvisos();
@@ -700,7 +719,17 @@ function ponerTema(t, guardar) {   // queda como lo escojas (en este aparato y e
   if (guardar) { ls.set('lumina-tema', t); try { window.top.postMessage({ lumina: 'tema', t }, 'https://apps-jb.github.io'); } catch (e) {} }
 }
 ponerTema(ls.get('lumina-tema') || TEMA || 'light');
-render(); load();
+/* sin internet (como VMA): la página de GitHub guarda esta pantalla y los datos; sin conexión la muestra en modo solo ver */
+function arriba(m) { try { window.top.postMessage(m, 'https://apps-jb.github.io'); } catch (e) {} }
+if (window.__OFF) {
+  S.d = __OFF.d; S.logos = __OFF.logos;
+  S.yo = Object.assign({}, S.d._yo, { crea: [], edita: [], borra: [], admin: false });
+  render(); $('#st').textContent = '📴 sin internet · solo ver';
+} else {
+  arriba({ lumina: 'html', html: '<!DOCTYPE html>' + document.documentElement.outerHTML });
+  arriba({ lumina: 'ready' });
+  render(); load();
+}
 </script>
 </body>
 </html>
