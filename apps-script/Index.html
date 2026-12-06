@@ -129,7 +129,7 @@ const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
 const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
 const ls = { get: k => { try { return ls.get(k); } catch (e) { return null; } }, set: (k, v) => { try { ls.set(k, v); } catch (e) {} } };
-const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '',
+const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', filtros: {},
   anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // filtro: anio '' = todos; mes '' = todo el año
 try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
 
@@ -249,9 +249,9 @@ function filtro() {
     <select id="f-mes" aria-label="Mes" ${S.anio ? '' : 'disabled'}><option value="">Todo el año</option>${MESES.map((m, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}" ${S.mes === v ? 'selected' : ''}>${m}</option>`; }).join('')}</select></div>`;
 }
 
-function saldos() {
+function saldos(hasta) {
   const m = {};
-  S.d.Cuenta.forEach(r => { m[r.Entidad] = (m[r.Entidad] || 0) + (r.Tipo === 'Egreso' ? -1 : 1) * (+r.Valor || 0); });
+  S.d.Cuenta.filter(r => !hasta || hasta(r.Fecha)).forEach(r => { m[r.Entidad] = (m[r.Entidad] || 0) + (r.Tipo === 'Egreso' ? -1 : 1) * (+r.Valor || 0); });
   return m;
 }
 
@@ -301,22 +301,25 @@ function cierre() {
 
 /* Cuentas: saldos por banco, fondo de emergencias y repartos a socios (estos dos se llenan solos al cerrar un mes) */
 function cuentas() {
-  const d = S.d, sal = saldos(), total = Object.values(sal).reduce((a, b) => a + b, 0);
-  const porSocio = {}; d.DistribucionesSocios.forEach(x => { const n = socio(x.Socio); porSocio[n] = (porSocio[n] || 0) + (+x.Valor || 0); });
-  const ult = d.DistribucionesSocios.slice().sort((a, b) => String(b.Periodo).localeCompare(String(a.Periodo)));
-  const fondoTot = sum(d.FondoEmergencias, f => f.ValorApartado);
-  return `<div class="card hero"><div class="lbl">Dinero en cuentas</div><div class="big">${money(total)}</div></div>
+  const d = S.d, sal = saldos(hastaFiltro), total = Object.values(sal).reduce((a, b) => a + b, 0);
+  const dist = d.DistribucionesSocios.filter(x => enFiltro(x.Periodo)), fon = d.FondoEmergencias.filter(f => enFiltro(f.Periodo));
+  const graf = (rows, val) => S.anio ? porMes(rows, 'Periodo', val) : porRango(rows, 'Periodo', val);
+  const periodo = S.mes ? mesTxt(ym(S.anio, S.mes)) : S.anio ? 'Año ' + S.anio : 'Todo';
+  const porSocio = {}; dist.forEach(x => { const n = socio(x.Socio); porSocio[n] = (porSocio[n] || 0) + (+x.Valor || 0); });
+  const ult = dist.slice().sort((a, b) => String(b.Periodo).localeCompare(String(a.Periodo)));
+  const fondoTot = sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado);
+  return `${filtro()}<div class="card hero"><div class="lbl">Dinero en cuentas${S.anio ? ' al final de ' + esc(periodo.toLowerCase()) : ''}</div><div class="big">${money(total)}</div></div>
   <div class="card"><div class="lbl">Saldo por cuenta</div>
     ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
   <div class="two">
-    <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div>
-      <div class="lbl" style="margin-top:10px">Apartado por mes</div>${barras(porRango(d.FondoEmergencias, 'Periodo', f => f.ValorApartado))}</div>
-    <div class="card"><div class="lbl">👥 Repartido a socios</div><div class="big">${money(sum(d.DistribucionesSocios, x => x.Valor))}</div>
+    <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div><div class="s">acumulado · ${money(sum(fon, f => f.ValorApartado))} apartado en ${esc(periodo.toLowerCase())}</div>
+      <div class="lbl" style="margin-top:10px">Apartado por mes</div>${barras(graf(d.FondoEmergencias, f => f.ValorApartado))}</div>
+    <div class="card"><div class="lbl">👥 Repartido a socios · ${esc(periodo)}</div><div class="big">${money(sum(dist, x => x.Valor))}</div>
       <div class="lbl" style="margin-top:10px">Total por socio</div>${hbars(porSocio)}
-      <div class="lbl" style="margin-top:10px">Reparto por mes</div>${barras(porRango(d.DistribucionesSocios, 'Periodo', x => x.Valor))}</div>
+      <div class="lbl" style="margin-top:10px">Reparto por mes</div>${barras(graf(d.DistribucionesSocios, x => x.Valor))}</div>
   </div>
-  <div class="card"><div class="lbl">Últimos repartos</div>
-    ${ult.slice(0, 8).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Todavía no hay repartos</div>'}</div>
+  <div class="card"><div class="lbl">Repartos · ${esc(periodo)}</div>
+    ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
   <div class="note">El fondo y los repartos se anotan solos cuando cierras un mes en la pestaña Arriendos.</div>`;
 }
 
@@ -470,25 +473,28 @@ async function cerrarMes(ev) {
   catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '🔒 Cerrar mes'; }
 }
 
-async function abrirUrl(fn, ...args) {
-  const w = window.open('', '_blank');   // se abre ya, si no el celular la bloquea
-  try { const url = await call(fn, ...args); if (w) w.location = url; else location.href = url; }
-  catch (e) { if (w) w.close(); toast(e.message || e); }
+async function abrirUrl(titulo, fn, ...args) {   // primero se genera; luego un botón que el usuario toca (los celulares bloquean ventanas abiertas solas)
+  abrir(`<h2>${esc(titulo)}</h2><div class="empty">Preparando…</div>`);
+  try { const url = await call(fn, ...args);
+    abrir(`<h2>${esc(titulo)}</h2><p class="s">Listo. Tócalo para abrirlo; desde ahí lo puedes compartir.</p>
+      <div class="bar"><a class="btn" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">📄 Abrir</a><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cerrar</button></div>`); }
+  catch (e) { abrir(`<h2>${esc(titulo)}</h2><div class="note">No se pudo: ${esc(e.message || e)}</div>`); }
 }
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
   const x = e.target.closest('button,[data-open],[data-chip]'); if (!x) return;
   const d = x.dataset;
-  if (d.tab) { S.tab = d.tab; S.q = ''; S.chip = ''; render(); scrollTo(0, 0); }
+  if (d.tab) { S.filtros[S.tab] = { anio: S.anio, mes: S.mes }; S.tab = d.tab;
+    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' ? '' : hoy().slice(5,7) }); S.q = ''; S.chip = ''; render(); scrollTo(0, 0); }
   else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
   else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); if (S.chip) $('#lst-obra').scrollIntoView({ behavior: 'smooth' }); }
   else if (d.new) form(d.new);
   else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
   else if (d.dist !== undefined) formCierre();
   else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
-  else if (d.pdf !== undefined) { toast('Creando PDF…'); abrirUrl('pdfCierre', mesSel()); }
-  else if (d.foto) abrirUrl('verFactura', d.foto);
+  else if (d.pdf !== undefined) abrirUrl('PDF del cierre · ' + mesTxt(mesSel()), 'pdfCierre', mesSel());
+  else if (d.foto) abrirUrl('Factura', 'verFactura', d.foto);
   else if (x.id === 'cancel' || d.close !== undefined) cerrar();
   else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');
   else if (x.id === 'reload') load();
