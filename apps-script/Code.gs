@@ -282,11 +282,29 @@ function logos(k) {
 }
 
 /* ---------- facturas (fotos en Drive, en la misma carpeta que usaba AppSheet) ---------- */
-function verFactura(k, ruta) {
-  guard_(k);
+function archivoFactura_(ruta) {
   var p = String(ruta).split('/'), fs = DriveApp.getFoldersByName(p[0]);
-  while (fs.hasNext()) { var f = fs.next().getFilesByName(p[1]); if (f.hasNext()) return f.next().getUrl(); }
-  throw new Error('No encontré la foto ' + ruta);
+  while (fs.hasNext()) { var f = fs.next().getFilesByName(p[1]); if (f.hasNext()) return f.next(); }
+  return null;
+}
+function dataUrl_(b) { return 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); }
+
+// miniaturas de varias facturas a la vez: { ruta: dataUrl } ('' si no se encontró)
+function miniaturas(k, rutas) {
+  guard_(k);
+  var out = {};
+  (rutas || []).slice(0, 30).forEach(function (r) {
+    try { var f = archivoFactura_(r), b = f && f.getThumbnail(); out[r] = b ? dataUrl_(b) : ''; } catch (x) { out[r] = ''; }
+  });
+  return out;
+}
+
+// la foto completa, para verla dentro de la app sin pasar por Drive
+function fotoFactura(k, ruta) {
+  guard_(k);
+  var f = archivoFactura_(ruta);
+  if (!f) throw new Error('No encontré la foto ' + ruta);
+  return dataUrl_(f.getBlob());
 }
 
 function subirFoto_(dataUrl, id) {

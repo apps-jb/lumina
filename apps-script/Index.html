@@ -71,6 +71,20 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:20;max-width:90vw}
 .back{border:0;background:none;color:var(--brand);font:700 15px system-ui;padding:4px 0 10px;cursor:pointer}
 .logo{width:36px;height:36px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none}
+.gasto{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:10px}
+.thumb{width:58px;height:58px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;font-size:22px;padding:0;overflow:hidden;cursor:pointer;color:var(--muted)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.vacia{cursor:default;opacity:.5;font-size:18px}
+.gasto .t{flex:1;min-width:0}.gasto .t>div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gasto .s{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gasto .amt{display:block;margin-top:3px}
+.acc{display:flex;flex-direction:column;gap:6px}
+.ico{border:0;background:var(--bg);border-radius:10px;width:36px;height:34px;font-size:15px;cursor:pointer;padding:0}
+.ico[data-ok]{width:auto;padding:0 8px;font-size:12px;background:#FDE2E2;color:#B42318}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.galeria .thumb{width:100%;height:auto;aspect-ratio:1}
+.galeria figure{margin:0;font-size:11.5px;color:var(--muted);text-align:center}
+.galeria figcaption{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo.txt{display:grid;place-items:center;font-weight:800;color:#fff;border:0}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
 .hdr-logo{width:34px;height:34px;border-radius:9px;object-fit:cover;background:#fff}
@@ -132,6 +146,7 @@ const ls = { get: k => { try { return ls.get(k); } catch (e) { return null; } },
 const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', filtros: {},
   anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // filtro: anio '' = todos; mes '' = todo el año
 try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
+try { S.thumbs = JSON.parse(ls.get('lumina-thumbs')) || {}; } catch (e) { S.thumbs = {}; }
 
 const by = (t, id) => (S.d[t] || []).find(r => r.ID === id) || {};
 const apt = id => { const a = by('Apartamentos', id); return a.Apartamento ? 'Apto ' + trim(a.Apartamento) : (id || ''); };
@@ -154,7 +169,7 @@ const T = {
   Apartamentos: { label: 'Apartamentos', title: r => 'Apto ' + trim(r.Apartamento), sub: r => trim(r.Estado), amt: r => r.Canon, sign: () => 0 },
   Inquilinos: { label: 'Inquilinos', title: r => r.Nombre, sub: r => apt(r.Apartamento) + (r.Telefono ? ' · ' + r.Telefono : '') + (isTrue(r.Activo) ? '' : ' · ya no vive'), sign: () => 0 },
   GastosConstruccion: { label: 'Gastos obra', campo: 'Fecha', title: r => r.Observaciones || r.concepto,
-    sub: r => [fecha(r.Fecha) || 'sin fecha', r.concepto, r.Subconcepto].filter(Boolean).join(' · ') + (r.factura ? ' · 🧾' : ''), amt: r => r.valor, sign: () => -1 },
+    sub: r => [fecha(r.Fecha) || 'sin fecha', r.concepto, r.Subconcepto].filter(Boolean).join(' · '), amt: r => r.valor, sign: () => -1 },
   Cuenta: { label: 'Movimientos', campo: 'Fecha', title: r => r.Concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad) + (r.Observaciones ? ' · ' + r.Observaciones : ''),
     amt: r => r.Valor, sign: r => r.Tipo === 'Egreso' ? -1 : 1, locked: r => r.PagoArriendo || r.Gasto || r.DistribucionSocio || r.MovimientoFondo },
   Gastos: { label: 'Gastos', campo: 'Fecha', title: r => r.concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.valor, sign: () => -1 },
@@ -241,6 +256,34 @@ function render() {
   if (!S.d) { $('#app').innerHTML = '<div class="empty">Cargando…</div>'; return; }
   pintarCampana();
   $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas })[S.tab]();
+  if (S.tab === 'obra') cargarMiniaturas();
+}
+
+/* ---------- facturas de la obra: miniaturas (se piden poco a poco y se guardan en el aparato) y visor ---------- */
+const thumb = ruta => ruta ? `<button type="button" class="thumb" data-ver="${esc(ruta)}" aria-label="Ver factura">${S.thumbs[ruta] ? `<img alt="" src="${S.thumbs[ruta]}">` : '🧾'}</button>`
+  : '<span class="thumb vacia" title="Sin factura">📄</span>';
+async function cargarMiniaturas() {
+  if (cargarMiniaturas.va) return;
+  const faltan = [...new Set(S.d.GastosConstruccion.map(r => r.factura).filter(f => f && !(f in S.thumbs)))];
+  if (!faltan.length) return;
+  cargarMiniaturas.va = 1;
+  try {
+    for (let i = 0; i < faltan.length; i += 20) {
+      Object.assign(S.thumbs, await call('miniaturas', faltan.slice(i, i + 20)));
+      document.querySelectorAll('.thumb[data-ver]').forEach(b => { const u = S.thumbs[b.dataset.ver]; if (u && !b.querySelector('img')) b.innerHTML = `<img alt="" src="${u}">`; });
+    }
+    try { ls.set('lumina-thumbs', JSON.stringify(S.thumbs)); } catch (e) {}
+  } catch (e) {}
+  cargarMiniaturas.va = 0;
+}
+async function verFoto(ruta) {
+  const g = S.d.GastosConstruccion.find(r => r.factura === ruta) || {};
+  abrir(`<h2>🧾 ${esc(g.Observaciones || g.concepto || 'Factura')}</h2>
+    <div class="s" style="margin:-6px 0 10px">${esc([fecha(g.Fecha), g.Subconcepto, money(g.valor)].filter(Boolean).join(' · '))}</div>
+    <img id="foto" alt="Factura" src="${S.thumbs[ruta] || ''}" style="width:100%;border-radius:12px;background:var(--bg);min-height:120px">
+    <div class="s" id="foto-st">Cargando la foto completa…</div>`);
+  try { const u = await call('fotoFactura', ruta); const im = $('#foto'); if (im) { im.src = u; $('#foto-st').textContent = ''; } }
+  catch (e) { const st = $('#foto-st'); if (st) st.textContent = 'No se pudo cargar: ' + (e.message || e); }
 }
 
 function filtro() {
@@ -339,7 +382,12 @@ function obra() {
     <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub)}</div>
   </div>
   <div id="lst-obra" class="bar" style="margin-top:12px"><b class="sp">${S.chip ? esc(S.chip) + ' · ' + money(sum(lst, r => r.valor)) : 'Todos los gastos'}</b>${S.chip ? '<button class="chip on" data-chip="">✕ Quitar filtro</button>' : ''}</div>
-  ${lista('GastosConstruccion', lst, true)}`;
+  <div class="bar"><div class="seg"><button data-vista="lista" class="${S.vista !== 'fotos' ? 'on' : ''}">📋 Gastos</button><button data-vista="fotos" class="${S.vista === 'fotos' ? 'on' : ''}">🧾 Facturas (${lst.filter(r => r.factura).length})</button></div></div>
+  ${S.vista === 'fotos' ? galeria(lst) : lista('GastosConstruccion', lst, true)}`;
+}
+function galeria(rows) {
+  rows = rows.filter(r => r.factura).sort((a, b) => String(b.Fecha).localeCompare(String(a.Fecha)));
+  return `<div class="card">${rows.length ? `<div class="galeria">${rows.map(r => `<figure>${thumb(r.factura)}<figcaption>${esc(money(r.valor))}</figcaption><figcaption>${esc(fecha(r.Fecha) || r.concepto)}</figcaption></figure>`).join('')}</div>` : '<div class="empty">Aún no hay facturas</div>'}</div>`;
 }
 
 function tabla(tab, tablas) {
@@ -358,10 +406,13 @@ function lista(t, rows, yaFiltrado) {
   const tot = c.amt ? sum(rows, r => (c.sign(r) || 1) * c.amt(r)) : 0;
   return `<div class="bar"><input class="search" id="q" placeholder="Buscar…" value="${esc(S.q)}">${c.ro || !ADMIN ? '' : `<button class="btn" data-new="${t}">+ Nuevo</button>`}</div>
   ${c.amt && c.campo ? `<div class="s" style="margin:-4px 2px 8px">${rows.length} registros · total <b>${money(tot)}</b></div>` : ''}
-  <div class="card">${rows.map(r => { const s = c.sign(r), b = c.badge && c.badge(r);
+  ${t === 'GastosConstruccion' ? rows.map(r => { const id = esc(t + ':' + ID(r));
+    return `<div class="card gasto">${thumb(r.factura)}<div class="t tap" data-open="${id}"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div><span class="amt neg">${money(-c.amt(r))}</span></div>
+      ${ADMIN ? `<div class="acc"><button class="ico" data-open="${id}" aria-label="Editar">✏️</button><button class="ico" data-borrar="${id}" aria-label="Borrar">🗑</button></div>` : ''}</div>`; }).join('') || '<div class="card empty">Nada aquí</div>' :
+  `<div class="card">${rows.map(r => { const s = c.sign(r), b = c.badge && c.badge(r);
     return `<div class="row tap" data-open="${t}:${esc(ID(r))}"><div class="t"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div></div>
       ${b ? `<span class="badge ${b === 'Pagado' ? '' : 'w'}">${esc(b)}</span>` : ''}
-      ${c.amt ? `<span class="amt ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${money((s || 1) * c.amt(r))}</span>` : ''}</div>`; }).join('') || '<div class="empty">Nada en este periodo</div>'}</div>`;
+      ${c.amt ? `<span class="amt ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}">${money((s || 1) * c.amt(r))}</span>` : ''}</div>`; }).join('') || '<div class="empty">Nada en este periodo</div>'}</div>`}`;
 }
 
 /* ---------- formulario ---------- */
@@ -385,7 +436,7 @@ function campo([k, tipo], v) {
   if (tipo === 'tel') return lab + `<input id="f-${k}" name="${k}" type="tel" value="${esc(v)}">`;
   if (tipo === 'list') { const t = S.form.t, vals = [...new Set(S.d[t].map(r => trim(r[k])).filter(Boolean))];
     return lab + `<input id="f-${k}" name="${k}" list="l-${k}" value="${esc(v)}"><datalist id="l-${k}">${vals.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`; }
-  if (tipo === 'foto') return lab + (v ? `<button type="button" class="btn ghost" data-foto="${esc(v)}">🧾 Ver factura</button> ` : '') +
+  if (tipo === 'foto') return lab + (v ? `<button type="button" class="btn ghost" data-ver="${esc(v)}">🧾 Ver factura</button> ` : '') +
     (ADMIN ? `<input id="f-${k}" name="_foto" type="file" accept="image/&#42;" style="margin-top:6px">` : '');
   return lab + `<input id="f-${k}" name="${k}" value="${esc(v)}">`;
 }
@@ -490,13 +541,6 @@ async function pdf(mes) {
     const b = $('#share'); if (b) b.onclick = () => navigator.share({ files: [file] }).catch(() => {});
   } catch (e) { abrir(`<h2>${esc(tit)}</h2><div class="note">No se pudo: ${esc(e.message || e)}</div>`); }
 }
-async function abrirUrl(titulo, fn, ...args) {   // primero se genera; luego un botón que el usuario toca (los celulares bloquean ventanas abiertas solas)
-  abrir(`<h2>${esc(titulo)}</h2><div class="empty">Preparando…</div>`);
-  try { const url = await call(fn, ...args);
-    abrir(`<h2>${esc(titulo)}</h2><p class="s">Listo. Tócalo para abrirlo; desde ahí lo puedes compartir.</p>
-      <div class="bar"><a class="btn" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">📄 Abrir</a><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cerrar</button></div>`); }
-  catch (e) { abrir(`<h2>${esc(titulo)}</h2><div class="note">No se pudo: ${esc(e.message || e)}</div>`); }
-}
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
@@ -511,7 +555,9 @@ document.addEventListener('click', e => {
   else if (d.dist !== undefined) formCierre();
   else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
   else if (d.pdf !== undefined) pdf(mesSel());
-  else if (d.foto) abrirUrl('Factura', 'verFactura', d.foto);
+  else if (d.ver) verFoto(d.ver);
+  else if (d.vista) { S.vista = d.vista; render(); }
+  else if (d.borrar) { const i = d.borrar.indexOf(':'); confirmar(x, () => call('borrar', d.borrar.slice(0, i), d.borrar.slice(i + 1)), 'Borrado'); }
   else if (x.id === 'cancel' || d.close !== undefined) cerrar();
   else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');
   else if (x.id === 'reload') load();
