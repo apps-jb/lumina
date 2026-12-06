@@ -482,10 +482,11 @@ async function pdf(mes) {
     const r = await call('pdfCierre', mes);
     try { window.top.postMessage({ lumina: 'pdf', nombre: r.nombre, b64: r.b64, html: r.html }, 'https://apps-jb.github.io'); } catch (e) {}
     const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const file = new File([u8], r.nombre, { type: 'application/pdf' }), url = URL.createObjectURL(file);
-    abrir(`<h2>${esc(tit)}</h2><iframe sandbox title="Vista del cierre" style="width:100%;height:55vh;border:1px solid var(--line);border-radius:12px;background:#fff" srcdoc="${esc(r.html)}"></iframe>
-      <div class="bar">${navigator.canShare && navigator.canShare({ files: [file] }) ? '<button class="btn" id="share">📤 Compartir</button>' : ''}
-      <a class="btn ghost" style="text-decoration:none" href="${url}" download="${esc(r.nombre)}" target="_blank">⬇️ Descargar</a><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cerrar</button></div>`);
+    const file = new File([u8], r.nombre, { type: 'application/pdf' });
+    abrir(`<h2>${esc(tit)}</h2>
+      <div class="bar"><button class="btn ghost" id="ver">👁 Ver</button>${navigator.canShare && navigator.canShare({ files: [file] }) ? '<button class="btn" id="share">📤 Compartir</button>' : ''}<span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cerrar</button></div>
+      <iframe id="vista" sandbox title="Vista del cierre" hidden style="width:100%;height:60vh;border:1px solid var(--line);border-radius:12px;background:#fff" srcdoc="${esc(r.html)}"></iframe>`);
+    $('#ver').onclick = () => { $('#vista').hidden = !$('#vista').hidden; };
     const b = $('#share'); if (b) b.onclick = () => navigator.share({ files: [file] }).catch(() => {});
   } catch (e) { abrir(`<h2>${esc(tit)}</h2><div class="note">No se pudo: ${esc(e.message || e)}</div>`); }
 }
