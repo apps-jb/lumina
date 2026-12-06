@@ -25,6 +25,14 @@
 <div id="msg"><div><div style="font-size:40px">🔒</div><b style="font-size:20px">Lumina</b><p id="msg-t"></p><button id="msg-b">Reintentar</button>
 <form id="kf" style="display:none;margin-top:12px"><input id="ki" placeholder="Pega aquí tu clave" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid #c4b5fd;border-radius:12px"><button type="submit">Entrar</button></form></div></div>
 
+<div id="pdf" style="display:none;position:fixed;inset:0;z-index:9;background:rgba(20,8,40,.55);align-items:flex-end;justify-content:center;font:16px system-ui,-apple-system,sans-serif">
+  <div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))">
+    <b style="font-size:18px;color:#1A1530">📄 PDF listo</b><div id="pdf-n" style="color:#6B6585;margin:4px 0 14px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="pdf-s" style="flex:1;padding:12px;border:0;border-radius:12px;background:linear-gradient(120deg,#2E1065,#5B21B6 70%,#7C3AED);color:#fff;font:700 15px system-ui">📤 Compartir</button>
+      <a id="pdf-a" target="_blank" style="flex:1;padding:12px;border-radius:12px;background:#EDE7FB;color:#5B21B6;font:700 15px system-ui;text-align:center;text-decoration:none">Abrir</a>
+      <button id="pdf-c" style="padding:12px 16px;border:0;border-radius:12px;background:#F5F3FA;color:#1A1530;font:700 15px system-ui">Cerrar</button></div></div></div>
+
 <!-- Muestra la app de Apps Script a pantalla completa (sin el aviso de Google) y la deja instalar como app.
      Cambia SOLO la línea APP: la URL de tu implementación (la que termina en /exec). La clave NUNCA va aquí: va en tu link (?k=…). -->
 <script>
@@ -68,6 +76,22 @@
     fr.src = APP + (k ? '?k=' + encodeURIComponent(k) : '');
     document.body.appendChild(fr);
   }
+  /* PDF del cierre que manda la app: aquí arriba sí se puede compartir (WhatsApp) o abrir como documento normal */
+  var pdfBox = document.getElementById('pdf');
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.lumina !== 'pdf' || typeof d.b64 !== 'string') return;
+    if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin)) return;
+    var bin = atob(d.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    var file = new File([u8], d.nombre, { type: 'application/pdf' }), url = URL.createObjectURL(file);
+    document.getElementById('pdf-n').textContent = d.nombre;
+    document.getElementById('pdf-a').href = url;
+    var sh = document.getElementById('pdf-s');
+    sh.style.display = navigator.canShare && navigator.canShare({ files: [file] }) ? '' : 'none';
+    sh.onclick = function () { navigator.share({ files: [file], title: d.nombre }).catch(function () {}); };
+    pdfBox.style.display = 'flex';
+  });
+  document.getElementById('pdf-c').addEventListener('click', function () { pdfBox.style.display = 'none'; });
   document.getElementById('msg-b').addEventListener('click', abrir);
   document.getElementById('kf').addEventListener('submit', function (ev) {
     ev.preventDefault();

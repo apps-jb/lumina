@@ -473,6 +473,22 @@ async function cerrarMes(ev) {
   catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '🔒 Cerrar mes'; }
 }
 
+/* PDF del cierre: la página de inicio (GitHub) muestra el botón Compartir, que en el celular abre WhatsApp y demás.
+   Si la app se abrió sin esa página, se ofrece aquí mismo compartir o descargar. */
+async function pdf(mes) {
+  const tit = 'PDF del cierre · ' + mesTxt(mes);
+  abrir(`<h2>${esc(tit)}</h2><div class="empty">Preparando…</div>`);
+  try {
+    const r = await call('pdfCierre', mes);
+    try { window.top.postMessage({ lumina: 'pdf', nombre: r.nombre, b64: r.b64 }, 'https://apps-jb.github.io'); } catch (e) {}
+    const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const file = new File([u8], r.nombre, { type: 'application/pdf' }), url = URL.createObjectURL(file);
+    abrir(`<h2>${esc(tit)}</h2><p class="s">Listo. Si arriba no te salió el botón para compartir, usa estos:</p>
+      <div class="bar">${navigator.canShare && navigator.canShare({ files: [file] }) ? '<button class="btn" id="share">📤 Compartir</button>' : ''}
+      <a class="btn ghost" style="text-decoration:none" href="${url}" download="${esc(r.nombre)}" target="_blank">⬇️ Descargar</a><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cerrar</button></div>`);
+    const b = $('#share'); if (b) b.onclick = () => navigator.share({ files: [file], title: r.nombre }).catch(() => {});
+  } catch (e) { abrir(`<h2>${esc(tit)}</h2><div class="note">No se pudo: ${esc(e.message || e)}</div>`); }
+}
 async function abrirUrl(titulo, fn, ...args) {   // primero se genera; luego un botón que el usuario toca (los celulares bloquean ventanas abiertas solas)
   abrir(`<h2>${esc(titulo)}</h2><div class="empty">Preparando…</div>`);
   try { const url = await call(fn, ...args);
@@ -493,7 +509,7 @@ document.addEventListener('click', e => {
   else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
   else if (d.dist !== undefined) formCierre();
   else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
-  else if (d.pdf !== undefined) abrirUrl('PDF del cierre · ' + mesTxt(mesSel()), 'pdfCierre', mesSel());
+  else if (d.pdf !== undefined) pdf(mesSel());
   else if (d.foto) abrirUrl('Factura', 'verFactura', d.foto);
   else if (x.id === 'cancel' || d.close !== undefined) cerrar();
   else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');

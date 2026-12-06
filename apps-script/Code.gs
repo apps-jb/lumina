@@ -5,7 +5,6 @@ var TABLAS = ['Apartamentos', 'Inquilinos', 'PagosArriendos', 'Gastos', 'GastosC
               'Entidades', 'Socios', 'DistribucionesSocios', 'FondoEmergencias'];
 var ENTIDAD_FONDO = 'CTA05';   // Bolsillo Nu: a donde entra el fondo de emergencias
 var CARPETA_FACTURAS = 'GastosConstruccion_Images';
-var CARPETA_CIERRES = 'Lumina Cierres';
 var ALIAS = { JulCa: 'Juli y Caro' };   // cómo se muestra cada socio (la hoja no cambia)
 
 /* ---------- entrada ---------- */
@@ -232,16 +231,15 @@ function reabrirMes(k, mes) {
   });
 }
 
-/* ---------- PDF del cierre: se guarda en la carpeta "Lumina Cierres" de tu Drive ---------- */
+/* ---------- PDF del cierre ---------- */
 function pdfCierre(k, mes) {
   admin_(k);
   var d = getData(k), c = calcDistribucion(d, mes, 10);
   if (!c.yaHecho) throw new Error('Primero cierra el mes');
   var html = cierreHtml_(d, mes, HtmlService.createHtmlOutputFromFile('Logo').getContent());
   var nombre = 'Lumina - Cierre ' + nombreMes_(mes) + '.pdf';
-  var it = DriveApp.getFoldersByName(CARPETA_CIERRES), dir = it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_CIERRES);
-  var viejos = dir.getFilesByName(nombre); while (viejos.hasNext()) viejos.next().setTrashed(true);   // un solo PDF por mes
-  return dir.createFile(Utilities.newBlob(html, 'text/html', 'c.html').getAs('application/pdf').setName(nombre)).getUrl();
+  // se manda el PDF mismo al celular (no a Drive) para abrirlo y compartirlo por WhatsApp
+  return { nombre: nombre, b64: Utilities.base64Encode(Utilities.newBlob(html, 'text/html', 'c.html').getAs('application/pdf').getBytes()) };
 }
 
 var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
