@@ -270,6 +270,19 @@ function cierreHtml_(d, mes, logo) {
     '<p style="margin-top:24px;color:#98A0B5;font-size:10px">Generado por Lumina el ' + Utilities.formatDate(new Date(), 'America/Bogota', 'd/MM/yyyy') + '</p></body></html>';
 }
 
+/* Logos de los bancos: las fotos que AppSheet guardó en Drive (columna Logo de Entidades), en miniatura */
+function logos(k) {
+  guard_(k);
+  var ss = SpreadsheetApp.openById(HOJA_ID), out = {};
+  leer_(ss.getSheetByName('Entidades'), ss.getSpreadsheetTimeZone()).rows.forEach(function (e) {
+    try {
+      var p = String(e.Logo).split('/'), it = DriveApp.getFoldersByName(p[0]);
+      while (it.hasNext()) { var f = it.next().getFilesByName(p[1]); if (f.hasNext()) { var b = f.next().getThumbnail(); if (b) out[e.ID] = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); break; } }
+    } catch (x) {}   // sin logo: la app muestra la inicial
+  });
+  return out;
+}
+
 /* ---------- facturas (fotos en Drive, en la misma carpeta que usaba AppSheet) ---------- */
 function verFactura(k, ruta) {
   guard_(k);

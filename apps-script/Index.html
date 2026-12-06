@@ -62,6 +62,9 @@ label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10p
 @media (min-width:760px){#sheet{align-items:center}#sheet .in{border-radius:18px}}
 #sheet h2{margin:0 0 4px;font-size:18px}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:20;max-width:90vw}
+.back{border:0;background:none;color:var(--brand);font:700 15px system-ui;padding:4px 0 10px;cursor:pointer}
+.logo{width:36px;height:36px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none}
+.logo.txt{display:grid;place-items:center;font-weight:800;color:#fff;border:0}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
 .hdr-logo{width:34px;height:34px;border-radius:9px;object-fit:cover;background:#fff}
 .icon-btn{position:relative;border:0;background:var(--brand-soft);color:var(--brand);width:40px;height:40px;border-radius:12px;font-size:18px;cursor:pointer}
@@ -118,14 +121,16 @@ const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
 const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
 const ls = { get: k => { try { return ls.get(k); } catch (e) { return null; } }, set: (k, v) => { try { ls.set(k, v); } catch (e) {} } };
-const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos', cuentas: 'Cuenta' }, q: '', chip: '', ent: '',
+const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '',
   anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // filtro: anio '' = todos; mes '' = todo el año
-try { S.d = JSON.parse(ls.get('lumina-d')); } catch (e) {}
+try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
 
 const by = (t, id) => (S.d[t] || []).find(r => r.ID === id) || {};
 const apt = id => { const a = by('Apartamentos', id); return a.Apartamento ? 'Apto ' + trim(a.Apartamento) : (id || ''); };
 const inq = id => by('Inquilinos', id).Nombre || id || '';
 const ent = id => by('Entidades', id).Bancos || id || '';
+const logo = id => S.logos && S.logos[id] ? `<img class="logo" alt="" src="${S.logos[id]}">`
+  : `<span class="logo txt" style="background:${PAL[Math.abs([...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0)) % PAL.length]}">${esc(ent(id).slice(0, 1))}</span>`;
 const socio = id => { const n = by('Socios', id).Socio || id || ''; return ALIAS[n] || n; };
 const cerrados = () => new Set(S.d.DistribucionesSocios.map(r => String(r.Periodo).slice(0,7)));
 const mesSel = () => S.anio && S.mes ? ym(S.anio, S.mes) : '';
@@ -168,7 +173,8 @@ function call(fn, ...args) {
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
 async function load() {
   $('#st').textContent = 'actualizando…';
-  try { S.d = await call('getData'); ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = ''; render(); }
+  try { S.d = await call('getData'); ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = ''; render();
+    if (!S.logos) { S.logos = await call('logos'); ls.set('lumina-logos', JSON.stringify(S.logos)); render(); } }
   catch (e) { $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; }
 }
 
@@ -195,18 +201,27 @@ function abrirAvisos() {
 }
 
 /* ---------- gráficos ---------- */
-function barras(items, color) {   // items: [{l, v, on}]
+const PAL = ['#0F766E','#B45309','#2563EB','#7C3AED','#DB2777','#059669','#D97706','#0891B2','#4F46E5','#DC2626','#65A30D','#9333EA'];
+function barras(items) {   // items: [{l, v, on}]; cada barra de un color
   const W = 340, H = 150, max = Math.max(1, ...items.map(i => i.v)), bw = W / items.length;
   return `<svg class="chart" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Gráfico de barras">${items.map((it, i) => { const h = Math.round(it.v / max * (H - 16));
-    return `<g><title>${esc(it.l)}: ${money(it.v)}</title><rect x="${i * bw + bw * .18}" y="${H - h}" width="${bw * .64}" height="${h}" rx="4" fill="${color}" opacity="${it.on === false ? .35 : 1}"></rect>
+    return `<g><title>${esc(it.l)}: ${money(it.v)}</title><rect x="${i * bw + (bw - Math.min(bw * .64, 44)) / 2}" y="${H - h}" width="${Math.min(bw * .64, 44)}" height="${h}" rx="4" fill="${PAL[i % PAL.length]}" opacity="${it.on === false ? .35 : 1}"></rect>
       ${it.v ? `<text x="${i * bw + bw / 2}" y="${H - h - 4}" text-anchor="middle">${corto(it.v)}</text>` : ''}<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${esc(it.l)}</text></g>`; }).join('')}</svg>`;
 }
-function hbars(obj, color, tap) {   // tap: al tocar una barra filtra la lista por ese nombre
+function hbars(obj, tap) {   // tap: al tocar una barra filtra la lista por ese nombre
   const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1]));
-  return e.map(([k, v]) => `<div class="hb${tap ? ' tap' : ''}${tap && S.chip === k ? ' on' : ''}"${tap ? ` data-chip="${esc(k)}" role="button" tabindex="0"` : ''}><span class="n" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${v / max * 100}%;${color ? 'background:' + color : ''}"></i></span><span class="v">${money(v)}</span></div>`).join('') || '<div class="empty">Sin datos</div>';
+  return e.map(([k, v], i) => `<div class="hb${tap ? ' tap' : ''}${tap && S.chip === k ? ' on' : ''}"${tap ? ` data-chip="${esc(k)}" role="button" tabindex="0"` : ''}><span class="n" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${v / max * 100}%;background:${PAL[i % PAL.length]}"></i></span><span class="v">${money(v)}</span></div>`).join('') || '<div class="empty">Sin datos</div>';
 }
 const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ l: MESES[i].slice(0,3), on: !S.mes || +S.mes === i + 1,
   v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
+/* todos los meses entre el primer y el último dato (los registros sin fecha no entran) */
+function porRango(rows, campo, val) {
+  const ms = rows.map(r => String(r[campo]).slice(0,7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort(), out = [];
+  if (!ms.length) return out;
+  let [y, m] = ms[0].split('-').map(Number); const fin = ms[ms.length - 1];
+  for (;;) { const k = ym(y, m); out.push({ l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
+  return out;
+}
 const kpi = (ic, l, v, cls) => `<div class="card kpi"><span class="ic">${ic}</span><div><div class="lbl">${l}</div><div class="mid ${cls || ''}">${v}</div></div></div>`;
 
 /* ---------- pantallas ---------- */
@@ -215,8 +230,7 @@ function render() {
   $('#nav').innerHTML = TABS.map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('');
   if (!S.d) { $('#app').innerHTML = '<div class="empty">Cargando…</div>'; return; }
   pintarCampana();
-  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Apartamentos','Inquilinos']),
-    cuentas: () => tabla('cuentas', ['Cuenta','Gastos','DistribucionesSocios','FondoEmergencias']) })[S.tab]();
+  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas })[S.tab]();
 }
 
 function filtro() {
@@ -245,7 +259,7 @@ function inicio() {
   <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos')}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas))}${kpi('🐷', 'Al fondo', money(fondoF))}
     ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias, f => f.ValorApartado)))}</div>
   <div class="two">
-    <div class="card"><div class="lbl">Ingresos por mes · ${esc(S.anio || hoy().slice(0,4))}</div>${barras(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), '#0F766E')}</div>
+    <div class="card"><div class="lbl">Ingresos por mes · ${esc(S.anio || hoy().slice(0,4))}</div>${barras(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado))}</div>
     <div class="card"><div class="lbl">Ingresos por apartamento · ${esc(periodo)}</div>${hbars(porApt)}</div>
   </div>
   ${mesSel() ? estadoMes() + cierre() : '<div class="note" style="margin-top:12px">Elige un mes para ver quién pagó y hacer el cierre.</div>'}`;
@@ -275,23 +289,41 @@ function cierre() {
       : c.utilidad > 0 ? '<button class="btn" data-dist>🔒 Cerrar mes</button>' : '') : ''}</div></div>`;
 }
 
+/* Cuentas: saldos por banco, fondo de emergencias y repartos a socios (estos dos se llenan solos al cerrar un mes) */
+function cuentas() {
+  const d = S.d, sal = saldos(), total = Object.values(sal).reduce((a, b) => a + b, 0);
+  const porSocio = {}; d.DistribucionesSocios.forEach(x => { const n = socio(x.Socio); porSocio[n] = (porSocio[n] || 0) + (+x.Valor || 0); });
+  const ult = d.DistribucionesSocios.slice().sort((a, b) => String(b.Periodo).localeCompare(String(a.Periodo)));
+  const fondoTot = sum(d.FondoEmergencias, f => f.ValorApartado);
+  return `<div class="card hero"><div class="lbl">Dinero en cuentas</div><div class="big">${money(total)}</div></div>
+  <div class="card"><div class="lbl">Saldo por cuenta</div>
+    ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
+  <div class="two">
+    <div class="card"><div class="kpi"><span class="ic">🛟</span><div><div class="lbl">Fondo de emergencias</div><div class="mid">${money(fondoTot)}</div></div></div>
+      <div class="lbl" style="margin-top:10px">Apartado por mes</div>${barras(porRango(d.FondoEmergencias, 'Periodo', f => f.ValorApartado))}</div>
+    <div class="card"><div class="kpi"><span class="ic">👥</span><div><div class="lbl">Repartido a socios</div><div class="mid">${money(sum(d.DistribucionesSocios, x => x.Valor))}</div></div></div>
+      <div class="lbl" style="margin-top:10px">Total por socio</div>${hbars(porSocio)}
+      <div class="lbl" style="margin-top:10px">Reparto por mes</div>${barras(porRango(d.DistribucionesSocios, 'Periodo', x => x.Valor))}</div>
+  </div>
+  <div class="card"><div class="lbl">Últimos repartos</div>
+    ${ult.slice(0, 8).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Todavía no hay repartos</div>'}</div>
+  <div class="note">El fondo y los repartos se anotan solos cuando cierras un mes en la pestaña Arriendos.</div>`;
+}
+
 /* Dashboard de la obra */
 function obra() {
   const rows = S.d.GastosConstruccion, por = {}, sub = {};
-  const anio0 = rows.map(r => String(r.Fecha).slice(0,4)).filter(y => /^\d{4}$/.test(y)).sort()[0];
-  // gastos sin fecha: cuentan en el año en que empezó la obra (no en un mes)
-  const vis = rows.filter(r => r.Fecha ? enFiltro(r.Fecha) : !S.anio || (S.anio === anio0 && !S.mes));
+  const vis = rows;   // la obra siempre muestra todo, sin filtro de mes/año
   vis.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); });
   const lst = S.chip ? vis.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : vis;
   lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
   const fact = vis.filter(r => r.factura).length;
-  return `${filtro()}
-  <div class="card hero"><div class="lbl">Total obra${S.anio ? '' : ' (todo)'}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
-    <div style="opacity:.85;font-size:13px">${vis.length} gastos · ${fact} con factura · total histórico ${money(sum(rows, r => r.valor))}</div></div>
+  return `<div class="card hero"><div class="lbl">Total obra</div><div class="big">${money(sum(vis, r => r.valor))}</div>
+    <div style="opacity:.85;font-size:13px">${vis.length} gastos · ${fact} con factura</div></div>
   <div class="two">
-    ${S.anio ? `<div class="card"><div class="lbl">Gasto por mes · ${S.anio}</div>${barras(porMes(rows, 'Fecha', r => r.valor), '#B45309')}</div>` : ''}
-    <div class="card"><div class="lbl">Por concepto · toca uno para ver sus gastos</div>${hbars(por, '#B45309', true)}</div>
-    <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub, '#0F766E')}</div>
+    <div class="card"><div class="lbl">Gasto por mes</div>${barras(porRango(rows, 'Fecha', r => r.valor))}</div>
+    <div class="card"><div class="lbl">Por concepto · toca uno para ver sus gastos</div>${hbars(por, true)}</div>
+    <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub)}</div>
   </div>
   <div id="lst-obra" class="bar" style="margin-top:12px"><b class="sp">${S.chip ? esc(S.chip) + ' · ' + money(sum(lst, r => r.valor)) : 'Todos los gastos'}</b>${S.chip ? '<button class="chip on" data-chip="">✕ Quitar filtro</button>' : ''}</div>
   ${lista('GastosConstruccion', lst, true)}`;
@@ -299,12 +331,9 @@ function obra() {
 
 function tabla(tab, tablas) {
   const t = S.sub[tab];
-  let rows = S.d[t];
-  const ents = t === 'Cuenta' ? [...new Set(rows.map(r => r.Entidad))] : [];
-  if (t === 'Cuenta' && S.ent) rows = rows.filter(r => r.Entidad === S.ent);
+  const rows = S.d[t];
   return `<div class="bar"><div class="seg">${tablas.map(n => `<button data-sub="${tab}:${n}" class="${t === n ? 'on' : ''}">${T[n].label}</button>`).join('')}</div></div>
   ${T[t].campo ? filtro() : ''}
-  ${ents.length ? `<div class="chips">${ents.map(e => `<button class="chip ${S.ent === e ? 'on' : ''}" data-ent="${esc(e)}">${esc(ent(e))} · ${money(saldos()[e])}</button>`).join('')}</div>` : ''}
   ${lista(t, rows)}`;
 }
 
@@ -323,7 +352,7 @@ function lista(t, rows, yaFiltrado) {
 }
 
 /* ---------- formulario ---------- */
-function abrir(html) { $('#sheet-in').innerHTML = html; $('#sheet').style.display = 'flex'; }
+function abrir(html) { $('#sheet-in').innerHTML = '<button type="button" class="back" data-close aria-label="Volver">← Volver</button>' + html; $('#sheet').style.display = 'flex'; }
 function cerrar() { $('#sheet').style.display = 'none'; }
 const mesAbierto = () => { const c = cerrados(); let [y, m] = hoy().slice(0,7).split('-').map(Number); while (c.has(ym(y, m))) { m++; if (m > 12) { m = 1; y++; } } return ym(y, m) + '-01'; };
 
@@ -444,14 +473,13 @@ document.addEventListener('click', e => {
   if (d.tab) { S.tab = d.tab; S.q = ''; S.chip = ''; render(); scrollTo(0, 0); }
   else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
   else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); if (S.chip) $('#lst-obra').scrollIntoView({ behavior: 'smooth' }); }
-  else if (d.ent !== undefined) { S.ent = S.ent === d.ent ? '' : d.ent; render(); }
   else if (d.new) form(d.new);
   else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
   else if (d.dist !== undefined) formCierre();
   else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
   else if (d.pdf !== undefined) { toast('Creando PDF…'); abrirUrl('pdfCierre', mesSel()); }
   else if (d.foto) abrirUrl('verFactura', d.foto);
-  else if (x.id === 'cancel') cerrar();
+  else if (x.id === 'cancel' || d.close !== undefined) cerrar();
   else if (x.id === 'del') confirmar(x, () => call('borrar', S.form.t, S.form.id), 'Borrado');
   else if (x.id === 'reload') load();
   else if (x.id === 'bell') abrirAvisos();
