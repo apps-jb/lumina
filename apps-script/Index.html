@@ -8,9 +8,11 @@
 :root{--bg:#F5F3FA;--card:#fff;--ink:#1A1530;--muted:#6B6585;--line:#E7E2F3;--brand:#5B21B6;--brand-soft:#EDE7FB;
   --in:#059669;--out:#E11D48;--warn:#B45309;--warn-soft:#FFF1D6;--ok-soft:#D9F7EC;--r:16px;
   --hero:linear-gradient(135deg,#1E0B3F 0%,#3B0F7A 50%,#6D28D9 100%);
-  --head:linear-gradient(120deg,#2E1065,#5B21B6 70%,#7C3AED);--shadow:0 1px 2px rgba(30,11,63,.05),0 10px 28px -14px rgba(46,16,101,.35)}
+  --head:linear-gradient(120deg,#2E1065,#5B21B6 70%,#7C3AED);--shadow:0 1px 2px rgba(30,11,63,.05),0 10px 28px -14px rgba(46,16,101,.35);
+  --viz-bar:#6D28D9;--viz-mute:#DCD2F4;--viz-track:#EEE9F8;--viz-grid:rgba(26,21,48,.08);--viz-gastos:#E8577A;--viz-fondo:#E8A33D;--viz-s1:#6D28D9;--viz-s2:#0E9F8E}
 [data-theme=dark]{--bg:#0D0A18;--card:#17122A;--ink:#ECE8F7;--muted:#A39BBF;--line:#2A2342;--brand:#A78BFA;--brand-soft:#2A1F4D;--warn-soft:#3A2A0C;--ok-soft:#0F3328;
-  --hero:linear-gradient(135deg,#140828 0%,#2E1065 55%,#5B21B6 100%);--head:linear-gradient(120deg,#22094F,#4C1D95 70%,#6D28D9);--shadow:0 10px 28px -14px rgba(0,0,0,.6)}
+  --hero:linear-gradient(135deg,#140828 0%,#2E1065 55%,#5B21B6 100%);--head:linear-gradient(120deg,#22094F,#4C1D95 70%,#6D28D9);--shadow:0 10px 28px -14px rgba(0,0,0,.6);
+  --viz-bar:#9B7BF0;--viz-mute:#3A2E5E;--viz-track:#241C3D;--viz-grid:rgba(255,255,255,.07);--viz-gastos:#E0607F;--viz-fondo:#C98A30;--viz-s1:#9B7BF0;--viz-s2:#1FA898}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
 header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;max-width:980px;margin:auto}
@@ -101,11 +103,31 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .dot{position:absolute;top:-4px;right:-4px;background:var(--out);color:#fff;font:700 11px system-ui;border-radius:99px;padding:1px 6px}
 .filt{display:flex;gap:8px;margin:4px 0 12px}.filt select{width:auto;flex:1;padding:8px 10px;font-size:15px}
 .kpi{display:flex;gap:10px;align-items:flex-start}.kpi .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--brand-soft);flex:none}
-.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font:10px system-ui}
-.hb{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.hb .n{width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb .tr{flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}.hb .tr i{display:block;height:100%;background:var(--brand);border-radius:99px}
-.hb.tap{cursor:pointer;border-radius:8px;padding:4px;margin:4px -4px}.hb.on{background:var(--brand-soft)}.hb.tap .n{text-decoration:underline dotted}
-.hb .v{font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+.cc{margin:4px 0 0}.cc-sum{display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 18px;font-size:12px;color:var(--muted)}
+.cc-sum b{display:block;color:var(--ink);font-size:17px;font-weight:700;letter-spacing:-.2px}
+.cc-plot{position:relative;height:136px;margin-left:34px;border-bottom:1px solid var(--viz-grid)}
+.cc-g{position:absolute;left:0;right:0;border-top:1px solid var(--viz-grid)}.cc-g span{position:absolute;right:100%;top:-7px;padding-right:6px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cc-cols{position:absolute;inset:0;display:flex}
+.cc-c{position:relative;flex:1;outline:0;cursor:default}
+.cc-c i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(24px,62%);background:var(--viz-bar);border-radius:4px 4px 0 0;transition:opacity .15s}
+.cc.foco .cc-c i{background:var(--viz-mute)}.cc.foco .cc-c.on i{background:var(--viz-bar)}
+.cc-c:hover i,.cc-c:focus-visible i{opacity:.78}.cc-c:focus-visible{box-shadow:inset 0 0 0 2px var(--brand-soft);border-radius:6px}
+.cc-v{position:absolute;left:50%;transform:translateX(-50%);margin-bottom:5px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cc-x{display:flex;margin-left:34px;padding-top:6px}.cc-x span{flex:1;text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap}.cc-x span.on{color:var(--ink);font-weight:700}
+.hb{display:block;margin:0 -6px;padding:7px 6px;border-radius:10px}
+.hb .hd{display:flex;align-items:baseline;gap:8px;font-size:13.5px;margin-bottom:6px}.hb .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.hb .p{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.hb .tr{height:8px;background:var(--viz-track);border-radius:99px}.hb .tr i{display:block;height:100%;min-width:4px;background:var(--viz-bar);border-radius:99px}
+.hb.tap{cursor:pointer}.hb.tap:hover{background:var(--bg)}.hb.on{background:var(--brand-soft)}.hbs.sel .hb:not(.on) .tr i{background:var(--viz-mute)}
+.hb .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.seg-bar{display:flex;gap:2px;height:28px;margin:4px 0 6px}.seg-bar i{display:flex;align-items:center;padding:0 7px;border-radius:4px;font:700 11px system-ui;font-style:normal;color:#fff;overflow:hidden;white-space:nowrap;min-width:3px}
+.seg-bar i.osc{color:#1A1530}
+.key{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.meter{margin:2px 0 8px}.meter .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:7px}.meter .hd b{color:var(--ink);font-size:15px}
+.meter .tr{height:8px;background:var(--viz-track);border-radius:99px}.meter .tr i{display:block;height:100%;background:var(--viz-bar);border-radius:99px}
+.delta{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px;white-space:nowrap}.delta .up{color:var(--in)}.delta .dn{color:var(--out)}
+#tt{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:8px;font:600 12px system-ui;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
+#tt.on{opacity:1}
 .ro input,.ro select{pointer-events:none;opacity:.75}
 .two{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:760px){.two{grid-template-columns:1fr 1fr}.two .card{margin:0}}
 .note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:8px 0}
@@ -120,6 +142,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 <main id="app"></main>
 <div id="sheet"><div class="in" id="sheet-in"></div></div>
 <div id="toast"></div>
+<div id="tt" role="tooltip"></div>
 <div id="drawer" hidden><div class="dr-in" id="drawer-in"></div></div>
 
 <script>/* si algo falla, mostrarlo en pantalla en vez de dejarla en blanco */
@@ -247,28 +270,54 @@ function abrirAvisos() {
 }
 
 /* ---------- gráficos ---------- */
-const PAL = ['#6D28D9','#DB2777','#0F766E','#B45309','#2563EB','#059669','#D97706','#0891B2','#4F46E5','#DC2626','#65A30D','#9333EA'];
-function barras(items) {   // items: [{l, v, on}]; cada barra de un color
-  const W = 340, H = 150, max = Math.max(1, ...items.map(i => i.v)), bw = W / items.length;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="Gráfico de barras">${items.map((it, i) => { const h = Math.round(it.v / max * (H - 16));
-    return `<g><title>${esc(it.l)}: ${money(it.v)}</title><rect x="${i * bw + (bw - Math.min(bw * .64, 44)) / 2}" y="${H - h}" width="${Math.min(bw * .64, 44)}" height="${h}" rx="4" fill="${PAL[i % PAL.length]}" opacity="${it.on === false ? .35 : 1}"></rect>
-      ${it.v ? `<text x="${i * bw + bw / 2}" y="${H - h - 4}" text-anchor="middle">${corto(it.v)}</text>` : ''}<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${esc(it.l)}</text></g>`; }).join('')}</svg>`;
+const PAL = ['#6D28D9','#DB2777','#0F766E','#B45309','#2563EB','#059669','#D97706','#0891B2','#4F46E5','#DC2626','#65A30D','#9333EA'];   // solo para las letras de los bancos
+const techo = m => { const p = Math.pow(10, Math.floor(Math.log10(m))); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(f => f * p).find(x => x >= m); };
+/* columnas: una sola serie, un solo color. Si hay un mes elegido, ese se resalta y el resto queda suave.
+   Números solo en el mes elegido y el más alto; el resto se ve tocando la barra. */
+function columnas(items, o) {
+  o = o || {};
+  if (!items.some(i => i.v)) return '<div class="empty">Sin datos en este periodo</div>';
+  const max = techo(Math.max(...items.map(i => i.v))), foco = items.some(i => i.on === false);
+  const imax = items.reduce((b, it, i) => it.v > items[b].v ? i : b, 0), isel = foco ? items.findIndex(i => i.on !== false) : -1;
+  const tot = sum(items, i => i.v), con = items.filter(i => i.v).length, cada = Math.ceil(items.length / 12);
+  return `${o.resumen === false ? '' : `<div class="cc-sum"><div><b>${money(tot)}</b>total</div><div><b>${money(con ? tot / con : 0)}</b>promedio por mes</div></div>`}
+  <figure class="cc${foco ? ' foco' : ''}" role="img" aria-label="${esc(o.nombre || 'Gráfico por mes')}">
+    <div class="cc-plot">${[.5, 1].map(f => `<div class="cc-g" style="bottom:${f * 100}%"><span>${corto(max * f)}</span></div>`).join('')}<div class="cc-g" style="bottom:0;border:0"><span>0</span></div>
+      <div class="cc-cols">${items.map((it, i) => { const h = it.v / max * 100, lab = it.v && (i === isel || (i === imax && !(isel >= 0 && items[isel].v === it.v)));
+        return `<div class="cc-c${it.on !== false ? ' on' : ''}" tabindex="0" data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%)"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
+    <div class="cc-x">${items.map((it, i) => `<span class="${foco && it.on !== false ? 'on' : ''}">${i % cada ? '' : esc(it.l)}</span>`).join('')}</div></figure>`;
 }
+/* barras horizontales: nombre y valor arriba, barra delgada abajo, todas del mismo color */
 function hbars(obj, tap) {   // tap: al tocar una barra filtra la lista por ese nombre
-  const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1]));
-  return e.map(([k, v], i) => `<div class="hb${tap ? ' tap' : ''}${tap && S.chip === k ? ' on' : ''}"${tap ? ` data-chip="${esc(k)}" role="button" tabindex="0"` : ''}><span class="n" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${v / max * 100}%;background:${PAL[i % PAL.length]}"></i></span><span class="v">${money(v)}</span></div>`).join('') || '<div class="empty">Sin datos</div>';
+  const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1])), tot = e.reduce((s, x) => s + x[1], 0);
+  if (!e.length) return '<div class="empty">Sin datos</div>';
+  return `<div class="hbs${tap && S.chip ? ' sel' : ''}">${e.map(([k, v]) => `<div class="hb${tap ? ' tap' : ''}${tap && S.chip === k ? ' on' : ''}"${tap ? ` data-chip="${esc(k)}" role="button" tabindex="0"` : ''}>
+    <div class="hd"><span class="n" title="${esc(k)}">${esc(k)}</span><span class="p">${Math.round(tot ? v / tot * 100 : 0)}%</span><span class="v">${money(v)}</span></div>
+    <div class="tr"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>`;
 }
-const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ l: MESES[i].slice(0,3), on: !S.mes || +S.mes === i + 1,
+/* barra partida: cómo se reparte un total (gastos, fondo, socios). partes: [{n, v, c, osc}] */
+function partida(partes, total) {
+  partes = partes.filter(p => p.v > 0); if (!total || !partes.length) return '';
+  return `<div class="seg-bar" role="img" aria-label="${esc(partes.map(p => p.n + ' ' + money(p.v)).join(', '))}">${partes.map(p => { const pc = p.v / total * 100;
+    return `<i class="${p.osc ? 'osc' : ''}" style="flex:${p.v} 1 0;background:${p.c}" tabindex="0" data-tt="${esc(p.n + ' · ' + money(p.v) + ' · ' + Math.round(pc) + '%')}">${pc >= 11 ? Math.round(pc) + '%' : ''}</i>`; }).join('')}</div>`;
+}
+const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ l: MESES[i].slice(0,3), t: MESES[i] + ' ' + (S.anio || hoy().slice(0,4)), on: !S.mes || +S.mes === i + 1,
   v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
 /* todos los meses entre el primer y el último dato (los registros sin fecha no entran) */
 function porRango(rows, campo, val) {
   const ms = rows.map(r => String(r[campo]).slice(0,7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort(), out = [];
   if (!ms.length) return out;
   let [y, m] = ms[0].split('-').map(Number); const fin = ms[ms.length - 1];
-  for (;;) { const k = ym(y, m); out.push({ l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
+  for (;;) { const k = ym(y, m); out.push({ l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), t: MESES[m - 1] + ' ' + y, v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
   return out;
 }
-const kpi = (ic, l, v, cls) => `<div class="card kpi"><span class="ic">${ic}</span><div><div class="lbl">${l}</div><div class="mid ${cls || ''}">${v}</div></div></div>`;
+/* cambio contra el mes anterior: sube = verde si subir es bueno */
+function delta(act, ant, mesAnt) {
+  if (!ant) return '';
+  const p = Math.round((act - ant) / Math.abs(ant) * 100), bien = p >= 0;
+  return `<div class="delta"><span class="${p === 0 ? '' : bien ? 'up' : 'dn'}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}%</span> vs ${esc(mesAnt)}</div>`;
+}
+const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${ic}</span><div><div class="lbl">${l}</div><div class="mid ${cls || ''}">${v}</div>${extra || ''}</div></div>`;
 
 /* ---------- pantallas ---------- */
 const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['obra','🏗','Obra'],['cuentas','💳','Cuentas']];
@@ -416,13 +465,17 @@ function inicio() {
   const ing = sum(pagos, p => p.ValorPagado), gas = sum(gastos, g => g.valor);
   const porApt = {}; pagos.forEach(p => { const k = apt(p.Apartamento); porApt[k] = (porApt[k] || 0) + (+p.ValorPagado || 0); });
   const periodo = S.mes ? mesTxt(ym(S.anio, S.mes)) : S.anio ? 'Año ' + S.anio : 'Todo';
+  let dIng = '', dUti = '';
+  if (mesSel()) { let [y, m] = mesSel().split('-').map(Number); if (--m < 1) { m = 12; y--; } const ant = ym(y, m), en = f => String(f).slice(0,7) === ant;
+    const iA = sum(d.PagosArriendos.filter(p => en(p.Periodo)), p => p.ValorPagado), gA = sum(d.Gastos.filter(g => en(g.Fecha)), g => g.valor), mt = MESES[m - 1].slice(0,3).toLowerCase();
+    dIng = delta(ing, iA, mt); dUti = delta(ing - gas, iA - gA, mt); }
   return `${filtro()}
   <div class="card hero"><div class="lbl">Dinero en cuentas hoy</div><div class="big">${money(total)}</div>
     <div style="opacity:.85;font-size:13px">${Object.entries(sal).map(([e, v]) => esc(ent(e)) + ' ' + money(v)).join(' · ')}</div></div>
-  <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos')}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas))}${kpi('🐷', 'Al fondo', money(fondoF))}
+  <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos', dIng)}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas), '', dUti)}${kpi('🐷', 'Al fondo', money(fondoF))}
     ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado)))}</div>
   <div class="two">
-    <div class="card"><div class="lbl">Ingresos por mes · ${esc(S.anio || hoy().slice(0,4))}</div>${barras(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado))}</div>
+    <div class="card"><div class="lbl">Ingresos por mes · ${esc(S.anio || hoy().slice(0,4))}</div>${columnas(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), { nombre: 'Ingresos por mes' })}</div>
     <div class="card"><div class="lbl">Ingresos por apartamento · ${esc(periodo)}</div>${hbars(porApt)}</div>
   </div>
   ${mesSel() ? estadoMes() + cierre() : '<div class="note" style="margin-top:12px">Elige un mes para ver quién pagó y hacer el cierre.</div>'}`;
@@ -431,7 +484,10 @@ function inicio() {
 function estadoMes() {
   const mes = mesSel(), pagos = S.d.PagosArriendos.filter(p => String(p.Periodo).slice(0,7) === mes);
   const apts = S.d.Apartamentos.filter(a => trim(a.Estado) === 'Ocupado' || pagos.some(p => p.Apartamento === a.ID));
+  const esp = sum(apts, a => a.Canon), cob = sum(pagos, p => p.ValorPagado), al = apts.filter(a => sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado) >= (+a.Canon || 0)).length;
   return `<div class="card" style="margin-top:12px"><div class="lbl">Arriendos de ${mesTxt(mes)}</div>
+    ${esp ? `<div class="meter"><div class="hd"><span><b>${money(cob)}</b> de ${money(esp)}</span><span>${al} de ${apts.length} al día</span></div>
+      <div class="tr" role="img" aria-label="Cobrado ${Math.round(cob / esp * 100)}%"><i style="width:${Math.min(100, cob / esp * 100).toFixed(1)}%"></i></div></div>` : ''}
     ${apts.map(a => { const pag = sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado), ok = pag >= (+a.Canon || 0);
       return `<div class="row"><div class="kpi"><span class="ic">${ok ? '✅' : '⏳'}</span></div><div class="t"><div>Apto ${esc(trim(a.Apartamento))}</div><div class="s">${esc(inq((S.d.Inquilinos.find(i => i.Apartamento === a.ID && isTrue(i.Activo)) || {}).ID))}</div></div>
       <span class="amt">${money(pag)}</span><span class="badge ${ok ? '' : 'w'}">${ok ? 'Pagado' : pag ? 'Falta ' + money(a.Canon - pag) : 'Pendiente'}</span></div>`; }).join('') || '<div class="empty">Sin apartamentos ocupados</div>'}</div>`;
@@ -441,13 +497,17 @@ function cierre() {
   const mes = mesSel(), c = calcDistribucion(S.d, mes, 10), hecho = c.yaHecho;
   const fondo = sum(S.d.FondoEmergencias.filter(f => String(f.Periodo).slice(0,7) === mes), f => f.ValorApartado);
   const dist = S.d.DistribucionesSocios.filter(x => String(x.Periodo).slice(0,7) === mes);
-  const rep = hecho ? c.utilidad - fondo : c.utilidad - c.fondo;
+  const rep = hecho ? c.utilidad - fondo : c.utilidad - c.fondo, fon = hecho ? fondo : c.fondo;
+  const COL = ['var(--viz-s1)', 'var(--viz-s2)'];
+  const socs = c.socios.map((s, i) => ({ s, i, pag: sum(dist.filter(x => x.Socio === s.ID), x => x.Valor) })).map(o => Object.assign(o, { deb: hecho ? o.pag : Math.round(rep * o.s.pct) }));
+  const k = col => `<span class="key" style="background:${col}"></span>`;
   return `<div class="card"><div class="bar"><div class="lbl sp">Cierre de ${mesTxt(mes)}</div><span class="badge ${hecho ? '' : 'w'}">${hecho ? '🔒 Cerrado' : 'Abierto'}</span></div>
-    <div class="row"><div class="t">💰 Ingresos</div><span class="amt pos">${money(c.ingresos)}</span></div>
-    <div class="row"><div class="t">🧾 Gastos</div><span class="amt neg">${money(-c.gastos)}</span></div>
-    <div class="row"><div class="t">🐷 Fondo de emergencias${hecho ? '' : ' (10% sugerido)'}</div><span class="amt">${money(hecho ? fondo : c.fondo)}</span></div>
-    ${c.socios.map(s => { const pag = sum(dist.filter(x => x.Socio === s.ID), x => x.Valor), deb = hecho ? pag : Math.round(rep * s.pct);
-      return `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(deb)}</span><span class="badge ${pag ? '' : 'w'}">${pag ? '✓ Pagado' : 'Pendiente'}</span></div>`; }).join('')}
+    ${c.ingresos > 0 ? `<div class="s" style="margin:2px 0 6px">Así se reparte lo que entró${hecho ? '' : ' (sugerido)'}</div>` + partida([{ n: 'Gastos', v: c.gastos, c: 'var(--viz-gastos)' }, { n: 'Fondo', v: fon, c: 'var(--viz-fondo)', osc: 1 },
+      ...socs.map(o => ({ n: socio(o.s.ID), v: o.deb, c: COL[o.i % 2] }))], c.ingresos) : ''}
+    <div class="row"><div class="t"><b>Ingresos</b></div><span class="amt pos">${money(c.ingresos)}</span></div>
+    <div class="row">${k('var(--viz-gastos)')}<div class="t">Gastos</div><span class="amt neg">${money(-c.gastos)}</span></div>
+    <div class="row">${k('var(--viz-fondo)')}<div class="t">Fondo de emergencias${hecho ? '' : ' (10% sugerido)'}</div><span class="amt">${money(fon)}</span></div>
+    ${socs.map(o => `<div class="row">${k(COL[o.i % 2])}<div class="t">${esc(socio(o.s.ID))} (${Math.round(o.s.pct * 100)}%)</div><span class="amt">${money(o.deb)}</span><span class="badge ${o.pag ? '' : 'w'}">${o.pag ? '✓ Pagado' : 'Pendiente'}</span></div>`).join('')}
     <div class="bar" style="margin:10px 0 0">${hecho ? '<button class="btn ghost" data-pdf>📄 PDF del cierre</button><span class="sp"></span>' + (puede('edita', 'cuentas') ? '<button class="btn red" data-reabrir>🔓 Reabrir mes</button>' : '')
       : c.utilidad > 0 && puede('edita', 'cuentas') ? '<button class="btn" data-dist>🔒 Cerrar mes</button>' : ''}</div></div>`;
 }
@@ -466,10 +526,10 @@ function cuentas() {
     ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
   <div class="two">
     <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div><div class="s">acumulado · ${money(sum(fon, f => f.ValorApartado))} apartado en ${esc(periodo.toLowerCase())}</div>
-      <div class="lbl" style="margin-top:10px">Apartado por mes</div>${barras(graf(d.FondoEmergencias, f => f.ValorApartado))}</div>
+      <div class="lbl" style="margin:14px 0 8px">Apartado por mes</div>${columnas(graf(d.FondoEmergencias, f => f.ValorApartado), { resumen: false, nombre: 'Fondo apartado por mes' })}</div>
     <div class="card"><div class="lbl">👥 Repartido a socios · ${esc(periodo)}</div><div class="big">${money(sum(dist, x => x.Valor))}</div>
-      <div class="lbl" style="margin-top:10px">Total por socio</div>${hbars(porSocio)}
-      <div class="lbl" style="margin-top:10px">Reparto por mes</div>${barras(graf(d.DistribucionesSocios, x => x.Valor))}</div>
+      <div class="lbl" style="margin:14px 0 4px">Total por socio</div>${hbars(porSocio)}
+      <div class="lbl" style="margin:14px 0 8px">Reparto por mes</div>${columnas(graf(d.DistribucionesSocios, x => x.Valor), { resumen: false, nombre: 'Reparto a socios por mes' })}</div>
   </div>
   <div class="card"><div class="lbl">Repartos · ${esc(periodo)}</div>
     ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
@@ -487,7 +547,7 @@ function obra() {
   return `<div class="card hero"><div class="lbl">Total obra</div><div class="big">${money(sum(vis, r => r.valor))}</div>
     <div style="opacity:.85;font-size:13px">${vis.length} gastos · ${fact} con factura</div></div>
   <div class="two">
-    <div class="card"><div class="lbl">Gasto por mes</div>${barras(porRango(rows, 'Fecha', r => r.valor))}</div>
+    <div class="card"><div class="lbl">Gasto por mes</div>${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
     <div class="card"><div class="lbl">Por concepto · toca uno para ver sus gastos</div>${hbars(por, true)}</div>
     <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub)}</div>
   </div>
@@ -712,6 +772,13 @@ document.addEventListener('change', e => {
   else autollenar(e);
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
+/* globo con el valor al pasar el dedo o el mouse por una barra */
+function globo(el) { const t = $('#tt'); if (!el) { t.classList.remove('on'); return; }
+  t.textContent = el.dataset.tt; const r = el.getBoundingClientRect(), w = t.offsetWidth, bar = el.querySelector('i'), top = (bar || el).getBoundingClientRect().top;
+  t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = Math.max(8, top - t.offsetHeight - 8) + 'px'; t.classList.add('on'); }
+document.addEventListener('pointerover', e => globo(e.target.closest && e.target.closest('[data-tt]')));
+document.addEventListener('focusin', e => globo(e.target.closest && e.target.closest('[data-tt]')));
+addEventListener('scroll', () => globo(null), { passive: true });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') cerrar(); });
 
 function ponerTema(t, guardar) {   // queda como lo escojas (en este aparato y en la página de GitHub), no según la hora
