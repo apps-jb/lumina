@@ -138,6 +138,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .apto-v{display:flex;align-items:baseline;gap:6px;margin:12px 0 7px}.apto-v b{font-size:19px;letter-spacing:-.3px}.apto-v span{color:var(--muted);font-size:12.5px}
 .apto .tr{height:6px;background:var(--viz-track);border-radius:99px}.apto .tr i{display:block;height:100%;background:var(--ac);border-radius:99px}
 .apto-ft{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.apto-ft span:last-child{color:var(--warn);font-weight:600}
+.hero-cols{display:flex;gap:24px;margin-top:10px}.hero-cols span{display:block;font-size:12px;opacity:.8}.hero-cols b{font-size:16px;font-weight:700}
 #tt{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:8px;font:600 12px system-ui;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
 #tt.on{opacity:1}
 .ro input,.ro select{pointer-events:none;opacity:.75}
@@ -192,6 +193,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = n => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(+n || 0)).toLocaleString('es-CO');
 const corto = n => { n = Math.round(+n || 0); const a = Math.abs(n); return a >= 1e6 ? (+(n / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)).toLocaleString('es-CO') + 'M' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
+const PRESUPUESTO_OBRA = 131000000;   // dinero con el que se contaba para la obra
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const fecha = f => f && /^\d{4}-\d{2}-\d{2}/.test(f) ? +f.slice(8,10) + ' ' + MESES[+f.slice(5,7)-1].slice(0,3).toLowerCase() + ' ' + f.slice(2,4) : (f || '');
 const mesTxt = m => m && /^\d{4}-\d{2}/.test(m) ? MESES[+String(m).slice(5,7)-1] + ' ' + String(m).slice(0,4) : '';
@@ -579,8 +581,10 @@ function obra() {
   const lst = S.chip ? vis.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : vis;
   lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
   const fact = vis.filter(r => r.factura).length;
-  return `<div class="card hero"><div class="lbl">Total obra${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) : ''}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
-    <div style="opacity:.85;font-size:13px">${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div>
+  const gastado = sum(rows, r => r.valor);
+  return `<div class="card hero"><div class="lbl">Saldo de la obra</div><div class="big">${money(PRESUPUESTO_OBRA - gastado)}</div>
+    <div class="hero-cols"><div><span>Contábamos con</span><b>${money(PRESUPUESTO_OBRA)}</b></div><div><span>Gastado</span><b>${money(gastado)}</b></div></div>
+    <div style="opacity:.85;font-size:13px;margin-top:8px">${S.mesObra ? esc(mesTxt(S.mesObra)) + ': ' + money(sum(vis, r => r.valor)) + ' · ' : ''}${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div>
   <div class="two">
     <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Gasto por mes${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) + ' ✕' : ''}</div>${pista(S.mesObra ? 'Toca la misma barra otra vez para ver todos los meses.' : 'Toca una barra para ver solo los gastos de ese mes.')}${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
     <div class="card"><div class="lbl">Por concepto</div>${pista(S.chip ? 'Toca el mismo concepto otra vez para ver todos.' : 'Toca un concepto para ver solo sus gastos.')}${hbars(por, true)}</div>
