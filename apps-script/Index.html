@@ -582,9 +582,9 @@ function obra() {
   lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
   const fact = vis.filter(r => r.factura).length;
   const gastado = sum(rows, r => r.valor);
-  return `<div class="card hero"><div class="lbl">Saldo de la obra</div><div class="big">${money(PRESUPUESTO_OBRA - gastado)}</div>
-    <div class="hero-cols"><div><span>Contábamos con</span><b>${money(PRESUPUESTO_OBRA)}</b></div><div><span>Gastado</span><b>${money(gastado)}</b></div></div>
-    <div style="opacity:.85;font-size:13px;margin-top:8px">${S.mesObra ? esc(mesTxt(S.mesObra)) + ': ' + money(sum(vis, r => r.valor)) + ' · ' : ''}${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div>
+  return `<div class="card hero"><div class="lbl">Gastos de la obra${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) : ''}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
+    <div class="hero-cols"><div><span>Contábamos con</span><b>${money(PRESUPUESTO_OBRA)}</b></div><div><span>Saldo</span><b>${money(PRESUPUESTO_OBRA - gastado)}</b></div></div>
+    <div style="opacity:.85;font-size:13px;margin-top:8px">${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div>
   <div class="two">
     <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Gasto por mes${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) + ' ✕' : ''}</div>${pista(S.mesObra ? 'Toca la misma barra otra vez para ver todos los meses.' : 'Toca una barra para ver solo los gastos de ese mes.')}${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
     <div class="card"><div class="lbl">Por concepto</div>${pista(S.chip ? 'Toca el mismo concepto otra vez para ver todos.' : 'Toca un concepto para ver solo sus gastos.')}${hbars(por, true)}</div>
