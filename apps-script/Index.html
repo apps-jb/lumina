@@ -139,6 +139,12 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .apto .tr{height:6px;background:var(--viz-track);border-radius:99px}.apto .tr i{display:block;height:100%;background:var(--ac);border-radius:99px}
 .apto-ft{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.apto-ft span:last-child{color:var(--warn);font-weight:600}
 .hero-cols{display:flex;gap:24px;margin-top:10px}.hero-cols span{display:block;font-size:12px;opacity:.8}.hero-cols b{font-size:16px;font-weight:700}
+.oh{padding:18px}.oh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.oh .big{font-size:34px;letter-spacing:-.8px}
+.oh-sub{font-size:12.5px;opacity:.75;margin-top:2px}.oh-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);flex:none}
+.oh-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.16);margin:16px 0 6px;overflow:hidden}.oh-bar i{display:block;height:100%;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#C4B5FD,#fff)}
+.oh-pct{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;opacity:.8}
+.oh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.oh-tiles div{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;min-width:0}
+.oh-tiles span{display:block;font-size:11.5px;opacity:.75;margin-bottom:2px}.oh-tiles b{font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #tt{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:8px;font:600 12px system-ui;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
 #tt.on{opacity:1}
 .ro input,.ro select{pointer-events:none;opacity:.75}
@@ -582,9 +588,12 @@ function obra() {
   lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
   const fact = vis.filter(r => r.factura).length;
   const gastado = sum(rows, r => r.valor);
-  return `<div class="card hero"><div class="lbl">Saldo de la obra</div><div class="big">${money(PRESUPUESTO_OBRA - gastado)}</div>
-    <div class="hero-cols"><div><span>Contábamos con</span><b>${money(PRESUPUESTO_OBRA)}</b></div><div><span>Gastado</span><b>${money(gastado)}</b></div></div>
-    <div style="opacity:.85;font-size:13px;margin-top:8px">${S.mesObra ? esc(mesTxt(S.mesObra)) + ': ' + money(sum(vis, r => r.valor)) + ' · ' : ''}${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div>
+  const usado = PRESUPUESTO_OBRA ? Math.min(100, gastado / PRESUPUESTO_OBRA * 100) : 0;
+  return `<div class="card hero oh"><div class="oh-top"><div><div class="lbl">Gastos de la obra${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) : ''}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
+      <div class="oh-sub">${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div><span class="oh-ic">🏗</span></div>
+    <div class="oh-bar" role="img" aria-label="Usado ${Math.round(usado)}% del presupuesto"><i style="width:${usado.toFixed(1)}%"></i></div>
+    <div class="oh-pct"><span>${Math.round(usado)}% usado</span><span>${Math.round(100 - usado)}% disponible</span></div>
+    <div class="oh-tiles"><div><span>Contábamos con</span><b>${money(PRESUPUESTO_OBRA)}</b></div><div><span>Saldo</span><b>${money(PRESUPUESTO_OBRA - gastado)}</b></div></div></div>
   <div class="two">
     <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Gasto por mes${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) + ' ✕' : ''}</div>${pista(S.mesObra ? 'Toca la misma barra otra vez para ver todos los meses.' : 'Toca una barra para ver solo los gastos de ese mes.')}${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
     <div class="card"><div class="lbl">Por concepto</div>${pista(S.chip ? 'Toca el mismo concepto otra vez para ver todos.' : 'Toca un concepto para ver solo sus gastos.')}${hbars(por, true)}</div>
