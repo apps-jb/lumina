@@ -117,6 +117,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .cc-c:hover i,.cc-c:focus-visible i{filter:brightness(1.12)}.cc-c:focus-visible{box-shadow:inset 0 0 0 2px var(--brand-soft);border-radius:6px}
 .cc-v{position:absolute;left:50%;transform:translateX(-50%);margin-bottom:5px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cc-x{display:flex;margin-left:34px;padding-top:6px}.cc-x span{flex:1;text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap}.cc-x span.on{color:var(--ink);font-weight:700}
+.cc.nom .cc-x span{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;padding:0 2px;word-break:break-word}.cc-c.fijo{cursor:default}
 .hb{display:block;margin:0 -6px;padding:7px 6px;border-radius:10px}
 .hb .hd{display:flex;align-items:baseline;gap:8px;font-size:13.5px;margin-bottom:6px}.hb .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .hb .p{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
@@ -210,7 +211,7 @@ const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
 const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
 
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', filtros: {},
+const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', subchip: '', filtros: {},
   anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // Arriendos abre en el mes actual (con su cierre); tocar una barra cambia de mes. filtro: anio '' = todos; mes '' = todo el año
 try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
 try { S.thumbs = JSON.parse(ls.get('lumina-thumbs')) || {}; } catch (e) { S.thumbs = {}; }
@@ -313,11 +314,11 @@ function columnas(items, o) {
   if (!items.some(i => i.v)) return '<div class="empty">Sin datos en este periodo</div>';
   const max = techo(Math.max(...items.map(i => i.v))), foco = items.some(i => i.on === false);
   const imax = items.reduce((b, it, i) => it.v > items[b].v ? i : b, 0), isel = foco ? items.findIndex(i => i.on !== false) : -1;
-  const cada = Math.ceil(items.length / 12);
-  return `<figure class="cc${foco ? ' foco' : ''}" role="img" aria-label="${esc(o.nombre || 'Gráfico por mes')}">
+  const cada = o.toque ? 1 : Math.ceil(items.length / 12), toque = o.toque === undefined ? 'mesbar' : o.toque;   // toque: data-* que se pone a cada barra ('' = no filtra)
+  return `<figure class="cc${foco ? ' foco' : ''}${o.toque !== undefined ? ' nom' : ''}" role="img" aria-label="${esc(o.nombre || 'Gráfico por mes')}">
     <div class="cc-plot">${[.5, 1].map(f => `<div class="cc-g" style="bottom:${f * 100}%"><span>${corto(max * f)}</span></div>`).join('')}<div class="cc-g" style="bottom:0;border:0"><span>0</span></div>
       <div class="cc-cols">${items.map((it, i) => { const h = it.v / max * 100, lab = it.v && (i === isel || (i === imax && !(isel >= 0 && items[isel].v === it.v)));
-        return `<div class="cc-c${it.on !== false ? ' on' : ''}" tabindex="0" role="button" data-mesbar="${it.k}" data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%);background:var(--c${it.c ?? i % 12})"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
+        return `<div class="cc-c${it.on !== false ? ' on' : ''}${toque ? '' : ' fijo'}" tabindex="0"${toque ? ` role="button" data-${toque}="${esc(it.k)}"` : ''} data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%);background:var(--c${it.c ?? i % 12})"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
     <div class="cc-x">${items.map((it, i) => `<span class="${foco && it.on !== false ? 'on' : ''}">${i % cada ? '' : esc(it.l)}</span>`).join('')}</div></figure>`;
 }
 /* cada nombre tiene siempre el mismo color (no cambia al filtrar) */
@@ -586,6 +587,9 @@ function obra() {
   vis.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); });
   const lst = S.chip ? vis.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : vis;
   lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
+  const lst2 = S.subchip ? lst.filter(r => (trim(r.Subconcepto) || 'Otro') === S.subchip) : lst, obs = {};   // tocar un subconcepto lo desglosa por observaciones
+  lst2.forEach(r => { const o = trim(r.Observaciones) || 'Sin observación'; obs[o] = (obs[o] || 0) + (+r.valor || 0); });
+  const cols = (obj, sel) => Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, l: k, t: k, v, c: colorDe(k), on: !sel || sel === k }));
   const fact = vis.filter(r => r.factura).length;
   const gastado = sum(rows, r => r.valor);
   const usado = PRESUPUESTO_OBRA ? Math.min(100, gastado / PRESUPUESTO_OBRA * 100) : 0;
@@ -596,12 +600,14 @@ function obra() {
     <div class="oh-tiles"><div><span>Contábamos con</span><b>${money(PRESUPUESTO_OBRA)}</b></div><div><span>Saldo</span><b>${money(PRESUPUESTO_OBRA - gastado)}</b></div></div></div>
   <div class="two">
     <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Gasto por mes${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) + ' ✕' : ''}</div>${pista(S.mesObra ? 'Toca la misma barra otra vez para ver todos los meses.' : 'Toca una barra para ver solo los gastos de ese mes.')}${columnas(porRango(rows, 'Fecha', r => r.valor), { nombre: 'Gasto de obra por mes' })}</div>
-    <div class="card"><div class="lbl">Por concepto</div>${pista(S.chip ? 'Toca el mismo concepto otra vez para ver todos.' : 'Toca un concepto para ver solo sus gastos.')}${hbars(por, true)}</div>
-    <div class="card"><div class="lbl">Por tipo de gasto${S.chip ? ' · ' + esc(S.chip) : ''}</div>${hbars(sub)}</div>
+    <div class="card"><div class="lbl">Por concepto</div>${pista(S.chip ? 'Toca el mismo concepto otra vez para ver todos.' : 'Toca un concepto para ver sus subconceptos y sus gastos.')}${hbars(por, true)}</div>
+    ${S.chip ? `<div class="card"><div class="lbl" data-chip="${esc(S.chip)}" role="button" tabindex="0">Subconceptos · ${esc(S.chip)} ✕</div>${pista(S.subchip ? 'Toca el mismo subconcepto otra vez para ver todos.' : 'Toca un subconcepto para verlo por observaciones.')}${columnas(cols(sub, S.subchip), { nombre: 'Subconceptos de ' + S.chip, toque: 'subchip' })}</div>`
+      : `<div class="card"><div class="lbl">Por tipo de gasto</div>${hbars(sub)}</div>`}
+    ${S.subchip ? `<div class="card"><div class="lbl" data-subchip="${esc(S.subchip)}" role="button" tabindex="0">Observaciones · ${esc(S.subchip)} ✕</div>${columnas(cols(obs), { nombre: 'Observaciones de ' + S.subchip, toque: '' })}</div>` : ''}
   </div>
-  <div id="lst-obra" class="bar" style="margin-top:12px"><b class="sp">${S.chip ? esc(S.chip) + ' · ' + money(sum(lst, r => r.valor)) : 'Todos los gastos'}</b>${S.chip ? '<button class="chip on" data-chip="">✕ Quitar filtro</button>' : ''}</div>
-  <div class="bar"><div class="seg"><button data-vista="lista" class="${S.vista !== 'fotos' ? 'on' : ''}">📋 Gastos</button><button data-vista="fotos" class="${S.vista === 'fotos' ? 'on' : ''}">🧾 Facturas (${lst.filter(r => r.factura).length})</button></div></div>
-  ${S.vista === 'fotos' ? galeria(lst) : lista('GastosConstruccion', lst, true)}`;
+  <div id="lst-obra" class="bar" style="margin-top:12px"><b class="sp">${S.chip ? esc(S.chip) + (S.subchip ? ' › ' + esc(S.subchip) : '') + ' · ' + money(sum(lst2, r => r.valor)) : 'Todos los gastos'}</b>${S.chip ? '<button class="chip on" data-chip="">✕ Quitar filtro</button>' : ''}</div>
+  <div class="bar"><div class="seg"><button data-vista="lista" class="${S.vista !== 'fotos' ? 'on' : ''}">📋 Gastos</button><button data-vista="fotos" class="${S.vista === 'fotos' ? 'on' : ''}">🧾 Facturas (${lst2.filter(r => r.factura).length})</button></div></div>
+  ${S.vista === 'fotos' ? galeria(lst2) : lista('GastosConstruccion', lst2, true)}`;
 }
 function galeria(rows) {
   rows = rows.filter(r => r.factura).sort((a, b) => String(b.Fecha).localeCompare(String(a.Fecha)));
@@ -710,6 +716,9 @@ function form(t, id) {
   const permiso = puede(r ? 'edita' : 'crea', SEC[t]);
   S.form = { t, id, ro: !permiso || c.ro };
   const nuevo = { Fecha: hoy(), Periodo: mesAbierto(), Activo: 'TRUE', Tipo: 'Egreso', MetodoPago: 'CTA01', Entidad: t === 'GastosConstruccion' ? 'Davivienda' : 'CTA01' };
+  if (t === 'GastosConstruccion' && S.tab === 'obra') {   // si estás viendo un concepto o subconcepto, el gasto nuevo ya lo trae
+    if (S.chip && S.chip !== 'Sin concepto') nuevo.concepto = S.chip;
+    if (S.subchip && S.subchip !== 'Otro') nuevo.Subconcepto = S.subchip; }
   const v = k => r ? (r[k] ?? '') : (nuevo[k] ?? '');
   const mesCerrado = r && c.campo && cerrados().has(String(r[c.campo]).slice(0,7));
   const porLink = t === 'Cuenta' && r && c.locked(r);
@@ -827,18 +836,19 @@ async function pdf(mes) {
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
   if (e.target.id === 'drawer') { $('#drawer').hidden = true; return; }
-  const x = e.target.closest('button,[data-open],[data-chip],[data-us],[data-mesbar]'); if (!x) return;
+  const x = e.target.closest('button,[data-open],[data-chip],[data-subchip],[data-us],[data-mesbar]'); if (!x) return;
   if (x.closest('#drawer')) $('#drawer').hidden = true;
   const d = x.dataset;
   if (d.tab) { S.filtros[S.tab] = { anio: S.anio, mes: S.mes }; S.tab = d.tab;
-    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' || S.tab === 'inicio' ? '' : hoy().slice(5,7) }); if (S.tab === 'inicio') { S.anio = hoy().slice(0,4); S.mes = hoy().slice(5,7); } S.q = ''; S.chip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
+    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' || S.tab === 'inicio' ? '' : hoy().slice(5,7) }); if (S.tab === 'inicio') { S.anio = hoy().slice(0,4); S.mes = hoy().slice(5,7); } S.q = ''; S.chip = ''; S.subchip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
   else if (d.mesbar !== undefined) { const k = d.mesbar;   // barra de un mes: filtra; tocarla otra vez (o el título) quita el filtro
     if (S.tab === 'obra') S.mesObra = !k || S.mesObra === k ? '' : k;
     else if (!k || (S.mes && ym(S.anio, S.mes) === k)) S.mes = '';
     else { S.anio = k.slice(0,4); S.mes = k.slice(5,7); }
     globo(null); render(); }
   else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
-  else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; render(); if (S.chip) $('#lst-obra').scrollIntoView({ behavior: 'smooth' }); }
+  else if (d.subchip !== undefined) { S.subchip = S.subchip === d.subchip ? '' : d.subchip; globo(null); render(); }
+  else if (d.chip !== undefined) { S.chip = S.chip === d.chip ? '' : d.chip; S.subchip = ''; render(); if (S.chip) $('#lst-obra').scrollIntoView({ behavior: 'smooth' }); }
   else if (d.new) form(d.new);
   else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
   else if (d.dist !== undefined) formCierre();
