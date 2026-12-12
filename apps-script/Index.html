@@ -372,6 +372,38 @@ function render() {
 /* avisa a la página de GitHub que ya hay algo que ver: hasta ese momento ella muestra la última copia guardada */
 function listo() { if (window.__OFF || listo.ya) return; listo.ya = true; arriba({ lumina: 'ready' }); }
 
+/* ---------- sin saltos al actualizar ----------
+   Mientras carga, la página de GitHub muestra la copia guardada encima. Cuando la app real está lista, le pasa
+   lo que tienes abierto en la copia (pestaña, filtros, scroll, registro o menú) y solo entonces quita la copia. */
+const TABS_OK = ['inicio', 'arriendos', 'obra', 'cuentas', 'usuarios'];
+const txt = x => typeof x === 'string' ? x.slice(0, 200) : '';
+window.__vista = () => {
+  const hoja = $('#sheet').style.display === 'flex';
+  return { tab: S.tab, anio: S.anio, mes: S.mes, sub: S.sub, q: S.q, chip: S.chip, subchip: S.subchip, mesObra: S.mesObra || '', vista: S.vista || '',
+    filtros: S.filtros, y: Math.round(scrollY),
+    form: hoja && $('#frm') && S.form && F[S.form.t] && S.form.id ? [S.form.t, S.form.id] : null,
+    avisos: !!(hoja && !$('#frm') && $('#sheet-in h2') && $('#sheet-in h2').textContent === 'Avisos'),
+    menu: !$('#drawer').hidden };
+};
+function ponerVista(v) {
+  if (!v || typeof v !== 'object' || !S.d || S.login) return;
+  if (TABS_OK.includes(v.tab) && (v.tab === 'usuarios' ? S.yo && S.yo.admin : verTab(v.tab))) S.tab = v.tab;
+  S.anio = txt(v.anio); S.mes = txt(v.mes); S.q = txt(v.q); S.chip = txt(v.chip); S.subchip = txt(v.subchip); S.mesObra = txt(v.mesObra); S.vista = txt(v.vista);
+  if (v.sub && typeof v.sub === 'object') Object.keys(v.sub).forEach(k => { if (TABS_OK.includes(k) && T[v.sub[k]]) S.sub[k] = v.sub[k]; });
+  if (v.filtros && typeof v.filtros === 'object') Object.keys(v.filtros).forEach(k => { const f = v.filtros[k];
+    if (TABS_OK.includes(k) && f && typeof f === 'object') S.filtros[k] = { anio: txt(f.anio), mes: txt(f.mes) }; });
+  cerrar(); $('#drawer').hidden = true; globo(null);
+  render(); scrollTo(0, +v.y || 0);
+  if (Array.isArray(v.form) && F[v.form[0]] && S.d[v.form[0]] && S.d[v.form[0]].some(r => ID(r) === v.form[1])) form(v.form[0], v.form[1]);
+  else if (v.avisos === true) abrirAvisos();
+  if (v.menu === true) abrirMenu();
+}
+addEventListener('message', e => {
+  if (window.__OFF || e.origin !== 'https://apps-jb.github.io' || !e.data || e.data.lumina !== 'vista') return;
+  try { ponerVista(e.data.v); } catch (x) {}
+  try { e.source.postMessage({ lumina: 'vista-ok', n: e.data.n }, e.origin); } catch (x) {}
+});
+
 /* ---------- menú lateral, entrada y usuarios ---------- */
 function abrirMenu() {
   const it = (attr, ic, n, on) => `<button class="dr-it ${on ? 'on' : ''}" ${attr}><b>${ic}</b>${n}</button>`;

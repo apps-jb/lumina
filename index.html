@@ -93,6 +93,17 @@
   function get(key) { return op('readonly', function (s) { return s.get(key); }); }
   var rep = null, listo = false, tm = 0, cargo = document.getElementById('cargo');
   function quitarCopia() { if (rep) { rep.remove(); rep = null; } cargo.style.display = 'none'; }
+  /* sin saltos: antes de quitar la copia, la app real abre lo mismo que estás viendo en ella (pestaña, filtros, scroll, registro) */
+  var paso = { n: 0, t: 0 };
+  function vistaCopia() { try { var w = rep && rep.contentWindow; return w && typeof w.__vista === 'function' ? JSON.stringify(w.__vista()) : ''; } catch (e) { return ''; } }
+  function pasarVista(src, origen, vez) {
+    var v = vistaCopia();
+    clearTimeout(paso.t);
+    if (!v || !src) { quitarCopia(); return; }
+    paso = { n: paso.n + 1, t: 0, src: src, origen: origen, v: v, vez: vez || 1 };
+    try { src.postMessage({ lumina: 'vista', v: JSON.parse(v), n: paso.n }, origen); } catch (e) { quitarCopia(); return; }
+    paso.t = setTimeout(quitarCopia, 2500);   // si la app no contesta (una versión anterior), la copia se quita igual
+  }
   /* muestra la última copia guardada en este aparato. cargando = true: hay internet y la app real se está abriendo debajo */
   function mostrarCopia(cargando) {
     if (rep || listo) return;
@@ -112,7 +123,7 @@
   function abrir() {
     msg.style.display = 'none';
     if (navigator.onLine === false) { mostrarCopia(false); return; }
-    listo = false; clearTimeout(tm);
+    listo = false; clearTimeout(tm); clearTimeout(paso.t); paso.n++;
     cargo.className = tema === 'dark' ? 'dark' : ''; if (!rep) cargo.style.display = 'flex';
     mostrarCopia(true);   // se ve de una vez lo último guardado; la app real carga debajo y la reemplaza al estar lista
     tm = setTimeout(tarda, 20000);
@@ -127,7 +138,9 @@
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (!d || !(/^https:\/\/([a-z0-9-]+\.)*(googleusercontent|google)\.com$/.test(e.origin) || e.origin === location.origin)) return;
-    if (d.lumina === 'ready') { listo = true; clearTimeout(tm); quitarCopia(); return; }
+    if (d.lumina === 'ready') { listo = true; clearTimeout(tm); if (rep) pasarVista(e.source, e.origin); else quitarCopia(); return; }
+    if (d.lumina === 'vista-ok') { if (d.n !== paso.n || !rep) return; clearTimeout(paso.t);   // si alcanzaste a moverte en la copia, se pasa otra vez
+      if (paso.vez < 3 && vistaCopia() !== paso.v) pasarVista(paso.src, paso.origen, paso.vez + 1); else quitarCopia(); return; }
     if (d.lumina === 'html' && typeof d.html === 'string') { put('html', d.html); return; }
     if (d.lumina === 'snap' && d.snap) { put('snap', d.snap); return; }
     if (d.lumina === 'cred') { u = String(d.u || ''); k = String(d.k || ''); guardar(); try { history.replaceState(null, '', location.pathname + conCred()); } catch (x) {} return; }
