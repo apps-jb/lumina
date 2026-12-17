@@ -357,15 +357,19 @@ function delta(act, ant, mesAnt) {
 const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${ic}</span><div><div class="lbl">${l}</div><div class="mid ${cls || ''}">${v}</div>${extra || ''}</div></div>`;
 
 /* ---------- pantallas ---------- */
-const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['obra','🏗','Obra'],['cuentas','💳','Cuentas']];
-const ABAJO = ['inicio', 'arriendos', 'cuentas'];   // la obra va en el menú lateral ☰
+// Lote: modelo 3D interactivo de las dos casas gemelas (página lote/ en GitHub Pages)
+const lote = () => `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="https://apps-jb.github.io/lumina/lote/" allow="fullscreen; accelerometer; gyroscope" allowfullscreen style="width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);background:#0d0a18;display:block"></iframe>
+  <p class="s" style="text-align:center;margin:8px 0 0">Casas gemelas · modelo 3D · necesita internet</p>`;
+const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['obra','🏗','Obra'],['cuentas','💳','Cuentas'],['lote','🏡','Lote']];
+const ABAJO = ['inicio', 'arriendos', 'cuentas', 'lote'];   // la obra va en el menú lateral ☰
 const verTab = k => !S.yo || S.yo.ve.includes(k);
 function render() {
   if (S.login) { $('#nav').innerHTML = ''; listo(); return pantallaLogin(S.login); }
   $('#nav').innerHTML = TABS.filter(([k]) => ABAJO.includes(k) && verTab(k)).map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('');
   if (!S.d) { $('#app').innerHTML = '<div class="empty">Cargando…</div>'; return; }
   pintarCampana();
-  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas, usuarios })[S.tab]();
+  if (S.tab === 'lote' && $('#lote-fr')) return listo();   // el modelo 3D no se recarga con cada actualización de datos
+  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas, lote, usuarios })[S.tab]();
   if (S.tab === 'obra') cargarMiniaturas();
   listo();
 }
@@ -375,7 +379,7 @@ function listo() { if (window.__OFF || listo.ya) return; listo.ya = true; arriba
 /* ---------- sin saltos al actualizar ----------
    Mientras carga, la página de GitHub muestra la copia guardada encima. Cuando la app real está lista, le pasa
    lo que tienes abierto en la copia (pestaña, filtros, scroll, registro o menú) y solo entonces quita la copia. */
-const TABS_OK = ['inicio', 'arriendos', 'obra', 'cuentas', 'usuarios'];
+const TABS_OK = ['inicio', 'arriendos', 'obra', 'cuentas', 'lote', 'usuarios'];
 const txt = x => typeof x === 'string' ? x.slice(0, 200) : '';
 window.__vista = () => {
   const hoja = $('#sheet').style.display === 'flex';
@@ -437,7 +441,7 @@ async function entrar(e) {
   $('#lg-m').textContent = 'Verificando…'; await load();
 }
 
-const SECS = [['inicio', '📊 Arriendos'], ['arriendos', '🏠 Registros'], ['obra', '🏗 Obra'], ['cuentas', '💳 Cuentas y cierres']];
+const SECS = [['inicio', '📊 Arriendos'], ['arriendos', '🏠 Registros'], ['obra', '🏗 Obra'], ['cuentas', '💳 Cuentas y cierres'], ['lote', '🏡 Lote']];
 const ACC = [['ve', 'Ver'], ['crea', 'Crear'], ['edita', 'Editar'], ['borra', 'Borrar']];
 const WA = 'https://wa.me/?text=';   // fuera de las comillas invertidas: Google corta lo que sigue a // dentro de ellas
 const linkDe = u => 'https://apps-jb.github.io/lumina/?u=' + encodeURIComponent(u.correo) + '&k=' + encodeURIComponent(u.clave);

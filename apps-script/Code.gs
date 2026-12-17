@@ -18,7 +18,7 @@ function doGet(e) {
 }
 
 /* ---------- usuarios y permisos (pestaña "Usuarios" de la hoja; se crea sola al guardar el primero) ---------- */
-var SECCIONES = ['inicio', 'arriendos', 'obra', 'cuentas'];   // Arriendos (tablero), Registros, Obra, Cuentas
+var SECCIONES = ['inicio', 'arriendos', 'obra', 'cuentas', 'lote'];   // Arriendos (tablero), Registros, Obra, Cuentas, Lote (modelo 3D)
 var ACCIONES = ['ve', 'crea', 'edita', 'borra'];
 var COLS_US = ['correo', 'nombre', 'clave', 'admin', 've', 'crea', 'edita', 'borra'];
 var esSi_ = function (x) { return /^(true|1|si|sí|x)$/i.test(String(x).trim()); };
