@@ -359,7 +359,22 @@ const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${
 /* ---------- pantallas ---------- */
 // Lote: modelo 3D interactivo de las dos casas gemelas (página lote/ en GitHub Pages)
 const lote = () => `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="https://apps-jb.github.io/lumina/lote/" allow="fullscreen; accelerometer; gyroscope" allowfullscreen style="width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);background:#0d0a18;display:block"></iframe>
+  <div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px">📄</span>
+    <div style="flex:1;min-width:140px"><div class="lbl">Planos 2D</div><div class="s">Implantación, plantas y fachadas (PDF)</div></div>
+    <a class="btn ghost" href="${PLANOS}" target="_blank" rel="noopener" style="text-decoration:none">👁 Ver</a>
+    <button type="button" class="btn" onclick="compartirPlanos(this)">📤 Compartir</button></div>
   <p class="s" style="text-align:center;margin:8px 0 0">Casas gemelas · modelo 3D · necesita internet</p>`;
+const PLANOS = 'https://apps-jb.github.io/lumina/lote/Planos_Casas_Gemelas.pdf';
+async function compartirPlanos(btn) {
+  const t = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Preparando…';
+  try {
+    const r = await fetch(PLANOS), b = await r.blob(), file = new File([b], 'Planos Casas Gemelas.pdf', { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Planos Casas Gemelas' });
+    else if (navigator.share) await navigator.share({ title: 'Planos Casas Gemelas', url: PLANOS });
+    else { await navigator.clipboard.writeText(PLANOS); toast('Link de los planos copiado'); }
+  } catch (e) { if (!e || e.name !== 'AbortError') { try { await navigator.clipboard.writeText(PLANOS); toast('Link de los planos copiado'); } catch (x) { toast('No se pudo compartir; usa 👁 Ver'); } } }
+  btn.disabled = false; btn.textContent = t;
+}
 const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['obra','🏗','Obra'],['cuentas','💳','Cuentas'],['lote','🏡','Lote']];
 const ABAJO = ['inicio', 'arriendos', 'cuentas', 'lote'];   // la obra va en el menú lateral ☰
 const verTab = k => !S.yo || S.yo.ve.includes(k);
