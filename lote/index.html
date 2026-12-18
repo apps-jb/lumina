@@ -345,17 +345,19 @@ function buildLot() {
   // pisos del lote
   const lp = lagoonPts(); const N = lp.length;
   box(8, 0, 0, 15, .04, 4, mat.pavers);              // acceso pavimentado al frente
+  // PLACA DE CONCRETO: cada casa descansa sobre una losa que sobresale 1 m por cada lado
+  for (const xm of [2, 15]) { box(xm - 1, -.3, 3, xm + 7, .0, 20, mat.concrete); box(xm - 1.02, -.3, 2.98, xm + 7.02, .0, 3, mat.concrete); }
   // CÉSPED entre las casas (franja central de 7 m): rayas de corte alternadas, bordillo de piedra, arbustos y flores
   { const gt2 = T.grass.clone(); gt2.needsUpdate = true; gt2.wrapS = gt2.wrapT = THREE.RepeatWrapping; const gA = new THREE.MeshStandardMaterial({ map: gt2, roughness: 1, color: new THREE.Color(0xf0ffe0) }), gB = new THREE.MeshStandardMaterial({ map: gt2, roughness: 1, color: new THREE.Color(0xa9c98f) }); gA.userData.tile = 3; gB.userData.tile = 3;
-    for (let i = 0; i < 14; i++) box(8 + i * .5, 0, 4, 8.5 + i * .5, .04, 14.9, i % 2 ? gB : gA, { cast: false });
-    box(7.9, 0, 4, 8.05, .12, 14.9, mat.stone2); box(14.95, 0, 4, 15.1, .12, 14.9, mat.stone2); box(8, 0, 14.85, 15, .1, 15.0, mat.stone2);
+    for (let i = 0; i < 10; i++) box(9 + i * .5, 0, 4, 9.5 + i * .5, .04, 14.9, i % 2 ? gB : gA, { cast: false });
+    box(8.9, 0, 4, 9.05, .12, 14.9, mat.stone2); box(13.95, 0, 4, 14.1, .12, 14.9, mat.stone2); box(9, 0, 14.85, 14, .1, 15.0, mat.stone2);
     const flor = (x, z, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), new THREE.MeshStandardMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: .6 })); m.position.set(x, .2 + R(0, .12), z); scene.add(m); };
-    for (const [bx, bz0, bz1] of [[8.7, 4.4, 6.4], [14.3, 4.4, 6.4], [8.7, 13.3, 14.6], [14.3, 13.3, 14.6]]) {
+    for (const [bx, bz0, bz1] of [[9.5, 4.4, 6.4], [13.5, 4.4, 6.4], [9.5, 13.3, 14.6], [13.5, 13.3, 14.6]]) {
       box(bx - .45, 0, bz0, bx + .45, .1, bz1, mat.gravel, { cast: false });
       for (let z = bz0 + .3; z < bz1; z += .7) shrub(bx, z, .55);
       for (let k = 0; k < 14; k++) flor(bx + R(-.4, .4), R(bz0 + .1, bz1 - .1), [0xf4f0e6, 0xf2a7bd, 0xf7d36b][k % 3]);
     }
-    shrub(11.5, 14.4, .6); shrub(10.3, 14.4, .5); shrub(12.7, 14.4, .5); }
+    shrub(11.5, 14.4, .6); shrub(10.5, 14.4, .5); shrub(12.5, 14.4, .5); }
   box(2, 0, 0, 8, .04, 4, mat.pavers); box(15, 0, 0, 21, .04, 4, mat.pavers);
   box(0.6, 0, 19.2, 22.4, .06, 20.7, mat.deck);       // deck pegado a las casas (parte posterior)
   box(.6, 0, 20.7, 5.4, .06, 24.4, mat.deck); box(17.6, 0, 20.7, 22.4, .06, 24.4, mat.deck);
@@ -390,8 +392,8 @@ function buildLot() {
   // autos (de frente a la casa, dos por casa)
   car(3.4, 1.75); car(5.5, 1.75); car(17.5, 1.75); car(19.6, 1.75);
   // vegetación
-  pinkTree(11.5, 13.4);
-  for (let i = 0; i < 5; i++) pine(11.5, 4.6 + i * 1.75, R(.7, .85));
+  pinkTree(1.0, 22.3); pinkTree(5.0, 20.9);   // guayacanes rosados junto a la piscina y los juegos de la casa derecha
+  for (let i = 0; i < 6; i++) pine(11.5, 5.2 + i * 1.7, R(.46, .54));   // pinos pequeños y tupidos
   for (const z of [4, 9, 14.5, 19.5, 23.2]) { if (z > 19) palm(.9, z, R(5.2, 6.5), .03); palm(22.1, z + R(-.5, .5), R(5.2, 7), R(-.05, .05)); }
   palm(1.6, 24, 5.6, .04); palm(21.4, 24, 5.4, -.04);
   palm(1.4, 1.2, 4.6, .06); palm(21.6, 1.2, 4.9, -.06);
@@ -676,9 +678,9 @@ function billiard(x, z) {
   pine = function (x, z, s = 1) {
     const g = new THREE.Group(); g.position.set(x, 0, z);
     const tr = mesh(new THREE.CylinderGeometry(.1 * s, .22 * s, 9 * s, 9, 4), barkPine); tr.position.y = 4.5 * s; g.add(tr);
-    const quads = [], tiers = 11;
+    const quads = [], tiers = s < .7 ? 15 : 11, dn = s < .7 ? 1.55 : 1;   // pinos pequeños: más pisos y más ramas (tupidos)
     for (let k = 0; k < tiers; k++) {
-      const t = k / (tiers - 1), y = (2.2 + t * 7.2) * s, rad = (1.95 * (1 - t) + .25) * s, cnt = Math.round(11 - t * 5), off = rnd() * TAU;
+      const t = k / (tiers - 1), y = (2.2 + t * 7.2) * s, rad = (1.95 * (1 - t) + .25) * s, cnt = Math.round((11 - t * 5) * dn), off = rnd() * TAU;
       for (let i = 0; i < cnt; i++) {
         const a = off + i / cnt * TAU + R(-.15, .15), len = rad * R(1.0, 1.25), droop = -.5 - (1 - t) * .25;
         const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); const X_ = new THREE.Vector3(Math.cos(a) * Math.cos(droop), Math.sin(droop), Math.sin(a) * Math.cos(droop)).normalize(), Y_ = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), Z_ = new THREE.Vector3().crossVectors(X_, Y_).normalize();
