@@ -553,6 +553,12 @@ function billiard(x, z) {
   const woodTex = tex(512, 512, (g, w, h) => {
     const n = 6; for (let i = 0; i < n; i++) { const x = i * w / n, hue = 28 + R(-3, 3), l = 38 + R(-4, 8); g.fillStyle = hsl(hue, 42, l); g.fillRect(x, 0, w / n, h); g.save(); g.beginPath(); g.rect(x, 0, w / n, h); g.clip(); grain(g, w, h, 70, hue, l + 4, .6, false); g.restore(); g.fillStyle = 'rgba(25,12,4,.5)'; g.fillRect(x, 0, 2, h); }
   });
+  // roble natural claro para los muebles de cocina (tablas verticales)
+  const woodNatTex = tex(512, 512, (g, w, h) => {
+    const n = 5; for (let i = 0; i < n; i++) { const x = i * w / n, hue = 31 + R(-2, 2), l = 60 + R(-3, 5); g.fillStyle = hsl(hue, 48, l); g.fillRect(x, 0, w / n, h); g.save(); g.beginPath(); g.rect(x, 0, w / n, h); g.clip(); grain(g, w, h, 55, hue, l - 7, .45, false); g.restore(); g.fillStyle = 'rgba(70,40,18,.28)'; g.fillRect(x, 0, 2, h); }
+  });
+  mat.woodNat = mat.wood.clone(); mat.woodNat.color.set(0xffffff);
+  apply(mat.woodNat, { roughness: .42, map: woodNatTex, bumpMap: woodNatTex, bumpScale: .35 }); mat.woodNat.userData = { tile: 1.2 };
   mat.wood.color.set(0xe3c19a).convertSRGBToLinear();
   apply(mat.wood, { roughness: .5, map: woodTex, bumpMap: woodTex, bumpScale: .5 });
   mat.wood.userData.tile = 1.2;
@@ -871,12 +877,13 @@ function buildHouse(id, xmin, flip) {
     else { const bu = dir > 0 ? u - .2 : u + .16; L(bu, y + .46, z - .2, bu + .04, y + .9, z + .2, mat.dark); }
   }
   // COCINA CON ISLA DE MÁRMOL AL FRENTE (z 4-8.4): mesones en L con tope de mármol, isla de 6 puestos
-  L(.1, 0, 4.15, 3.7, .9, 4.8, mat.wood); L(.08, .9, 4.12, 3.72, .95, 4.85, mat.marble);
-  L(.1, 0, 4.8, .75, .9, 7.7, mat.wood); L(.08, .9, 4.8, .79, .95, 7.7, mat.marble);
+  const woodNat = mat.woodNat;   // roble natural claro para los muebles de cocina
+  L(.1, 0, 4.15, 3.7, .9, 4.8, woodNat); L(.08, .9, 4.12, 3.72, .95, 4.85, mat.marble);
+  L(.1, 0, 4.8, .75, .9, 7.7, woodNat); L(.08, .9, 4.8, .79, .95, 7.7, mat.marble);
   L(1.5, .95, 4.3, 2.2, .98, 4.7, mat.steel); L(2.55, .95, 4.35, 3.05, 1.0, 4.65, mat.black);          // fregadero y estufa
   L(.14, .95, 5.6, .6, .97, 6.4, mat.steel);                                                          // segundo lavaplatos
   L(3.8, 0, 4.15, 4.4, 2.0, 4.8, mat.steel);                                                          // nevera
-  L(1.5, 0, 5.9, 4.5, .88, 6.9, mat.marble); L(1.4, .88, 5.85, 4.6, .94, 7.0, mat.marble);          // isla (cuerpo y tope con voladizo)
+  L(1.5, 0, 5.9, 4.5, .88, 6.9, woodNat); L(1.4, .88, 5.85, 4.6, .94, 7.0, mat.marble); L(1.4, 0, 5.85, 1.5, .88, 7.0, mat.marble); L(4.5, 0, 5.85, 4.6, .88, 7.0, mat.marble);          // isla (cuerpo y tope con voladizo)
   const stool = (u, z) => { L(u - .19, .6, z - .19, u + .19, .66, z + .19, mat.fabric2); for (const [a, b] of [[-.15, -.15], [.15, -.15], [-.15, .15], [.15, .15]]) L(u + a - .015, 0, z + b - .015, u + a + .015, .6, z + b + .015, mat.steel); L(u - .16, .24, z - .16, u + .16, .26, z + .16, mat.steel); };
   for (let i = 0; i < 6; i++) stool(1.75 + i * .5, 7.38);
   for (const u of [2.3, 3.7]) { L(u - .01, 2.1, 6.4, u + .01, 3.3, 6.42, mat.black); L(u - .22, 1.9, 6.2, u + .22, 2.1, 6.6, mat.black); L(u - .17, 1.88, 6.25, u + .17, 1.9, 6.55, mat.light, { cast: false }); }   // lámparas colgantes
