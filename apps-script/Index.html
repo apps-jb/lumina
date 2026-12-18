@@ -358,7 +358,7 @@ const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${
 
 /* ---------- pantallas ---------- */
 // Lote: modelo 3D interactivo de las dos casas gemelas (página lote/ en GitHub Pages)
-const lote = () => `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="https://apps-jb.github.io/lumina/lote/" allow="fullscreen; accelerometer; gyroscope" allowfullscreen style="width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);background:#0d0a18;display:block"></iframe>
+const lote = () => `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="https://apps-jb.github.io/lumina/lote/?v=20" allow="fullscreen; accelerometer; gyroscope" allowfullscreen style="width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);background:#0d0a18;display:block"></iframe>
   <div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px">📄</span>
     <div style="flex:1;min-width:140px"><div class="lbl">Planos 2D</div><div class="s">Implantación, plantas y fachadas (PDF)</div></div>
     <button type="button" class="btn ghost" onclick="verPlanos()">👁 Ver</button>
@@ -377,7 +377,7 @@ function abrirOv(titulo, cuerpo, extra) {
   document.body.appendChild(o);
 }
 function ampliar3D() {
-  abrirOv('Casas gemelas 3D', `<iframe src="${BASE_L}" title="3D ampliado" allow="fullscreen; accelerometer; gyroscope" style="flex:1;width:100%;border:0;background:#0d0a18"></iframe>`);
+  abrirOv('Casas gemelas 3D', `<iframe src="${BASE_L}?v=20" title="3D ampliado" allow="fullscreen; accelerometer; gyroscope" style="flex:1;width:100%;border:0;background:#0d0a18"></iframe>`);
 }
 let zp = 100;
 function zoomPlanos(d) { zp = Math.max(100, Math.min(300, zp + d)); document.querySelectorAll('#pl-sc img').forEach(i => i.style.width = zp + '%'); }
