@@ -756,6 +756,19 @@ function buildHouse(id, xmin, flip) {
     mk(o.a, o.b, y0, y0 + f, mat.steel); mk(o.a, o.b, y1 - f, y1, mat.steel); mk(o.a, o.a + f, y0, y1, mat.steel); mk(o.b - f, o.b, y0, y1, mat.steel);
     const n = Math.max(1, Math.round((o.b - o.a) / 1.5)); for (let i = 1; i < n; i++) { const p = o.a + (o.b - o.a) * i / n; mk(p - f / 2, p + f / 2, y0, y1, mat.steel); }
   }
+  const slides = [];   // ventanales corredizos del recorrido (se abren tocando el botón 🪟)
+  function slideWin(c, o, y0, y1, lvl) {
+    const f = .06, w = o.b - o.a, mid = o.a + w / 2, g = .018;
+    // marco
+    L(c - .05, y0, o.a, c + .05, y0 + f, o.b, mat.steel); L(c - .05, y1 - f, o.a, c + .05, y1, o.b, mat.steel); L(c - .05, y0, o.a, c + .05, y1, o.a + f, mat.steel); L(c - .05, y0, o.b - f, c + .05, y1, o.b, mat.steel);
+    // hoja fija (lado del fondo) y hoja móvil (lado del frente) que corre por fuera de la fija
+    const mk = (a, b, u, m) => [L(u - g, y0 + f, a, u + g, y1 - f, b, mat.glass), L(u - g - .015, y0 + f, a, u + g + .015, y1 - f, a + f, mat.steel), L(u - g - .015, y0 + f, b - f, u + g + .015, y1 - f, b, mat.steel), L(u - g - .015, y0 + f, a, u + g + .015, y0 + f + .03, b, mat.steel), L(u - g - .015, y1 - f - .03, a, u + g + .015, y1 - f, b, mat.steel)];
+    mk(mid, o.b - f, c - .035); const mover = mk(o.a + f, mid, c + .035);
+    const hand = L(c + .06, 1.0, mid - .1, c + .075, 1.25, mid - .08, mat.steel); mover.push(hand);
+    colL(c - .05, mid, c + .05, o.b, lvl);
+    const cl = { x0: 0, x1: 0, z0: 0, z1: 0, lvl: lvl || 1, off: false }; const q = X(c - .05), r = X(c + .05); cl.x0 = Math.min(q, r); cl.x1 = Math.max(q, r); cl.z0 = o.a; cl.z1 = mid; colliders.push(cl);
+    slides.push({ x: X(c), z: mid, lvl: lvl || 1, w: mid - o.a, open: 0, target: 0, mover: mover.filter(Boolean), col: cl, nombre: o.nombre || 'ventanal' });
+  }
   function wall(axis, c, a0, a1, yA, yB, t, m, ops, lvl) {
     ops = (ops || []).slice().sort((p, q) => p.a - q.a);
     const seg = (a, b, y0, y1, block) => {
@@ -768,13 +781,14 @@ function buildHouse(id, xmin, flip) {
       seg(cur, o.a, yA, yB, true);
       const oy0 = Math.max(o.y0, yA), oy1 = Math.min(o.y1, yB);
       seg(o.a, o.b, yA, oy0, true); seg(o.a, o.b, oy1, yB, false);
-      if (!o.open) { glass(axis, c, o, oy0, oy1); if (!o.door) { if (axis === 'z') colL(o.a, c - .05, o.b, c + .05, lvl); else colL(c - .05, o.a, c + .05, o.b, lvl); } }
+      if (o.slide && axis === 'u') { slideWin(c, o, oy0, oy1, lvl); } else if (!o.open) { glass(axis, c, o, oy0, oy1); if (!o.door) { if (axis === 'z') colL(o.a, c - .05, o.b, c + .05, lvl); else colL(c - .05, o.a, c + .05, o.b, lvl); } }
       cur = o.b;
     }
     seg(cur, a1, yA, yB, true);
   }
   const win = (a, b, y0, y1) => ({ a, b, y0, y1 });
   const door = (a, b, y0, y1) => ({ a, b, y0, y1, door: true });
+  const sld = (a, b, y0, y1) => ({ a, b, y0, y1, slide: true });
   const open = (a, b, y0, y1) => ({ a, b, y0, y1, open: true });
 
   /* ----- losas, pisos y cubiertas de una agua ----- */
@@ -800,7 +814,7 @@ function buildHouse(id, xmin, flip) {
   wall('z', 4, 0, 6, 0, H1, TE, mat.stucco, [win(.25, 4.6, 1.0, 2.6), door(4.8, 5.75, 0, 2.6)], 1);                         // frente (mesón BBQ bajo las ventanas)
   wall('z', 19, 0, 6, 0, H1, TE, mat.stucco, [win(.6, 2.4, 1.0, 2.4), win(3.6, 5.4, 1.0, 2.4)], 1);                                              // fondo
   wall('u', 0, 4, 19, 0, H1, TE, mat.stucco, [win(4.6, 7.4, 1.0, 2.5), win(8.6, 12.4, 1.1, 2.5), win(13.5, 14.8, 1.7, 2.4), win(17.2, 18.6, 1.0, 2.2)], 1);   // lado exterior
-  wall('u', 6, 4, 19, 0, H1, TE, mat.stucco, [door(4.5, 5.8, 0, 2.5), win(6.2, 8.3, 0, 2.7), win(8.8, 12.4, 0, 2.7), win(14.0, 15.5, 0, 2.7), win(17.2, 18.6, 0, 2.7)], 1); // lado patio interior: ventanales de piso a techo
+  wall('u', 6, 4, 19, 0, H1, TE, mat.stucco, [door(4.5, 5.8, 0, 2.5), sld(6.2, 8.3, 0, 2.7), sld(8.8, 12.4, 0, 2.7), sld(14.0, 15.5, 0, 2.7), sld(17.2, 18.6, 0, 2.7)], 1); // lado patio interior: ventanales de piso a techo
   wall('z', 13, .125, 5.875, 0, H1, TI, mat.plaster, [open(4.4, 5.875, 0, 2.2)], 1);
   wall('z', 14.85, .125, 4.4, 0, H1, TI, mat.plaster, [open(.3, 1.1, 0, 2.1), open(2.9, 3.7, 0, 2.1)], 1);
   wall('u', 1.8, 13, 14.85, 0, H1, TI, mat.plaster, [], 1); wall('u', 4.4, 13, 14.85, 0, H1, TI, mat.plaster, [], 1);
@@ -962,7 +976,7 @@ function buildHouse(id, xmin, flip) {
     { n: 'Suite', u: 2.9, z: 14.6, yaw: lowU, lvl: 2 }, { n: 'Walk-in closet', u: 4.75, z: 14.85, yaw: Math.PI, lvl: 2 }, { n: 'Baño suite', u: 5.15, z: 15.9, yaw: 0, lvl: 2 },
     { n: 'Balcón', u: 3.6, z: 19.8, yaw: 0, lvl: 2, pitch: -.38 }, { n: 'Zona BBQ', u: 3, z: 17.0, yaw: Math.PI / 2, lvl: 1, wx: 8.85, pitch: -.1 }, { n: 'Piscina', u: 3, z: 20.0, yaw: 0, lvl: 1, wx: 11.5, pitch: -.3 },
   ].map(s => ({ n: s.n, x: s.wx || X(s.u), z: s.z, yaw: s.yaw, lvl: s.lvl, pitch: s.pitch || -.02 }));
-  return { id, xmin, flip, X, ramp, room, stops };
+  return { id, xmin, flip, X, ramp, room, stops, slides };
 }
 
 
@@ -1075,23 +1089,41 @@ const keys = {}; const joy = { x: 0, y: 0 };
 function colHit(x, z) {
   const r = .22; if (x < .45 || x > 22.55 || z < -1.2 || z > 24.55) return true;
   for (const c of colliders) {
-    if (c.lvl !== 0 && c.lvl !== P.lvl) continue; if (x < c.x0 - r || x > c.x1 + r || z < c.z0 - r || z > c.z1 + r) continue;
+    if (c.off || (c.lvl !== 0 && c.lvl !== P.lvl)) continue; if (x < c.x0 - r || x > c.x1 + r || z < c.z0 - r || z > c.z1 + r) continue;
     const cx = Math.max(c.x0, Math.min(x, c.x1)), cz = Math.max(c.z0, Math.min(z, c.z1)); if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true;
   } return false;
+}
+function walkFov() { const asp = camera.aspect, hf = 100 * Math.PI / 180; return Math.max(72, Math.min(108, 2 * Math.atan(Math.tan(hf / 2) / asp) * 180 / Math.PI)); }
+/* ---------- ventanales corredizos ---------- */
+const wopen = document.createElement('button'); wopen.id = 'wopen'; wopen.type = 'button';
+wopen.style.cssText = 'position:fixed;right:16px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 150px);z-index:6;display:none;padding:12px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(24,20,17,.78);color:#f3ece0;font:600 14px system-ui,sans-serif;backdrop-filter:blur(8px)';
+document.body.appendChild(wopen);
+let nearSlide = null;
+wopen.onclick = e => { e.stopPropagation(); if (nearSlide) nearSlide.target = nearSlide.target ? 0 : 1; };
+wopen.addEventListener('pointerdown', e => e.stopPropagation());
+function updateSlides(dt) {
+  const hs = houses[P.house] ? houses[P.house].slides : []; let best = null, bd = 2.2;
+  for (const h of houses) for (const sl of h.slides) {
+    const d = sl.open, t = sl.target; if (d !== t) { sl.open = d + Math.sign(t - d) * Math.min(Math.abs(t - d), dt / .9); const e = sl.open * sl.open * (3 - 2 * sl.open); for (const m of sl.mover) { if (m.userData.z0 === undefined) m.userData.z0 = m.position.z; m.position.z = m.userData.z0 + e * sl.w; } }
+    sl.col.off = sl.open > .55;
+  }
+  if (mode === 'walk') for (const sl of hs) { if (sl.lvl !== P.lvl) continue; const d = Math.hypot(P.x - sl.x, P.z - (sl.z - sl.w / 2)); if (d < bd) { bd = d; best = sl; } }
+  nearSlide = best; wopen.style.display = best ? 'block' : 'none'; if (best) wopen.textContent = best.target ? '🪟 Cerrar ventanal' : '🪟 Abrir ventanal';
 }
 function rampY(x, z) { for (const h of houses) if (x >= h.ramp.x0 && x <= h.ramp.x1 && z >= 8.2 && z <= 13) return Math.min(1, Math.max(0, (z - 8.2) / 4.8)) * F2; return null; }
 function teleport(s) { P.x = s.x; P.z = s.z; P.lvl = s.lvl; P.y = s.lvl === 2 ? F2 : 0; P.yaw = s.yaw; P.pitch = s.pitch; }
 function enterWalk(hi, si = 0) {
   const fade = document.getElementById('fade'); fade.style.opacity = 1;
   setTimeout(() => {
-    mode = 'walk'; tween = null; P.house = hi; teleport(houses[hi].stops[si]); camera.fov = 72; camera.near = .05; camera.updateProjectionMatrix();
+    mode = 'walk'; tween = null; P.house = hi; teleport(houses[hi].stops[si]); camera.fov = walkFov(); camera.near = .05; camera.updateProjectionMatrix();
     document.body.classList.add('walking'); buildStops(hi); setActive('walk' + hi); fade.style.opacity = 0;
   }, 260);
 }
 function exitWalk(skipFade) {
-  mode = 'orbit'; document.body.classList.remove('walking'); camera.near = .1; camera.fov = S.fov; camera.updateProjectionMatrix(); document.getElementById('room').textContent = '';
+  mode = 'orbit'; document.body.classList.remove('walking'); camera.near = .1; camera.fov = S.fov; camera.updateProjectionMatrix(); document.getElementById('room').textContent = ''; wopen.style.display = 'none';
 }
 function updateWalk(dt) {
+  updateSlides(dt);
   let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y, s = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x;
   if (keys.arrowleft) P.yaw += 1.6 * dt; if (keys.arrowright) P.yaw -= 1.6 * dt;
   const m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; }
@@ -1151,7 +1183,7 @@ let hintGone = false; function hideHint() { if (hintGone) return; hintGone = tru
 setTimeout(hideHint, 7000);
 
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (mode === 'walk') camera.fov = walkFov(); camera.updateProjectionMatrix();
   if (mode === 'orbit' && !userZoom && !tween) S.r = fitR(VIEWS[current] || VIEWS.frontal);
   if (tween) tween.to.r = fitR(VIEWS[current]);
 }
