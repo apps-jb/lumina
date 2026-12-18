@@ -345,8 +345,8 @@ function buildLot() {
   // pisos del lote
   const lp = lagoonPts(); const N = lp.length;
   box(8, 0, 0, 15, .04, 4, mat.pavers);              // acceso pavimentado al frente
-  // PLACA DE CONCRETO: cada casa descansa sobre una losa que sobresale 1 m por cada lado
-  for (const xm of [2, 15]) { box(xm - 1, -.3, 3, xm + 7, .0, 20, mat.concrete); box(xm - 1.02, -.3, 2.98, xm + 7.02, .0, 3, mat.concrete); }
+  // PLACA DE CONCRETO (sube PLH sobre el terreno: la casa queda sobre ella, con un paso): cada casa descansa sobre una losa que sobresale 1 m por cada lado
+  for (const xm of [2, 15]) { box(xm - 1, -.3, 3, xm + 7, PLH, 20, mat.concrete); }
   // CÉSPED entre las casas (franja central de 7 m): rayas de corte alternadas, bordillo de piedra, arbustos y flores
   { const gt2 = T.grass.clone(); gt2.needsUpdate = true; gt2.wrapS = gt2.wrapT = THREE.RepeatWrapping; const gA = new THREE.MeshStandardMaterial({ map: gt2, roughness: 1, color: new THREE.Color(0xf0ffe0) }), gB = new THREE.MeshStandardMaterial({ map: gt2, roughness: 1, color: new THREE.Color(0xa9c98f) }); gA.userData.tile = 3; gB.userData.tile = 3;
     for (let i = 0; i < 10; i++) box(9 + i * .5, 0, 4, 9.5 + i * .5, .04, 14.9, i % 2 ? gB : gA, { cast: false });
@@ -392,7 +392,7 @@ function buildLot() {
   // autos (de frente a la casa, dos por casa)
   car(3.4, 1.75); car(5.5, 1.75); car(17.5, 1.75); car(19.6, 1.75);
   // vegetación
-  pinkTree(1.0, 22.3); pinkTree(5.0, 20.9);   // guayacanes rosados junto a la piscina y los juegos de la casa derecha
+  pinkTree(5.0, 22.4).scale.setScalar(.8); pinkTree(11.5, 24.4).scale.setScalar(.8);   // guayacanes rosados junto a la piscina y los juegos de la casa derecha
   for (let i = 0; i < 6; i++) pine(11.5, 5.2 + i * 1.7, R(.46, .54));   // pinos pequeños y tupidos
   for (const z of [4, 9, 14.5, 19.5, 23.2]) { if (z > 19) palm(.9, z, R(5.2, 6.5), .03); palm(22.1, z + R(-.5, .5), R(5.2, 7), R(-.05, .05)); }
   palm(1.6, 24, 5.6, .04); palm(21.4, 24, 5.4, -.04);
@@ -749,6 +749,7 @@ function billiard(x, z) {
    NIVEL 1 (9 m): terraza-comedor con cocina/BBQ al frente (z 4-8.4), sala con escalera por el muro exterior y cocina (z 8.4-13).
    NIVEL 1 (6 m): lavandería, un baño, pasillo y hall (z 13-16), dos habitaciones de 3x3 (z 16-19).
    NIVEL 2 (z 13-19): habitación principal con walk-in closet, baño con tina y balcón. Cubiertas de una sola agua con voladizos. */
+const PLH = .15;
 const H1 = 2.88, HS = 2.8, F2 = 3.0;                    // muros nivel 1, base de losa, piso 2
 const top1 = z => 3.05 + 0.0714 * (z - 3.2);            // cubierta nivel 1: una agua, cae hacia la calle
 const top2 = z => 6.35 - 0.10 * (z - 12.6);             // cubierta nivel 2: una agua, cae hacia el fondo
@@ -1062,7 +1063,10 @@ scene.add(sun, sun.target);
 
 /* modelo */
 buildLot();
-const houses = [buildHouse('Casa 1', 15, true), buildHouse('Casa 2', 2, false)]; pavilion(); // Casa 1 = izquierda vista desde la calle
+const _n0 = scene.children.length;
+const houses = [buildHouse('Casa 1', 15, true), buildHouse('Casa 2', 2, false)];
+for (let i = _n0; i < scene.children.length; i++) scene.children[i].position.y += PLH;   // las casas se apoyan sobre la placa (paso de PLH)
+pavilion(); // Casa 1 = izquierda vista desde la calle
 
 /* ---------- cámara orbital con vistas predefinidas ---------- */
 const S = { t: new THREE.Vector3(11.5, 2.6, 12), r: 40, th: Math.PI, ph: 1.5, fov: 36 };
@@ -1146,7 +1150,7 @@ function updateWalk(dt) {
   const ry = rampY(P.x, P.z);
   if (ry !== null) { P.y = ry; P.lvl = ry > 1.5 ? 2 : 1; } else P.y = P.lvl === 2 ? F2 : 0;
   const eye = 1.62, cp = Math.cos(P.pitch);
-  camera.position.set(P.x, P.y + eye, P.z);
+  camera.position.set(P.x, P.y + eye + ((P.x > 1 && P.x < 9) || (P.x > 14 && P.x < 22) ? (P.z > 3 && P.z < 20 ? PLH : 0) : 0), P.z);
   camera.lookAt(P.x + Math.sin(P.yaw) * cp, P.y + eye + Math.sin(P.pitch), P.z + Math.cos(P.yaw) * cp);
   const h = houses[P.house]; const r = P.x > 7.9 && P.x < 15.1 && P.z < 19 ? (P.z > 14.9 ? 'Zona BBQ cubierta' : 'Franja de pinos') : (h.room(P.x, P.z, P.lvl)); const el = document.getElementById('room'); if (el.textContent !== r) el.textContent = r;
 }
