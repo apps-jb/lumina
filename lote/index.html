@@ -1231,19 +1231,19 @@ const indGroup = [];
 (function () {
   const n0 = scene.children.length;
   for (const h of houses) {
-    const X = h.X, S = .16;
-    const col_ = (u, z, y1) => { const x = X(u); box(x - S / 2, 0, z - S / 2, x + S / 2, y1, z + S / 2, mat.steel); };
-    const beam = (u0, z0, u1, z1, y) => { const a = X(u0), b = X(u1); box(Math.min(a, b) - .06, y, Math.min(z0, z1) - .06, Math.max(a, b) + .06, y + .2, Math.max(z0, z1) + .06, mat.steel); };
-    for (const u of [-.5, 6.5]) {
-      for (const z of [4, 7, 10, 13, 16, 19]) col_(u, z, z < 13 ? top1(z) - .24 : top2(z) - .24);
-      beam(u, 4, u, 19, 2.62);                                   // viga de entrepiso (bajo la losa del 2.º piso)
-      beam(u, 4, u, 13, top1(8.5) - .46);                        // viga bajo cubierta nivel 1 (aprox.)
-    }
-    for (const u of [0, 3, 6]) col_(u === 0 ? -.5 : u === 6 ? 6.5 : 3, 3.65, top1(3.65) - .24);
-    beam(-.5, 3.65, 6.5, 3.65, top1(3.65) - .46);
-    // arriostramientos en X en dos paños de cada lateral (cordones de acero)
-    const brace = (u, za, zb) => { for (const s of [1, -1]) { const x = X(u), len = Math.hypot(zb - za, 2.4), m = new THREE.Mesh(new THREE.BoxGeometry(.07, .07, len), mat.steel); m.position.set(x, 1.3, (za + zb) / 2); m.rotation.x = s * Math.atan2(2.4, zb - za); scene.add(m); } };
-    for (const u of [-.5, 6.5]) { brace(u, 7, 10); brace(u, 16, 19); }
+    const X = h.X, D = .15;   // perfiles a ras del muro (sobresalen solo 3 cm de la cara exterior)
+    const post = (u, z, y1, w = .22) => { const x = X(u); box(x - D, 0, z - w / 2, x + D, y1, z + w / 2, mat.steel); };
+    const bandU = (u, z0, z1, y0, y1) => { const x = X(u); box(x - D, y0, z0, x + D, y1, z1, mat.steel); };
+    const lvl = z => z < 13 ? top1(z) - .22 : top2(z) - .22;
+    // lado exterior (u=0): columnas en los paños macizos entre ventanas
+    for (const z of [4, 8, 13, 15.2, 19]) post(0, z, lvl(z), z === 4 || z === 19 ? .3 : .22);
+    // lado patio (u=6): columnas entre los ventanales
+    for (const z of [4, 6, 8.55, 13.2, 16.3, 19]) post(6, z, lvl(z), z === 4 || z === 19 ? .3 : .22);
+    // vigas de acero a ras del muro: nivel 1 (bajo la cubierta) y entrepiso del 2.º piso
+    for (const u of [0, 6]) { bandU(u, 4, 13, 2.58, 2.78); bandU(u, 13, 19, 2.62, 2.8); }
+    // frente: columnas de esquina y viga
+    for (const u of [0, 6]) { const x = X(u); box(x - .15, 0, 4 - .15, x + .15, top1(4) - .22, 4 + .15, mat.steel); }
+    { const a = X(0), b = X(6); box(Math.min(a, b), 2.58, 4 - .15, Math.max(a, b), 2.78, 4 + .15, mat.steel); }
   }
   for (let i = n0; i < scene.children.length; i++) indGroup.push(scene.children[i]);
   indGroup.forEach(o => o.visible = false);
@@ -1254,9 +1254,9 @@ let industrial = false;
 function setIndustrial(on) {
   industrial = on;
   if (on) {
-    mat.stucco.map = mat.concrete.map; mat.stucco.color.setHex(0x86857f); mat.stucco.roughness = .92;
-    mat.stone2.color.setHex(0x8d8c88); mat.roof.color.set(0x3a3b3d).convertSRGBToLinear(); mat.roof.map = null;
-    mat.fascia.map = null; mat.fascia.color.set(0x2a2a2c).convertSRGBToLinear(); mat.fascia.roughness = .55;
+    mat.stucco.map = mat.concrete.map; mat.stucco.color.setHex(0xc4c3bd); mat.stucco.roughness = .92;
+    mat.stone2.color.setHex(0xb4b3ae); mat.roof.color.set(0x9a9da0).convertSRGBToLinear(); mat.roof.map = null;
+    mat.fascia.map = null; mat.fascia.color.set(0x5d6063).convertSRGBToLinear(); mat.fascia.roughness = .55;
   } else {
     mat.stone2.color.setHex(_o2.stCol); mat.roof.color.setHex(_o2.roofCol); mat.roof.map = _o2.roofMap;
     mat.stucco.map = _orig.stuccoMap; mat.stucco.color.setHex(_orig.stuccoCol); mat.stucco.roughness = .9;
@@ -1268,7 +1268,7 @@ function setIndustrial(on) {
   if (window.__api && __api.renderOnce) { try { __api.renderOnce(); } catch (e) {} }
 }
 ICON.fachada = '<path d="M3 21V8l9-4 9 4v13M7 21V11M12 21V9M17 21V11M3 14h18"/>';
-bar.insertAdjacentHTML('beforeend', '<i class="sep"></i>' + chip('fachada', 'fachada', 'Fachada clásica', 'gold'));
+bar.insertAdjacentHTML('afterbegin', chip('fachada', 'fachada', 'Fachada clásica', 'gold') + '<i class="sep"></i>');
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'fachada') { e.stopPropagation(); setIndustrial(!industrial); } }, true);
 const _sa = setActive; setActive = function (id) { _sa(id); const b = bar.querySelector('[data-id="fachada"]'); if (b) b.classList.toggle('on', industrial); };
 window.__api.setIndustrial = setIndustrial;
