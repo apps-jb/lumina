@@ -358,14 +358,14 @@ const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${
 
 /* ---------- pantallas ---------- */
 // Lote: modelo 3D interactivo de las dos casas gemelas (página lote/ en GitHub Pages)
-const lote = () => `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="https://apps-jb.github.io/lumina/lote/?v=26" allow="fullscreen; accelerometer; gyroscope" allowfullscreen style="width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);background:#0d0a18;display:block"></iframe>
+const lote = () => `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="https://apps-jb.github.io/lumina/lote/?v=27" allow="fullscreen; accelerometer; gyroscope" allowfullscreen style="width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);background:#0d0a18;display:block"></iframe>
   <div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px">📄</span>
     <div style="flex:1;min-width:140px"><div class="lbl">Planos 2D</div><div class="s">Implantación, plantas y fachadas (PDF)</div></div>
     <button type="button" class="btn ghost" onclick="verPlanos()">👁 Ver</button>
     <button type="button" class="btn" onclick="compartirPlanos(this)">📤 Compartir</button></div>
   <div class="bar" style="justify-content:center;margin:8px 0 0"><button type="button" class="btn ghost" onclick="ampliar3D()">⛶ Ampliar 3D</button></div>
   <p class="s" style="text-align:center;margin:4px 0 0">Casas gemelas · modelo 3D · necesita internet</p>`;
-const PLANOS = 'https://apps-jb.github.io/lumina/lote/Planos_Casas_Gemelas.pdf?v=8';
+const PLANOS = 'https://apps-jb.github.io/lumina/lote/Planos_Casas_Gemelas.pdf?v=9';
 const BASE_L = 'https://apps-jb.github.io/lumina/lote/';
 function cerrarOv() { const o = document.getElementById('ov-l'); if (o) o.remove(); document.body.style.overflow = ''; }
 function abrirOv(titulo, cuerpo, extra) {
@@ -377,13 +377,13 @@ function abrirOv(titulo, cuerpo, extra) {
   document.body.appendChild(o);
 }
 function ampliar3D() {
-  abrirOv('Casas gemelas 3D', `<iframe src="${BASE_L}?v=26" title="3D ampliado" allow="fullscreen; accelerometer; gyroscope" style="flex:1;width:100%;border:0;background:#0d0a18"></iframe>`);
+  abrirOv('Casas gemelas 3D', `<iframe src="${BASE_L}?v=27" title="3D ampliado" allow="fullscreen; accelerometer; gyroscope" style="flex:1;width:100%;border:0;background:#0d0a18"></iframe>`);
 }
 let zp = 100;
 function zoomPlanos(d) { zp = Math.max(100, Math.min(300, zp + d)); document.querySelectorAll('#pl-sc img').forEach(i => i.style.width = zp + '%'); }
 function verPlanos() {
   zp = 100;
-  abrirOv('Planos 2D', `<div id="pl-sc" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#e9e7f0;padding:8px">${[1,2,3,4,5,6,7].map(n => `<img src="${BASE_L}planos/${n}.jpg?v=8" alt="Lámina ${n}" style="width:100%;display:block;margin:0 0 10px;background:#fff;border-radius:6px">`).join('')}</div>`,
+  abrirOv('Planos 2D', `<div id="pl-sc" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#e9e7f0;padding:8px">${[1,2,3,4,5,6,7].map(n => `<img src="${BASE_L}planos/${n}.jpg?v=9" alt="Lámina ${n}" style="width:100%;display:block;margin:0 0 10px;background:#fff;border-radius:6px">`).join('')}</div>`,
     `<button type="button" class="btn ghost" onclick="zoomPlanos(-50)" style="min-height:40px;padding:0 12px">−</button><button type="button" class="btn ghost" onclick="zoomPlanos(50)" style="min-height:40px;padding:0 12px">＋</button><button type="button" class="btn" onclick="compartirPlanos(this)" style="min-height:40px">📤</button>`);
 }
 async function compartirPlanos(btn) {
