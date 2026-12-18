@@ -1226,6 +1226,53 @@ function frame(now) {
 requestAnimationFrame(frame);
 window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else applyOrbit(); renderer.render(scene, camera); } };
 
+/* ===== FACHADA INDUSTRIAL (opción alterna; la clásica queda como está) ===== */
+const indGroup = [];
+(function () {
+  const n0 = scene.children.length;
+  for (const h of houses) {
+    const X = h.X, S = .16;
+    const col_ = (u, z, y1) => { const x = X(u); box(x - S / 2, 0, z - S / 2, x + S / 2, y1, z + S / 2, mat.steel); };
+    const beam = (u0, z0, u1, z1, y) => { const a = X(u0), b = X(u1); box(Math.min(a, b) - .06, y, Math.min(z0, z1) - .06, Math.max(a, b) + .06, y + .2, Math.max(z0, z1) + .06, mat.steel); };
+    for (const u of [-.5, 6.5]) {
+      for (const z of [4, 7, 10, 13, 16, 19]) col_(u, z, z < 13 ? top1(z) - .24 : top2(z) - .24);
+      beam(u, 4, u, 19, 2.62);                                   // viga de entrepiso (bajo la losa del 2.º piso)
+      beam(u, 4, u, 13, top1(8.5) - .46);                        // viga bajo cubierta nivel 1 (aprox.)
+    }
+    for (const u of [0, 3, 6]) col_(u === 0 ? -.5 : u === 6 ? 6.5 : 3, 3.65, top1(3.65) - .24);
+    beam(-.5, 3.65, 6.5, 3.65, top1(3.65) - .46);
+    // arriostramientos en X en dos paños de cada lateral (cordones de acero)
+    const brace = (u, za, zb) => { for (const s of [1, -1]) { const x = X(u), len = Math.hypot(zb - za, 2.4), m = new THREE.Mesh(new THREE.BoxGeometry(.07, .07, len), mat.steel); m.position.set(x, 1.3, (za + zb) / 2); m.rotation.x = s * Math.atan2(2.4, zb - za); scene.add(m); } };
+    for (const u of [-.5, 6.5]) { brace(u, 7, 10); brace(u, 16, 19); }
+  }
+  for (let i = n0; i < scene.children.length; i++) indGroup.push(scene.children[i]);
+  indGroup.forEach(o => o.visible = false);
+})();
+const _o2 = { stCol: mat.stone2.color.getHex(), roofCol: mat.roof.color.getHex(), roofMap: mat.roof.map };
+const _orig = { stuccoMap: mat.stucco.map, stuccoCol: mat.stucco.color.getHex(), fasMap: mat.fascia.map, fasCol: mat.fascia.color.getHex(), fasRough: mat.fascia.roughness };
+let industrial = false;
+function setIndustrial(on) {
+  industrial = on;
+  if (on) {
+    mat.stucco.map = mat.concrete.map; mat.stucco.color.setHex(0x86857f); mat.stucco.roughness = .92;
+    mat.stone2.color.setHex(0x8d8c88); mat.roof.color.set(0x3a3b3d).convertSRGBToLinear(); mat.roof.map = null;
+    mat.fascia.map = null; mat.fascia.color.set(0x2a2a2c).convertSRGBToLinear(); mat.fascia.roughness = .55;
+  } else {
+    mat.stone2.color.setHex(_o2.stCol); mat.roof.color.setHex(_o2.roofCol); mat.roof.map = _o2.roofMap;
+    mat.stucco.map = _orig.stuccoMap; mat.stucco.color.setHex(_orig.stuccoCol); mat.stucco.roughness = .9;
+    mat.fascia.map = _orig.fasMap; mat.fascia.color.setHex(_orig.fasCol); mat.fascia.roughness = _orig.fasRough;
+  }
+  mat.stucco.needsUpdate = mat.fascia.needsUpdate = mat.roof.needsUpdate = mat.stone2.needsUpdate = true;
+  indGroup.forEach(o => o.visible = on);
+  const b = bar.querySelector('[data-id="fachada"]'); if (b) { b.classList.toggle('on', on); b.querySelector('span').textContent = on ? 'Fachada industrial' : 'Fachada clásica'; }
+  if (window.__api && __api.renderOnce) { try { __api.renderOnce(); } catch (e) {} }
+}
+ICON.fachada = '<path d="M3 21V8l9-4 9 4v13M7 21V11M12 21V9M17 21V11M3 14h18"/>';
+bar.insertAdjacentHTML('beforeend', '<i class="sep"></i>' + chip('fachada', 'fachada', 'Fachada clásica', 'gold'));
+bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'fachada') { e.stopPropagation(); setIndustrial(!industrial); } }, true);
+const _sa = setActive; setActive = function (id) { _sa(id); const b = bar.querySelector('[data-id="fachada"]'); if (b) b.classList.toggle('on', industrial); };
+window.__api.setIndustrial = setIndustrial;
+
 </script>
 </body>
 </html>
