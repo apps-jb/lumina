@@ -1268,7 +1268,7 @@ function setIndustrial(on) {
   if (window.__api && __api.renderOnce) { try { __api.renderOnce(); } catch (e) {} }
 }
 ICON.fachada = '<path d="M3 21V8l9-4 9 4v13M7 21V11M12 21V9M17 21V11M3 14h18"/>';
-bar.insertAdjacentHTML('afterbegin', chip('fachada', 'fachada', 'Fachada clásica', 'gold') + '<i class="sep"></i>');
+setIndustrial(true);   // diseño definitivo: fachada industrial (sin botón de alternar)
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'fachada') { e.stopPropagation(); setIndustrial(!industrial); } }, true);
 const _sa = setActive; setActive = function (id) { _sa(id); const b = bar.querySelector('[data-id="fachada"]'); if (b) b.classList.toggle('on', industrial); };
 window.__api.setIndustrial = setIndustrial;
@@ -1323,7 +1323,7 @@ function setNight(on) {
 }
 let night = false;
 ICON.noche = '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>';
-bar.querySelector('[data-id="fachada"]').insertAdjacentHTML('afterend', chip('noche', 'noche', 'Noche', 'gold'));
+bar.insertAdjacentHTML('afterbegin', chip('noche', 'noche', 'Noche', 'gold') + '<i class="sep"></i>');
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'noche') { e.stopPropagation(); setNight(!night); } }, true);
 const _sa2 = setActive; setActive = function (id) { _sa2(id); const b = bar.querySelector('[data-id="noche"]'); if (b) b.classList.toggle('on', night); };
 window.__api.setNight = setNight;
