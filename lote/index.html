@@ -305,7 +305,7 @@ function buildBack() {
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: gt, color: new THREE.Color(0xb9c4a6).convertSRGBToLinear(), roughness: 1 })); m.receiveShadow = true; scene.add(m);
   // muro de contención al fondo del lote
-  box(-.3, -2.2, 24.95, 23.3, 0, 25.3, mat.concrete);
+  // (sin muro de contención: el fondo queda abierto y se funde con el guadual)
   // guadual (bambú guadua): matas de culmos largos y arqueados, en la parte baja y a los lados
   const clumps = [];
   for (let i = 0; i < 7; i++) { clumps.push([-13 - R(0, 10), 36 + i * 4.2 + R(-1, 1)]); clumps.push([36 + R(0, 10), 36 + i * 4.2 + R(-1, 1)]); }
@@ -380,9 +380,9 @@ function buildLot() {
   stepping([[3.5, 20.6], [4.4, 21.8], [5.2, 22.8]]); stepping([[19.5, 20.6], [18.6, 21.8], [17.8, 22.8]]);
   stepping([[7.3, 3.8], [7.3, 2.2], [11.5, .6]], .85); stepping([[15.7, 3.8], [15.7, 2.2], [11.5, .6]], .85);
   // muros perimetrales bajos y setos
-  box(-.1, 0, 0, .1, 1.0, 25.1, mat.concrete); box(22.9, 0, 0, 23.1, 1.0, 25.1, mat.concrete); box(-.1, 0, 25, 23.1, .55, 25.2, mat.concrete);
-  hedge(.1, 0, .6, 25, 1.0); hedge(22.4, 0, 22.9, 25, 1.0); hedge(.1, 24.6, 4.0, 24.95, .7); hedge(19, 24.6, 22.9, 24.95, .7);
-  box(.0, 0, -.12, 2, .5, .0, mat.concrete); box(21, 0, -.12, 23, .5, .0, mat.concrete);
+  // cerca viva verde (sin concreto): laterales y frente; la zona de piscina y juegos queda abierta hacia el guadual
+  hedge(-.1, 0, .6, 19.6, 1.9); hedge(22.4, 0, 23.1, 19.6, 1.9);
+  hedge(-.1, -.4, 2, .2, 1.1); hedge(21, -.4, 23.1, .2, 1.1);
   // juegos y descanso: ping-pong (oeste), billar (este), sillones y sombrilla
   tableTennis(1.6, 21.3); billiard(19.8, 21.0);
   lounger(1.0, 23.3); lounger(19.7, 23.3); parasol(3.9, 20.0); parasol(19.8, 20.0);
