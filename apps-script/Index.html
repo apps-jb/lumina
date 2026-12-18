@@ -365,7 +365,7 @@ const lote = () => `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="htt
     <button type="button" class="btn" onclick="compartirPlanos(this)">📤 Compartir</button></div>
   <div class="bar" style="justify-content:center;margin:8px 0 0"><button type="button" class="btn ghost" onclick="ampliar3D()">⛶ Ampliar 3D</button></div>
   <p class="s" style="text-align:center;margin:4px 0 0">Casas gemelas · modelo 3D · necesita internet</p>`;
-const PLANOS = 'https://apps-jb.github.io/lumina/lote/Planos_Casas_Gemelas.pdf?v=6';
+const PLANOS = 'https://apps-jb.github.io/lumina/lote/Planos_Casas_Gemelas.pdf?v=7';
 const BASE_L = 'https://apps-jb.github.io/lumina/lote/';
 function cerrarOv() { const o = document.getElementById('ov-l'); if (o) o.remove(); document.body.style.overflow = ''; }
 function abrirOv(titulo, cuerpo, extra) {
@@ -383,7 +383,7 @@ let zp = 100;
 function zoomPlanos(d) { zp = Math.max(100, Math.min(300, zp + d)); document.querySelectorAll('#pl-sc img').forEach(i => i.style.width = zp + '%'); }
 function verPlanos() {
   zp = 100;
-  abrirOv('Planos 2D', `<div id="pl-sc" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#e9e7f0;padding:8px">${[1,2,3,4,5].map(n => `<img src="${BASE_L}planos/${n}.jpg?v=6" alt="Lámina ${n}" style="width:100%;display:block;margin:0 0 10px;background:#fff;border-radius:6px">`).join('')}</div>`,
+  abrirOv('Planos 2D', `<div id="pl-sc" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#e9e7f0;padding:8px">${[1,2,3,4,5,6,7].map(n => `<img src="${BASE_L}planos/${n}.jpg?v=7" alt="Lámina ${n}" style="width:100%;display:block;margin:0 0 10px;background:#fff;border-radius:6px">`).join('')}</div>`,
     `<button type="button" class="btn ghost" onclick="zoomPlanos(-50)" style="min-height:40px;padding:0 12px">−</button><button type="button" class="btn ghost" onclick="zoomPlanos(50)" style="min-height:40px;padding:0 12px">＋</button><button type="button" class="btn" onclick="compartirPlanos(this)" style="min-height:40px">📤</button>`);
 }
 async function compartirPlanos(btn) {
