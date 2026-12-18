@@ -1093,7 +1093,7 @@ function colHit(x, z) {
     const cx = Math.max(c.x0, Math.min(x, c.x1)), cz = Math.max(c.z0, Math.min(z, c.z1)); if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true;
   } return false;
 }
-function walkFov() { const asp = camera.aspect, hf = 100 * Math.PI / 180; return Math.max(72, Math.min(108, 2 * Math.atan(Math.tan(hf / 2) / asp) * 180 / Math.PI)); }
+function walkFov() { const asp = camera.aspect, hf = 74 * Math.PI / 180; return Math.max(58, Math.min(92, 2 * Math.atan(Math.tan(hf / 2) / asp) * 180 / Math.PI)); }
 /* ---------- ventanales corredizos ---------- */
 const wopen = document.createElement('button'); wopen.id = 'wopen'; wopen.type = 'button';
 wopen.style.cssText = 'position:fixed;right:16px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 150px);z-index:6;display:none;padding:12px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(24,20,17,.78);color:#f3ece0;font:600 14px system-ui,sans-serif;backdrop-filter:blur(8px)';
