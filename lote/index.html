@@ -820,7 +820,19 @@ function buildHouse(id, xmin, flip) {
   }
   roofSlab(1.3, 6.9, 2.9, 13.1, top1);   // nivel 1: una agua hacia la calle, voladizo frontal 1.1 m y lateral 0.9 m
   roofSlab(-.9, 1.3, 2.9, 7.9, top1);
-  roofSlab(-.9, 6.9, 12.6, 20.6, top2);  // nivel 2: una agua hacia el fondo, voladizo 1.6 m sobre el balcón
+  // nivel 2: una agua hacia el fondo, voladizo 1.6 m sobre el balcón — con CLARABOYA de vidrio/acrílico sobre el baño principal
+  const SK = { u0: 4.45, u1: 5.7, z0: 15.9, z1: 18.5 };
+  roofSlab(-.9, SK.u0, 12.6, 20.6, top2); roofSlab(SK.u1, 6.9, 12.6, 20.6, top2);
+  roofSlab(SK.u0, SK.u1, 12.6, SK.z0, top2); roofSlab(SK.u0, SK.u1, SK.z1, 20.6, top2);
+  { const ta = top2(SK.z0), tb = top2(SK.z1), dz = SK.z1 - SK.z0, dy = tb - ta, len = Math.hypot(dz, dy), th = Math.atan2(dy, dz);
+    const w = Math.abs(X(SK.u1) - X(SK.u0)), xc = (X(SK.u0) + X(SK.u1)) / 2, zc = (SK.z0 + SK.z1) / 2, yc = (ta + tb) / 2 - .11;
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(w, .05, len), new THREE.MeshStandardMaterial({ color: 0xdff3f7, roughness: .05, metalness: 0, transparent: true, opacity: .38, side: THREE.DoubleSide }));
+    gl.position.set(xc, yc + .03, zc); gl.rotation.x = -th; scene.add(gl);
+    const fm = mat.black || mat.steel;   // marco de acero oscuro
+    for (const [px, pz, sx, sz] of [[xc - w / 2, zc, .06, len], [xc + w / 2, zc, .06, len]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(sx, .1, sz), fm); f.position.set(px, yc + .03, pz); f.rotation.x = -th; scene.add(f); }
+    for (const zz of [SK.z0, SK.z1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w + .06, .1, .06), fm); f.position.set(xc, top2(zz) - .11 + .03, zz); f.rotation.x = -th; scene.add(f); }
+    const mid = new THREE.Mesh(new THREE.BoxGeometry(w, .08, .04), fm); mid.position.set(xc, (ta + tb) / 2 - .11 + .03, zc); mid.rotation.x = -th; scene.add(mid);
+  }
   roofSlab(-.9, 2.0, 7.9, 12.6, top2);   // continúa sobre el núcleo de la escalera
 
   /* ----- muros nivel 1 ----- */
