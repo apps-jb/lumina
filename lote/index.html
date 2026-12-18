@@ -344,8 +344,18 @@ function buildLot() {
   for (let x = -40; x < 70; x += 5) box(x, 0, -6, x + 2.4, .005, -5.85, mat.white, { cast: false });
   // pisos del lote
   const lp = lagoonPts(); const N = lp.length;
-  box(8, 0, 0, 15, .04, 14.4, mat.pavers);          // franja pavimentada entre las casas
-  box(8, 0, 14.4, 15, .03, 14.9, mat.gravel);        // grava antes de la zona cubierta
+  box(8, 0, 0, 15, .04, 4, mat.pavers);              // acceso pavimentado al frente
+  // CÉSPED entre las casas (franja central de 7 m): rayas de corte alternadas, bordillo de piedra, arbustos y flores
+  { const gt2 = T.grass.clone(); gt2.needsUpdate = true; gt2.wrapS = gt2.wrapT = THREE.RepeatWrapping; const gA = new THREE.MeshStandardMaterial({ map: gt2, roughness: 1, color: new THREE.Color(0xf0ffe0) }), gB = new THREE.MeshStandardMaterial({ map: gt2, roughness: 1, color: new THREE.Color(0xa9c98f) }); gA.userData.tile = 3; gB.userData.tile = 3;
+    for (let i = 0; i < 14; i++) box(8 + i * .5, 0, 4, 8.5 + i * .5, .04, 14.9, i % 2 ? gB : gA, { cast: false });
+    box(7.9, 0, 4, 8.05, .12, 14.9, mat.stone2); box(14.95, 0, 4, 15.1, .12, 14.9, mat.stone2); box(8, 0, 14.85, 15, .1, 15.0, mat.stone2);
+    const flor = (x, z, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), new THREE.MeshStandardMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: .6 })); m.position.set(x, .2 + R(0, .12), z); scene.add(m); };
+    for (const [bx, bz0, bz1] of [[8.7, 4.4, 6.4], [14.3, 4.4, 6.4], [8.7, 13.3, 14.6], [14.3, 13.3, 14.6]]) {
+      box(bx - .45, 0, bz0, bx + .45, .1, bz1, mat.gravel, { cast: false });
+      for (let z = bz0 + .3; z < bz1; z += .7) shrub(bx, z, .55);
+      for (let k = 0; k < 14; k++) flor(bx + R(-.4, .4), R(bz0 + .1, bz1 - .1), [0xf4f0e6, 0xf2a7bd, 0xf7d36b][k % 3]);
+    }
+    shrub(11.5, 14.4, .6); shrub(10.3, 14.4, .5); shrub(12.7, 14.4, .5); }
   box(2, 0, 0, 8, .04, 4, mat.pavers); box(15, 0, 0, 21, .04, 4, mat.pavers);
   box(0.6, 0, 19.2, 22.4, .06, 20.7, mat.deck);       // deck pegado a las casas (parte posterior)
   box(.6, 0, 20.7, 5.4, .06, 24.4, mat.deck); box(17.6, 0, 20.7, 22.4, .06, 24.4, mat.deck);
