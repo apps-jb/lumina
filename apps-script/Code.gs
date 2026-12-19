@@ -158,7 +158,8 @@ function conLock_(fn) {
 function idCol_(o) { return 'ID' in o ? 'ID' : 'id'; }
 function idDe_(tabla) { return tabla === 'Gastos' || tabla === 'GastosConstruccion' ? 'id' : 'ID'; }
 
-/* ---------- meses cerrados: un mes está cerrado cuando ya tiene reparto a socios ---------- */
+/* ---------- meses cerrados: un mes está cerrado cuando ya tiene reparto a socios ----------
+   El cierre es de los arriendos: solo bloquea pagos, gastos de arriendos y movimientos de cuenta. Los gastos de la obra nunca se bloquean. */
 var CAMPO_MES = { PagosArriendos: 'Periodo', Gastos: 'Fecha', Cuenta: 'Fecha' };
 function mesesCerrados_(ss) {
   var m = {};

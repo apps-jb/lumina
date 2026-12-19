@@ -235,17 +235,17 @@ const enFiltro = f => { f = String(f || ''); if (!S.anio) return true; if (f.sli
 
 /* ¿la fecha f es anterior o igual al final del periodo elegido? (para acumulados) */
 const hastaFiltro = f => { f = String(f || '').slice(0,7); if (!S.anio) return true; return f <= (S.mes ? ym(S.anio, S.mes) : S.anio + '-12'); };
-/* cómo se ve cada tabla en las listas; campo = fecha que usa el filtro de mes/año */
+/* cómo se ve cada tabla en las listas; campo = fecha que usa el filtro de mes/año; cierre = el cierre de mes de arriendos la bloquea (la obra no) */
 const T = {
-  PagosArriendos: { label: 'Pagos', campo: 'Periodo', title: r => apt(r.Apartamento) + ' · ' + mesTxt(r.Periodo),
+  PagosArriendos: { label: 'Pagos', campo: 'Periodo', cierre: true, title: r => apt(r.Apartamento) + ' · ' + mesTxt(r.Periodo),
     sub: r => inq(r.Inquilino) + ' · pagó ' + fecha(r.FechaPago) + ' · ' + ent(r.MetodoPago), amt: r => r.ValorPagado, sign: () => 1, badge: r => trim(r.Estado) },
   Apartamentos: { label: 'Apartamentos', title: r => 'Apto ' + trim(r.Apartamento), sub: r => trim(r.Estado), amt: r => r.Canon, sign: () => 0 },
   Inquilinos: { label: 'Inquilinos', title: r => r.Nombre, sub: r => apt(r.Apartamento) + (r.Telefono ? ' · ' + r.Telefono : '') + (isTrue(r.Activo) ? '' : ' · ya no vive'), sign: () => 0 },
   GastosConstruccion: { label: 'Gastos obra', campo: 'Fecha', title: r => r.Observaciones || r.concepto,
     sub: r => [fecha(r.Fecha) || 'sin fecha', r.concepto, r.Subconcepto].filter(Boolean).join(' · '), amt: r => r.valor, sign: () => -1 },
-  Cuenta: { label: 'Movimientos', campo: 'Fecha', title: r => r.Concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad) + (r.Observaciones ? ' · ' + r.Observaciones : ''),
+  Cuenta: { label: 'Movimientos', campo: 'Fecha', cierre: true, title: r => r.Concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad) + (r.Observaciones ? ' · ' + r.Observaciones : ''),
     amt: r => r.Valor, sign: r => r.Tipo === 'Egreso' ? -1 : 1, locked: r => r.PagoArriendo || r.Gasto || r.DistribucionSocio || r.MovimientoFondo },
-  Gastos: { label: 'Gastos', campo: 'Fecha', title: r => r.concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.valor, sign: () => -1 },
+  Gastos: { label: 'Gastos', campo: 'Fecha', cierre: true, title: r => r.concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.valor, sign: () => -1 },
   DistribucionesSocios: { label: 'Socios', campo: 'Periodo', ro: true, title: r => socio(r.Socio) + ' · ' + mesTxt(r.Periodo), sub: r => 'Pagado ' + fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.Valor, sign: () => -1 },
   FondoEmergencias: { label: 'Fondo', campo: 'Periodo', ro: true, title: r => 'Fondo · ' + mesTxt(r.Periodo), sub: r => 'Desde ' + ent(r.EntidadOrigen), amt: r => r.ValorApartado, sign: () => 1 },
 };
@@ -791,7 +791,7 @@ function form(t, id) {
     if (S.chip && S.chip !== 'Sin concepto') nuevo.concepto = S.chip;
     if (S.subchip && S.subchip !== 'Otro') nuevo.Subconcepto = S.subchip; }
   const v = k => r ? (r[k] ?? '') : (nuevo[k] ?? '');
-  const mesCerrado = r && c.campo && cerrados().has(String(r[c.campo]).slice(0,7));
+  const mesCerrado = r && c.cierre && cerrados().has(String(r[c.campo]).slice(0,7));
   const porLink = t === 'Cuenta' && r && c.locked(r);
   const ro = S.form.ro = !permiso || c.ro || mesCerrado || porLink;
   const aviso = !permiso ? '' : mesCerrado ? 'Este mes está cerrado 🔒. Reábrelo desde el cierre para cambiarlo.' : porLink ? 'Este movimiento lo creó un pago, gasto o cierre: cámbialo allí.' : c.ro ? 'Para corregirlo, reabre el mes desde el cierre.' : '';
@@ -830,7 +830,7 @@ async function guardar(ev) {
     Cuenta: ['Fecha','Tipo','Concepto','Valor','Entidad'], Apartamentos: ['Apartamento'], Inquilinos: ['Nombre'] }[t] || [];
   const falta = req.find(k => o[k] === '' || o[k] == null);
   if (falta) return toast('Falta: ' + (LBL[falta] || falta));
-  const campoMes = T[t].campo; if (campoMes && cerrados().has(String(o[campoMes]).slice(0,7))) return toast(mesTxt(o[campoMes]) + ' está cerrado 🔒. Elige otro mes.');
+  const campoMes = T[t].cierre && T[t].campo; if (campoMes && cerrados().has(String(o[campoMes]).slice(0,7))) return toast(mesTxt(o[campoMes]) + ' está cerrado 🔒. Elige otro mes.');
   if (t === 'PagosArriendos') { if (!id) o.FechaPago = hoy(); o.Saldo = (+o.ValorEsperado || 0) - (+o.ValorPagado || 0); o.Estado = o.Saldo > 0 ? 'Parcial' : 'Pagado'; }
   if (id) o[idKey(t)] = id;
   const file = f._foto && f._foto.files[0];
