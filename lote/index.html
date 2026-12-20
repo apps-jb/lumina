@@ -802,6 +802,7 @@ function billiard(x, z) {
         o.geometry = mergeQuads(cl); o.material = mBamboo; o.castShadow = true;
       }
     }
+    window.__guadual = kids.filter(o => o.isInstancedMesh && o.count > 400);   // culmos y follaje del guadual (no el sendero ni las piedras)
   };
   const mg = scene; // referencia mantenida
   window.__mats = { mLeaf, mDark };
@@ -1366,14 +1367,34 @@ function resize() {
 }
 addEventListener('resize', resize); resize(); Object.assign(S, stateOf('frontal')); setActive('frontal');
 
+/* ===== QUE EL GUADUAL Y LOS ÁRBOLES DE ATRÁS NO TAPEN LA CASA: se vuelven casi transparentes cuando la cámara queda detrás de ellos =====
+   Sin texturas ni mallas nuevas: solo cambia la opacidad de materiales que ya existen (los de los árboles de atrás se copian una vez). */
+const velo = (() => {
+  const prep = (objs, copiar) => { const ms = new Set(); for (const o of objs) o.traverse(m => { if (!m.isMesh) return;
+    if (copiar && !m.userData.mc) { m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.userData.mc = 1; }
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => ms.add(x)); });
+    for (const x of ms) { x.transparent = true; x.userData.op0 = x.opacity; } return { ms: [...ms], k: 1 }; };
+  const guad = prep(window.__guadual || [], false);
+  const arb = prep(scene.children.filter(o => o.isGroup && o.position.z > 19 && o.position.z < 30 && o !== window.__sub && o !== window.__lluvia), true);
+  const aplica = (G, k) => { if (Math.abs(G.k - k) < .002) return; G.k = k; for (const x of G.ms) { x.opacity = x.userData.op0 * k; x.depthWrite = k > .98; } };
+  return function (dt) {
+    const c = camera.position, orb = mode === 'orbit';
+    const tras = orb && (c.z > GUAD_Z - 2 || (Math.abs(c.x - 11.5) > 22 && c.z > LOT_Z + 2));   // detrás o a los lados del guadual
+    const a = 1 - Math.min(1, dt * 5);
+    aplica(guad, tras ? guad.k * a + .14 * (1 - a) : guad.k * a + (1 - a));
+    aplica(arb, orb && c.z > LOT_Z - 1 ? arb.k * a + .2 * (1 - a) : arb.k * a + (1 - a));
+  };
+})();
+
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; stepTween(now);
   if (mode === 'walk') updateWalk(dt); else if (mode === 'paseo') updatePaseo(dt); else applyOrbit();
+  velo(dt);
   renderer.render(scene, camera); if (!window.__stop) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else if (mode === 'paseo') updatePaseo(0); else applyOrbit(); renderer.render(scene, camera); } };
+window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else if (mode === 'paseo') updatePaseo(0); else applyOrbit(); velo(1); renderer.render(scene, camera); } };
 
 /* ===== FACHADA INDUSTRIAL (opción alterna; la clásica queda como está) ===== */
 const indGroup = [];
