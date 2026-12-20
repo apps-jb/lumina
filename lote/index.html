@@ -1036,8 +1036,9 @@ function pavilion() {
 'use strict';
 /* ===== Render, cámaras, vistas y recorrido ===== */
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+const CEL = Math.min(screen.width, screen.height) < 600;   // celular: menos memoria (el iPhone cierra la página si se pasa)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !CEL, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CEL ? 1.5 : 1.75));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1069,7 +1070,7 @@ let skyDome;
 scene.add(new THREE.HemisphereLight(new THREE.Color(0xbfd2ea).convertSRGBToLinear(), new THREE.Color(0x8a7a5c).convertSRGBToLinear(), .32));
 const sun = new THREE.DirectionalLight(new THREE.Color(0xffc690).convertSRGBToLinear(), 2.9);
 sun.position.set(-28, 22, -26); sun.target.position.set(11.5, 0, 12); sun.castShadow = true;
-sun.shadow.mapSize.set(3072, 3072); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
+sun.shadow.mapSize.set(CEL ? 2048 : 3072, CEL ? 2048 : 3072); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
 scene.add(sun, sun.target);
 
