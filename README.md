@@ -13,6 +13,7 @@ App web para las rentas de los apartamentos y los gastos de la obra. La base de 
 - **Cierre de mes**: primero el traslado obligatorio al fondo de emergencias (10 % sugerido, Nu → Bolsillo Nu), después el reparto a socios. El mes queda bloqueado 🔒; solo Julián puede **reabrirlo** (eso borra el fondo y el reparto de ese mes para volver a hacerlos) y sacar el **PDF del cierre** (queda en la carpeta `Lumina Cierres` de Drive).
 - **Registros**: pagos (la fecha de registro se pone sola; el periodo se elige con mes y año), apartamentos e inquilinos.
 - **Obra (dashboard)**: aparte de los arriendos. Total, gráficos por mes, concepto y tipo, buscador y foto de la factura.
+  **Dinero de la obra**: con cuánto contábamos y el presupuesto, cada uno con su saldo, y la **proyección** (lo que falta por gastar en Colombia) contra los dos. Solo el administrador (Julián) los cambia; quedan en la pestaña `ObraPresupuesto` de la hoja, que se crea sola la primera vez.
 - **Cuentas**: movimientos por cuenta, gastos, repartos a socios y fondo.
 - **🔔 Avisos**: lo último registrado (pagos, gastos y gastos de obra) con una descripción corta.
 - **Permisos**: el link de Julián puede cambiar todo; el link de Caro y David solo deja ver (el servidor también lo bloquea).

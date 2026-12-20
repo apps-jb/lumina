@@ -92,6 +92,8 @@ function getData(k) {
   var ss = SpreadsheetApp.openById(HOJA_ID), tz = ss.getSpreadsheetTimeZone(), out = {};
   var arr = ['inicio', 'arriendos', 'cuentas'].some(function (x) { return me.ve.indexOf(x) >= 0; });
   TABLAS.forEach(function (n) { out[n] = (n === 'GastosConstruccion' ? me.ve.indexOf('obra') >= 0 : arr) ? leer_(ss.getSheetByName(n), tz).rows : []; });
+  var po = me.ve.indexOf('obra') >= 0 && ss.getSheetByName(OBRA_PRES);   // la pestaña se crea sola la primera vez que Julián guarda algo
+  out[OBRA_PRES] = po ? leer_(po, tz).rows : [];
   out._yo = me;
   return out;
 }
@@ -119,13 +121,36 @@ function fechaTexto_(x) {
   return m ? m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) : x;
 }
 
+/* ---------- dinero de la obra: con cuánto contábamos (total), el presupuesto y lo que falta por gastar ----------
+   Pestaña "ObraPresupuesto": filas con Tipo Total / Presupuesto (una de cada, id fijo) y Falta (lo que falta, una por gasto).
+   Solo un administrador (Julián) puede cambiarla; los demás solo la ven. */
+var OBRA_PRES = 'ObraPresupuesto', COLS_OP = ['id', 'Tipo', 'concepto', 'Descripcion', 'valor'];
+function hojaObra_(ss) {
+  var sh = ss.getSheetByName(OBRA_PRES);
+  if (!sh) { sh = ss.insertSheet(OBRA_PRES); sh.getRange(1, 1, 1, COLS_OP.length).setValues([COLS_OP]); sh.getRange('A:D').setNumberFormat('@'); }
+  return sh;
+}
+function dineroObra(k, total, presupuesto) {
+  soloAdmin_(k);
+  var n = function (x) { if (x === '' || x == null) return ''; x = Math.round(+x); if (!(x >= 0)) throw new Error('Escribe un valor válido'); return x; };
+  total = n(total); presupuesto = n(presupuesto);
+  return conLock_(function (ss) {
+    hojaObra_(ss);
+    upsert_(ss, OBRA_PRES, { id: 'total', Tipo: 'Total', concepto: 'Dinero con el que contábamos', valor: total });
+    upsert_(ss, OBRA_PRES, { id: 'presupuesto', Tipo: 'Presupuesto', concepto: 'Dinero presupuestado', valor: presupuesto });
+    return true;
+  });
+}
+
 /* ---------- escritura ---------- */
-var EDITABLES = ['Apartamentos', 'Inquilinos', 'PagosArriendos', 'Gastos', 'GastosConstruccion', 'Cuenta'];
+var EDITABLES = ['Apartamentos', 'Inquilinos', 'PagosArriendos', 'Gastos', 'GastosConstruccion', 'Cuenta', OBRA_PRES];
 
 function guardar(k, tabla, obj) {
   if (EDITABLES.indexOf(tabla) < 0) throw new Error('Esa tabla no se edita aquí');
-  puede_(k, (obj[idDe_(tabla)] || obj.id || obj.ID) ? 'edita' : 'crea', SEC_TABLA[tabla]);
+  if (tabla === OBRA_PRES) { soloAdmin_(k); if (obj.id === 'total' || obj.id === 'presupuesto') throw new Error('Ese valor se cambia en Dinero de la obra'); obj.Tipo = 'Falta'; }
+  else puede_(k, (obj[idDe_(tabla)] || obj.id || obj.ID) ? 'edita' : 'crea', SEC_TABLA[tabla]);
   return conLock_(function (ss) {
+    if (tabla === OBRA_PRES) hojaObra_(ss);
     revisarMes_(ss, tabla, obj[idDe_(tabla)] || obj.id || obj.ID, obj);
     if (obj._foto) obj.factura = subirFoto_(obj._foto, obj.id || (obj.id = nuevoId_()));   // solo GastosConstruccion tiene factura (columna id)
     delete obj._foto;
@@ -137,7 +162,7 @@ function guardar(k, tabla, obj) {
 
 function borrar(k, tabla, id) {
   if (EDITABLES.indexOf(tabla) < 0) throw new Error('Esa tabla no se borra aquí: reabre el mes');
-  puede_(k, 'borra', SEC_TABLA[tabla]);
+  if (tabla === OBRA_PRES) { soloAdmin_(k); if (id === 'total' || id === 'presupuesto') throw new Error('Ese valor no se borra'); } else puede_(k, 'borra', SEC_TABLA[tabla]);
   return conLock_(function (ss) {
     revisarMes_(ss, tabla, id, null);
     borrarFilas_(ss, tabla, function (o) { return o[idCol_(o)] === id; });
@@ -156,7 +181,7 @@ function conLock_(fn) {
 }
 
 function idCol_(o) { return 'ID' in o ? 'ID' : 'id'; }
-function idDe_(tabla) { return tabla === 'Gastos' || tabla === 'GastosConstruccion' ? 'id' : 'ID'; }
+function idDe_(tabla) { return tabla === 'Gastos' || tabla === 'GastosConstruccion' || tabla === OBRA_PRES ? 'id' : 'ID'; }
 
 /* ---------- meses cerrados: un mes está cerrado cuando ya tiene reparto a socios ----------
    El cierre es de los arriendos: solo bloquea pagos, gastos de arriendos y movimientos de cuenta. Los gastos de la obra nunca se bloquean. */
