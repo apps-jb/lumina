@@ -271,6 +271,16 @@ function shrub(x, z, s = 1, m = mat.hedge) {
   const me = new THREE.Mesh(new THREE.IcosahedronGeometry(.55 * s, 1), m); me.position.set(x, .4 * s, z); me.scale.y = .8; me.castShadow = true; me.receiveShadow = true; scene.add(me);
 }
 function hedge(x0, z0, x1, z1, h = 1.1) { box(x0, 0, z0, x1, h, z1, mat.hedge); }
+// portón metálico de dos hojas con listones de madera (estilo industrial)
+function porton(x0, x1, z) {
+  for (const x of [x0, x1]) box(x - .1, 0, z - .1, x + .1, 2.1, z + .1, mat.steel);
+  const xm = (x0 + x1) / 2, H = 1.85;
+  for (const [a, b] of [[x0 + .1, xm - .02], [xm + .02, x1 - .1]]) {
+    box(a, .08, z - .04, b, .14, z + .04, mat.steel); box(a, H - .06, z - .04, b, H, z + .04, mat.steel);
+    box(a, .08, z - .04, a + .06, H, z + .04, mat.steel); box(b - .06, .08, z - .04, b, H, z + .04, mat.steel);
+    for (let x = a + .14; x < b - .1; x += .16) box(x - .045, .14, z - .03, x + .045, H - .06, z + .03, mat.timber || mat.wood);
+  }
+}
 
 /* ---------- autos, mobiliario exterior ---------- */
 function car(x, z) {
@@ -295,10 +305,13 @@ function parasol(x, z) {
 function bollard(x, z) { box(x - .05, 0, z - .05, x + .05, .45, z + .05, mat.dark); box(x - .06, .45, z - .06, x + .06, .5, z + .06, mat.light); }
 
 /* ---------- Entorno + lote ---------- */
+const RIO_Z = 54.6, GUAD_Z = 31.6;   // riachuelo a ~30 m de donde termina la piscina; primera línea de guadual a ~7 m
 function terrainY(x, z) {
-  if (z <= 25) return 0; const d = z - 25, k = Math.min(1, d / 10);
-  return -.01 - Math.min(d, 26) * .42 + Math.sin(x * .17 + d * .09) * .35 * k + Math.sin(x * .05 - d * .21) * .25 * k;
+  if (z <= 25) return 0; const d = z - 25, k = Math.min(1, d / 10), dg = GUAD_Z - 25;
+  const base = d <= dg ? d * .15 : dg * .15 + (Math.min(z, RIO_Z) - GUAD_Z) * .5;
+  return -.01 - base + Math.sin(x * .17 + d * .09) * .35 * k + Math.sin(x * .05 - d * .21) * .25 * k;
 }
+const rioZ = x => RIO_Z + Math.sin(x * .07) * 2.2 + Math.sin(x * .19 + 1) * 1.1;
 function buildBack() {
   // terreno en bajada hacia el fondo
   const gt = T.grass.clone(); gt.needsUpdate = true; gt.repeat.set(400 / 6, 230 / 6); gt.wrapS = gt.wrapT = THREE.RepeatWrapping;
@@ -310,10 +323,12 @@ function buildBack() {
   // (sin muro de contención: el fondo queda abierto y se funde con el guadual)
   // guadual (bambú guadua): matas de culmos largos y arqueados, en la parte baja y a los lados
   const clumps = [];
-  for (let i = 0; i < 7; i++) { clumps.push([-13 - R(0, 10), 36 + i * 4.2 + R(-1, 1)]); clumps.push([36 + R(0, 10), 36 + i * 4.2 + R(-1, 1)]); }
-  for (let i = 0; i < 16; i++) clumps.push([-24 + i * 4.8 + R(-1.5, 1.5), 66 + R(0, 22)]);
-  for (let i = 0; i < 6; i++) clumps.push([R(-6, 30), 76 + R(0, 10)]);
-  const per = 30, N = clumps.length * per;
+  // primera línea de guadual a 7 m de la piscina, con un claro detrás de la casa de la derecha (Casa 2) para el sendero
+  for (let x = -22; x <= 46; x += 4.4) { if (x > -.5 && x < 7.5) continue; clumps.push([x + R(-1, 1), GUAD_Z + 1.6 + R(0, 2.2)]); }
+  for (let i = 0; i < 6; i++) { clumps.push([-13 - R(0, 10), 38 + i * 3.4 + R(-1, 1)]); clumps.push([36 + R(0, 10), 38 + i * 3.4 + R(-1, 1)]); }
+  for (let i = 0; i < 9; i++) { const x = -20 + i * 7.5 + R(-2, 2); if (Math.abs(x - 3.5) < 4) continue; clumps.push([x, rioZ(x) - 4 - R(0, 3)]); }   // orilla de acá
+  for (let i = 0; i < 12; i++) { const x = -24 + i * 6.4 + R(-2, 2); clumps.push([x, rioZ(x) + 5 + R(0, 14)]); }                                   // al otro lado
+  const per = TEXK < 1 ? 20 : 30, N = clumps.length * per;
   const culm = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.15, 1, 6), sm(0x6c8c34, { roughness: .6 }), N);
   const tuft = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), sm(0x5d8c34, { roughness: 1, flatShading: true }), N * 3);
   culm.castShadow = true; tuft.castShadow = true;
@@ -331,6 +346,27 @@ function buildBack() {
     }
   }
   culm.instanceMatrix.needsUpdate = true; tuft.instanceMatrix.needsUpdate = true; scene.add(culm, tuft);
+  // RIACHUELO: cinta de agua que serpentea al fondo de la bajada
+  { const xs = [], W2 = 1.6; for (let x = -90; x <= 110; x += 2) xs.push(x);
+    const v = [], idx = []; xs.forEach((x, i) => { const z = rioZ(x), y = terrainY(x, z) + .08; v.push(x, y, z - W2, x, y, z + W2); if (i) { const a = 2 * (i - 1); idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g2.setIndex(idx); g2.computeVertexNormals();
+    const rio = new THREE.Mesh(g2, mat.water); rio.receiveShadow = false; scene.add(rio);
+    const orilla = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), mat.rock || sm(0x8a8478, { roughness: 1 }), 70);
+    for (let i = 0; i < 70; i++) { const x = R(-40, 60), s2 = i % 2 ? 1 : -1, z = rioZ(x) + s2 * (W2 + R(0, .5)), sc2 = R(.2, .55);
+      mm.compose(new THREE.Vector3(x, terrainY(x, z) + .05, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(0, 3), R(0, 3), R(0, 3))), new THREE.Vector3(sc2 * 1.4, sc2 * .6, sc2)); orilla.setMatrixAt(i, mm); }
+    orilla.instanceMatrix.needsUpdate = true; scene.add(orilla); }
+  // SENDERO EN GUADUA: desde atrás de la casa de la derecha (Casa 2) baja hasta el riachuelo; tablas de guadua y pasamanos
+  { const ruta = [[3.5, 24.6], [3.0, 27.5], [4.2, 30.5], [3.4, 33.5], [1.6, 37], [2.6, 41], [4.8, 45], [3.8, 49], [3.2, rioZ(3.2) - 2.2]];
+    const pts = []; for (let i = 0; i < ruta.length - 1; i++) { const [a, b] = [ruta[i], ruta[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t < L; t += .55) pts.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L, Math.atan2(b[0] - a[0], b[1] - a[1])]); }
+    const mG = sm(0xc8ae6e, { roughness: .7 }), mP = sm(0xa88d52, { roughness: .7 });
+    const tabla = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .06, 1.3, 6), mG, pts.length);
+    const nPost = Math.ceil(pts.length / 4) * 2, poste = new THREE.InstancedMesh(new THREE.CylinderGeometry(.05, .055, .95, 6), mP, nPost);
+    let np = 0;
+    pts.forEach(([x, z, ang], i) => { const y = terrainY(x, z) + .07;
+      mm.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang, Math.PI / 2)), new THREE.Vector3(1, 1, 1)); tabla.setMatrixAt(i, mm);
+      if (i % 4 === 0) for (const sd of [-1, 1]) { const px = x + Math.cos(ang) * .72 * sd, pz = z - Math.sin(ang) * .72 * sd; mm.compose(new THREE.Vector3(px, terrainY(px, pz) + .45, pz), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)); if (np < nPost) poste.setMatrixAt(np++, mm); } });
+    poste.count = np; tabla.castShadow = poste.castShadow = true; tabla.receiveShadow = true;
+    tabla.instanceMatrix.needsUpdate = true; poste.instanceMatrix.needsUpdate = true; scene.add(tabla, poste); }
 }
 function buildLot() {
   // suelo general
@@ -346,7 +382,7 @@ function buildLot() {
   for (let x = -40; x < 70; x += 5) box(x, 0, -6, x + 2.4, .005, -5.85, mat.white, { cast: false });
   // pisos del lote
   const lp = lagoonPts(); const N = lp.length;
-  box(8, 0, 0, 15, .04, 4, mat.pavers);              // acceso pavimentado al frente
+  box(.6, 0, .2, 22.4, .04, 4, mat.gravel, { cast: false });   // frente en grava (parqueaderos y acceso)
   // PLACA DE CONCRETO (sube PLH sobre el terreno: la casa queda sobre ella, con un paso): cada casa descansa sobre una losa que sobresale 1 m por cada lado
   for (const xm of [2, 15]) { box(xm - 1, -.3, 3, xm + 7, PLH, 20, mat.concrete); }
   // CÉSPED entre las casas (franja central de 7 m): rayas de corte alternadas, bordillo de piedra, arbustos y flores
@@ -360,7 +396,6 @@ function buildLot() {
       for (let k = 0; k < 14; k++) flor(bx + R(-.4, .4), R(bz0 + .1, bz1 - .1), [0xf4f0e6, 0xf2a7bd, 0xf7d36b][k % 3]);
     }
     shrub(11.5, 14.4, .6); shrub(10.5, 14.4, .5); shrub(12.5, 14.4, .5); }
-  box(2, 0, 0, 8, .04, 4, mat.pavers); box(15, 0, 0, 21, .04, 4, mat.pavers);
   box(0.6, 0, 19.2, 22.4, .06, 20.7, mat.deck);       // deck pegado a las casas (parte posterior)
   box(.6, 0, 20.7, 5.4, .06, 24.4, mat.deck); box(17.6, 0, 20.7, 22.4, .06, 24.4, mat.deck);
   // piscina central al fondo, estilo laguna natural con vista al guadual
@@ -384,7 +419,11 @@ function buildLot() {
   // muros perimetrales bajos y setos
   // cerca viva verde (sin concreto): laterales y frente; la zona de piscina y juegos queda abierta hacia el guadual
   hedge(-.1, 0, .6, 19.6, 1.9); hedge(22.4, 0, 23.1, 19.6, 1.9);
-  hedge(-.1, -.4, 2, .2, 1.1); hedge(21, -.4, 23.1, .2, 1.1);
+  // la cerca viva de los costados sigue terreno abajo hasta el riachuelo (tramos que siguen la bajada)
+  for (const [xa, xb] of [[-.1, .6], [22.4, 23.1]]) { const xm = (xa + xb) / 2, zf = rioZ(xm) - 2.4;
+    for (let z = 19.6; z < zf; z += 1.5) { const z2 = Math.min(z + 1.55, zf), y = terrainY(xm, (z + z2) / 2); box(xa, y - .35, z, xb, y + 1.9, z2, mat.hedge); } }
+  hedge(-.1, -.4, 9, .2, 1.8); hedge(14, -.4, 23.1, .2, 1.8);   // cerca viva al frente, como a los lados
+  porton(9, 14, -.1);   // portón de 5 m en la mitad del frente
   // juegos y descanso: ping-pong (oeste), billar (este), sillones y sombrilla
   tableTennis(1.6, 21.3); billiard(19.8, 21.0);
   lounger(1.0, 23.3); lounger(19.7, 23.3); parasol(3.9, 20.0); parasol(19.8, 20.0);
@@ -1126,14 +1165,15 @@ const S = { t: new THREE.Vector3(11.5, 2.6, 12), r: 40, th: Math.PI, ph: 1.5, fo
 const VIEWS = {
   frontal:   { t: [11.5, 2.8, 12], th: Math.PI,            ph: 1.47, fov: 34, w: 34, h: 12 },
   aerea:     { t: [11.5, 0.5, 14.5], th: Math.PI + .62,    ph: .85,  fov: 38, w: 42, h: 34 },
-  posterior: { t: [11.5, 2.8, 12], th: 0,                  ph: 1.3, fov: 34, w: 38, h: 12 },
+  posterior: { t: [11.5, 1.6, 13], th: 0,                  ph: 1.16, fov: 62, w: 26, h: 10, rmax: 17.5 },   // cámara en el césped, antes del guadual
   lateral:   { t: [11.5, 2.8, 12.5], th: -Math.PI / 2,     ph: 1.5,  fov: 34, w: 42, h: 12 },
   cenital:   { t: [11.5, 0, 12.5], th: Math.PI,            ph: .04,  fov: 34, w: 27, h: 30 },
   pozo:      { t: [11.5, -.4, 5.2], th: Math.PI + .55,     ph: .78,  fov: 38, w: 17, h: 15 },
+  sendero:   { t: [3.5, -7.5, 46], th: Math.PI,           ph: 1.1,  fov: 55, w: 12, h: 12, rmax: 22 },   // por el sendero en guadua hacia el riachuelo
 };
 let mode = 'orbit', current = 'frontal', userZoom = false, tween = null;
 function fitR(v) { const tv = Math.tan(v.fov * Math.PI / 360), asp = camera.aspect; return Math.max((v.w / 2) / (tv * asp), (v.h / 2) / tv, 8); }
-function stateOf(name) { const v = VIEWS[name]; return { t: new THREE.Vector3(...v.t), r: fitR(v), th: v.th, ph: v.ph, fov: v.fov }; }
+function stateOf(name) { const v = VIEWS[name]; return { t: new THREE.Vector3(...v.t), r: Math.min(fitR(v), v.rmax || 1e9), th: v.th, ph: v.ph, fov: v.fov }; }
 function applyOrbit() {
   const sp = Math.sin(S.ph);
   camera.position.set(S.t.x + S.r * sp * Math.sin(S.th), S.t.y + S.r * Math.cos(S.ph), S.t.z + S.r * sp * Math.cos(S.th));
@@ -1241,7 +1281,7 @@ const ICON = {
 };
 const chip = (id, icon, label, cls = '') => `<button class="chip ${cls}" data-id="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[icon]}</svg><span>${label}</span></button>`;
 const bar = document.getElementById('bar'), wbar = document.getElementById('walkbar');
-bar.innerHTML = chip('frontal', 'frontal', 'Frontal') + chip('aerea', 'aerea', 'Aérea') + chip('posterior', 'posterior', 'Posterior') + chip('lateral', 'lateral', 'Lateral') + chip('cenital', 'cenital', 'Planta') +
+bar.innerHTML = chip('frontal', 'frontal', 'Frontal') + chip('aerea', 'aerea', 'Aérea') + chip('posterior', 'posterior', 'Posterior') + chip('lateral', 'lateral', 'Lateral') + chip('cenital', 'cenital', 'Planta') + chip('sendero', 'pin', 'Sendero y riachuelo') +
   '<i class="sep"></i>' + chip('walk0', 'walk', 'Recorrido Casa 1', 'gold') + chip('walk1', 'walk', 'Recorrido Casa 2', 'gold');
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const id = b.dataset.id; if (id.startsWith('walk')) enterWalk(+id[4]); else goView(id); });
 function buildStops(hi) {
