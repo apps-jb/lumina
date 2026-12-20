@@ -203,10 +203,11 @@ function prismX(poly, xc, t, m) {
   const me = new THREE.Mesh(g, m); me.castShadow = true; me.receiveShadow = true; scene.add(me); return me;
 }
 /* ---------- laguna natural ---------- */
+const PZ = 22.3;   // centro de la piscina: el lote va de z -1 (frente, a 5 m de las casas) a z 24 (fondo)
 function lagoonPts(n = 72) {
   const pts = []; for (let i = 0; i < n; i++) {
-    const t = i / n * Math.PI * 2, rx = 5.9 * (1 + .1 * Math.sin(3 * t + 1) + .06 * Math.cos(5 * t)), rz = 1.55 * (1 + .16 * Math.sin(2 * t + .5) + .1 * Math.cos(4 * t));
-    pts.push([11.5 + rx * Math.cos(t) + .5 * Math.sin(2 * t), 22.9 + rz * Math.sin(t)]);
+    const t = i / n * Math.PI * 2, rx = 5.9 * (1 + .1 * Math.sin(3 * t + 1) + .06 * Math.cos(5 * t)), rz = 1.32 * (1 + .16 * Math.sin(2 * t + .5) + .1 * Math.cos(4 * t));
+    pts.push([11.5 + rx * Math.cos(t) + .5 * Math.sin(2 * t), PZ + rz * Math.sin(t)]);
   } return pts;
 }
 function flatShape(pts, y, m, grow = 0) {
@@ -322,9 +323,9 @@ function parasol(x, z) {
 function bollard(x, z) { box(x - .05, 0, z - .05, x + .05, .45, z + .05, mat.dark); box(x - .06, .45, z - .06, x + .06, .5, z + .06, mat.light); }
 
 /* ---------- Entorno + lote ---------- */
-const RIO_Z = 54.6, GUAD_Z = 34.6;   // riachuelo a ~30 m de donde termina la piscina; primera línea de guadual a ~10 m
+const LOT_Z = 24, RIO_Z = 54, GUAD_Z = 34;   // fondo del lote (z 24, donde termina la piscina); guadual a ~10 m y riachuelo a ~30 m de ahí
 function terrainY(x, z) {
-  if (z <= 25) return 0; const d = z - 25, k = Math.min(1, d / 10), dg = GUAD_Z - 25;
+  if (z <= LOT_Z) return 0; const d = z - LOT_Z, k = Math.min(1, d / 10), dg = GUAD_Z - LOT_Z;
   const base = d <= dg ? d * .15 : dg * .15 + (Math.min(z, RIO_Z) - GUAD_Z) * .5;
   return -.01 - base + Math.sin(x * .17 + d * .09) * .35 * k + Math.sin(x * .05 - d * .21) * .25 * k;
 }
@@ -375,7 +376,7 @@ function buildBack() {
       mm.compose(new THREE.Vector3(x, terrainY(x, z) + .05, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(0, 3), R(0, 3), R(0, 3))), new THREE.Vector3(sc2 * 1.4, sc2 * .6, sc2)); orilla.setMatrixAt(i, mm); }
     orilla.instanceMatrix.needsUpdate = true; scene.add(orilla); }
   // SENDERO EN GUADUA: desde atrás de la casa de la derecha (Casa 2) baja hasta el riachuelo; tablas de guadua y pasamanos
-  { const ruta = [[3.5, 24.6], [3.0, 27.5], [4.2, 30.5], [3.4, 33.5], [1.6, 37], [2.6, 41], [4.8, 45], [3.8, 49], [3.2, rioZ(3.2) - 2.2]];
+  { const ruta = [[3.5, 24.0], [3.0, 27.5], [4.2, 30.5], [3.4, 33.5], [1.6, 37], [2.6, 41], [4.8, 45], [3.8, 49], [3.2, rioZ(3.2) - 2.2]];
     const pts = []; for (let i = 0; i < ruta.length - 1; i++) { const [a, b] = [ruta[i], ruta[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t < L; t += .55) pts.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L, Math.atan2(b[0] - a[0], b[1] - a[1])]); }
     const mG = sm(0xc8ae6e, { roughness: .7 }), mP = sm(0xa88d52, { roughness: .7 });
     const tabla = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .06, 1.3, 6), mG, pts.length);
@@ -396,11 +397,11 @@ function buildLot() {
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.01; ground.receiveShadow = true; scene.add(ground);
   buildBack();
   // carretera en grava (destapada): sin rayas ni andén; orilla de pasto hasta la cerca viva
-  box(-120, -.02, -10, 150, .02, -1.8, mat.gravel, { cast: false });
+  box(-120, -.02, -11, 150, .02, -2.8, mat.gravel, { cast: false });
   // pisos del lote
   const lp = lagoonPts(); const N = lp.length;
-  box(8, 0, 0, 15, .04, 4, mat.pavers);              // acceso pavimentado al frente
-  box(2, 0, 0, 8, .04, 4, mat.pavers); box(15, 0, 0, 21, .04, 4, mat.pavers);   // parqueaderos
+  box(8, 0, -1, 15, .04, 4, mat.pavers);             // acceso pavimentado al frente
+  box(2, 0, -1, 8, .04, 4, mat.pavers); box(15, 0, -1, 21, .04, 4, mat.pavers);   // parqueaderos
   // PLACA DE CONCRETO (sube PLH sobre el terreno: la casa queda sobre ella, con un paso): cada casa descansa sobre una losa que sobresale 1 m por cada lado
   for (const xm of [2, 15]) { box(xm - 1, -.3, 3, xm + 7, PLH, 20, mat.concrete); }
   // CÉSPED entre las casas (franja central de 7 m): rayas de corte alternadas, bordillo de piedra, arbustos y flores
@@ -414,48 +415,48 @@ function buildLot() {
       for (let k = 0; k < 14; k++) flor(bx + R(-.4, .4), R(bz0 + .1, bz1 - .1), [0xf4f0e6, 0xf2a7bd, 0xf7d36b][k % 3]);
     }
     shrub(11.5, 14.4, .6); shrub(10.5, 14.4, .5); shrub(12.5, 14.4, .5); }
-  box(0.6, 0, 19.2, 22.4, .06, 20.7, mat.deck);       // deck pegado a las casas (parte posterior)
-  box(.6, 0, 20.7, 5.4, .06, 24.4, mat.deck); box(17.6, 0, 20.7, 22.4, .06, 24.4, mat.deck);
+  box(0.6, 0, 19.2, 22.4, .06, 20.6, mat.deck);       // deck pegado a las casas (parte posterior)
+  box(.6, 0, 20.6, 5.4, .06, 24.0, mat.deck); box(17.6, 0, 20.6, 22.4, .06, 24.0, mat.deck);
   // piscina central al fondo, estilo laguna natural con vista al guadual
-  flatShape(lp, -1.35, mat.sand); flatShape(lp.map(p => [11.5 + (p[0] - 11.5) * .8, 22.9 + (p[1] - 22.9) * .8]), -.7, mat.sand);
+  flatShape(lp, -1.35, mat.sand); flatShape(lp.map(p => [11.5 + (p[0] - 11.5) * .8, PZ + (p[1] - PZ) * .8]), -.7, mat.sand);
   const wall = []; for (let i = 0; i < N; i++) { const a = lp[i], b = lp[(i + 1) % N]; wall.push(a[0], 0, a[1], b[0], 0, b[1], b[0], -1.35, b[1], a[0], 0, a[1], b[0], -1.35, b[1], a[0], -1.35, a[1]); }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wall, 3)); wg.computeVertexNormals();
   scene.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: new THREE.Color(0xb7a98c).convertSRGBToLinear(), side: THREE.DoubleSide, roughness: 1 })));
   const wat = flatShape(lp, -.1, mat.water); wat.receiveShadow = false;
   for (let i = 0; i < N; i += 1) { // borde de rocas naturales y plantas acuáticas
-    const q = lp[i], dx = q[0] - 11.5, dz = (q[1] - 22.9) * 3.5, m = Math.hypot(dx, dz) || 1, o = R(.05, .3);
+    const q = lp[i], dx = q[0] - 11.5, dz = (q[1] - PZ) * 3.5, m = Math.hypot(dx, dz) || 1, o = R(.05, .3);
     if (rnd() < .8) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(R(.18, .45), 0), mat.rock); r.position.set(q[0] + dx / m * o, R(.02, .1), q[1] + dz / m * o * .3); r.scale.set(R(1, 1.4), R(.5, .8), R(.9, 1.4)); r.rotation.set(R(0, 3), R(0, 3), R(0, 3)); r.castShadow = true; r.receiveShadow = true; scene.add(r); }
     if (rnd() < .3) for (let k = 0; k < 5; k++) { const rd = new THREE.Mesh(new THREE.ConeGeometry(.04, R(.7, 1.5), 4), mat.reed); rd.position.set(q[0] + dx / m * (o + R(.15, .45)) + R(-.15, .15), .5, q[1] + dz / m * .2 + R(-.2, .2)); rd.rotation.set(R(-.25, .25), 0, R(-.25, .25)); scene.add(rd); }
   }
-  for (let i = 0; i < 9; i++) { const lily = new THREE.Mesh(new THREE.CircleGeometry(R(.18, .3), 10), mat.reed); lily.rotation.x = -Math.PI / 2; lily.position.set(R(8, 15.5), -.085, R(21.9, 23.9)); scene.add(lily); }
-  col(5.6, 21.2, 17.4, 24.6, 0);
+  for (let i = 0; i < 9; i++) { const lily = new THREE.Mesh(new THREE.CircleGeometry(R(.18, .3), 10), mat.reed); lily.rotation.x = -Math.PI / 2; lily.position.set(R(8, 15.5), -.085, R(PZ - 1, PZ + .9)); scene.add(lily); }
+  col(5.6, 20.6, 17.4, 24.0, 0);
   // senderos de lajas: laterales exteriores, jardín trasero y conexión con los juegos
   stepping([[1.2, 4.6], [1.2, 12], [1.2, 19.4], [2.5, 21.2]]); stepping([[21.8, 4.6], [21.8, 12], [21.8, 19.4], [20.5, 21.2]]);
-  stepping([[9.0, .6], [9.0, 8], [9.0, 14.2], [9.4, 17.5], [8.4, 20.6], [7.0, 21.4]]); stepping([[14.0, .6], [14.0, 8], [14.0, 14.2], [13.6, 17.5], [14.6, 20.6], [16.0, 21.4]]);
+  stepping([[9.0, -.4], [9.0, 8], [9.0, 14.2], [9.4, 17.5], [8.4, 20.6], [7.0, 21.4]]); stepping([[14.0, -.4], [14.0, 8], [14.0, 14.2], [13.6, 17.5], [14.6, 20.6], [16.0, 21.4]]);
   stepping([[3.5, 20.6], [4.4, 21.8], [5.2, 22.8]]); stepping([[19.5, 20.6], [18.6, 21.8], [17.8, 22.8]]);
-  stepping([[7.3, 3.8], [7.3, 2.2], [11.5, .6]], .85); stepping([[15.7, 3.8], [15.7, 2.2], [11.5, .6]], .85);
+  stepping([[7.3, 3.8], [7.3, 2.2], [11.5, -.4]], .85); stepping([[15.7, 3.8], [15.7, 2.2], [11.5, -.4]], .85);
   // muros perimetrales bajos y setos
   // cerca viva verde (sin concreto): laterales y frente; la zona de piscina y juegos queda abierta hacia el guadual
-  hedge(-.1, 0, .6, 19.6, 1.9); hedge(22.4, 0, 23.1, 19.6, 1.9);
+  hedge(-.1, -1, .6, 19.6, 1.9); hedge(22.4, -1, 23.1, 19.6, 1.9);
   // la cerca viva de los costados sigue terreno abajo hasta el riachuelo (tramos que siguen la bajada)
   for (const [xa, xb] of [[-.1, .6], [22.4, 23.1]]) { const xm = (xa + xb) / 2, zf = rioZ(xm) - 2.4;
     for (let z = 19.6; z < zf; z += 1.5) { const z2 = Math.min(z + 1.55, zf), y = terrainY(xm, (z + z2) / 2); box(xa, y - .35, z, xb, y + 1.9, z2, mat.hedge); } }
-  hedge(-.1, -.4, 9, .2, 1.8); hedge(14, -.4, 23.1, .2, 1.8);   // cerca viva al frente, como a los lados
-  porton(9, 14, -.1);   // portón de 5 m en la mitad del frente
+  hedge(-.1, -1.4, 9, -.8, 1.8); hedge(14, -1.4, 23.1, -.8, 1.8);   // cerca viva al frente, como a los lados
+  porton(9, 14, -1.1);   // portón de 5 m en la mitad del frente
   // juegos y descanso: ping-pong (oeste), billar (este), sillones y sombrilla
   tableTennis(1.6, 21.3); billiard(19.8, 21.0);
-  lounger(1.0, 23.3); lounger(19.7, 23.3); parasol(3.9, 20.0); parasol(19.8, 20.0);
+  lounger(1.0, 23.1); lounger(19.7, 23.1); parasol(3.9, 20.0); parasol(19.8, 20.0);
   // luces de camino
   for (let z = 2; z < 19; z += 3.4) { bollard(8.45, z); bollard(14.55, z); }
-  for (const [x, z] of [[6.4, 20.3], [16.6, 20.3], [11.5, 25.4]]) bollard(x, z);
+  for (const [x, z] of [[6.4, 20.3], [16.6, 20.3], [11.5, 24.2]]) bollard(x, z);
   // un Tesla rojo por casa, bajo el techo del parqueadero (entra por el portón y queda de lado, mirando a la salida)
-  tesla(5, 1.9, 0); tesla(18, 1.9, Math.PI);
+  tesla(5, 1.2, 0); tesla(18, 1.2, Math.PI);
   // vegetación
-  pinkTree(5.0, 24.4).scale.setScalar(.8); pinkTree(11.5, 24.4).scale.setScalar(.8);   // guayacanes rosados junto a la piscina y los juegos de la casa derecha
+  pinkTree(5.0, 23.8).scale.setScalar(.8); pinkTree(11.5, 24.0).scale.setScalar(.8);   // guayacanes rosados junto a la piscina y los juegos de la casa derecha
   for (let i = 0; i < 6; i++) pine(11.5, 5.2 + i * 1.7, R(.46, .54));   // pinos pequeños y tupidos
   for (const z of [4, 9, 14.5, 19.5, 23.2]) { if (z > 19) palm(.9, z, R(5.2, 6.5), .03); palm(22.1, z + R(-.5, .5), R(5.2, 7), R(-.05, .05)); }
-  palm(1.6, 24, 5.6, .04); palm(21.4, 24, 5.4, -.04);
-  palm(1.4, 1.2, 4.6, .06); palm(21.6, 1.2, 4.9, -.06);
+  palm(1.6, 23.5, 5.6, .04); palm(21.4, 23.5, 5.4, -.04);
+  palm(1.4, .2, 4.6, .06); palm(21.6, .2, 4.9, -.06);
   for (let z = 4.5; z < 19; z += 1.6) { shrub(.9 + R(0, .4), z, R(.8, 1.2)); shrub(22 - R(0, .4), z, R(.8, 1.2)); }
   for (let x = 8.6; x < 14.6; x += 1.3) shrub(x + R(-.2, .2), 14.45 + R(0, .3), .7, mat.hedge);
   // masa de árboles lejanos y colinas
@@ -1096,11 +1097,11 @@ function pavilion() {
 function parqueaderoYServicios() {
   for (const xm of [2, 15]) {
     // techo del parqueadero: 2 columnas al frente, vigas hasta las columnas de la casa y cubierta liviana bajo el alero
-    for (const x of [xm, xm + 6]) { box(x - .075, 0, .375, x + .075, 2.7, .525, mat.steel); col(x - .1, .35, x + .1, .55, 0); }
-    box(xm - .1, 2.55, .375, xm + 6.1, 2.7, .525, mat.steel);
-    for (const x of [xm, xm + 6]) box(x - .07, 2.55, .45, x + .07, 2.7, 3.95, mat.steel);
-    box(xm - .2, 2.7, .2, xm + 6.2, 2.78, 2.92, mat.roof);
-    for (let x = xm + .75; x < xm + 6; x += 1.5) box(x - .04, 2.62, .45, x + .04, 2.7, 2.9, mat.steel);   // correas
+    for (const x of [xm, xm + 6]) { box(x - .075, 0, -.625, x + .075, 2.7, -.475, mat.steel); col(x - .1, -.65, x + .1, -.45, 0); }
+    box(xm - .1, 2.55, -.625, xm + 6.1, 2.7, -.475, mat.steel);
+    for (const x of [xm, xm + 6]) box(x - .07, 2.55, -.55, x + .07, 2.7, 3.95, mat.steel);
+    box(xm - .2, 2.7, -.8, xm + 6.2, 2.78, 2.92, mat.roof);
+    for (let x = xm + .75; x < xm + 6; x += 1.5) box(x - .04, 2.62, -.55, x + .04, 2.7, 2.9, mat.steel);   // correas
     // cargador de 220 V en la fachada, junto al parqueadero (lado exterior del lote)
     const xe = xm === 15 ? 20.85 : 2.15;
     box(xe - .13, PLH + 1.1, 3.72, xe + .13, PLH + 1.5, 3.84, mat.black);
@@ -1125,6 +1126,45 @@ function parqueaderoYServicios() {
   tubo([[14.15, 15.05], [14.15, 3.1]]);                                                                                     // desagüe del BBQ
   tubo([[10.98, .75], [9.15, .75], [9.15, 4.7], [12.75, 4.7]]); tubo([[10.25, 4.7], [10.25, 13.3]]); tubo([[12.75, 4.7], [12.75, 13.3]]);   // agua tratada a las zanjas
   window.__sub = sub;
+}
+
+/* ===== AGUA LLUVIA: canales en los techos, tanque enterrado bajo el deck de atrás de Casa 1, bomba a los sanitarios y riego del huerto =====
+   Lo visible es poco (canales, bajantes, tapa, filtro y huerto); lo enterrado va en un grupo oculto que muestra el botón "Agua lluvia". */
+function aguaLluvia() {
+  const pvc = sm(0xe9ecef, { roughness: .5 }), canal = sm(0x50565e, { roughness: .45, metalness: .5 });
+  // canales: atrás en el techo alto (cae al fondo) y al frente en el techo bajo (cae a la calle); bajantes en las esquinas exteriores
+  for (const [a, b, xe] of [[14.1, 21.9, 21.75], [1.1, 8.9, 1.25]]) {
+    box(a, 5.26, 20.6, b, 5.42, 20.8, canal); box(a, 2.86, 2.72, b, 3.0, 2.9, canal);
+    box(xe - .055, 0, 20.62, xe + .055, 5.3, 20.73, pvc); box(xe - .055, 0, 2.74, xe + .055, 2.9, 2.85, pvc);
+  }
+  // tanque bajo el deck de atrás de Casa 1: tapa de registro, filtro de primeras aguas y bomba pequeña
+  box(20.75, .06, 22.15, 21.55, .085, 22.95, mat.black, { cast: false });
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .95, 12), pvc); fl.position.set(21.95, .5, 21.0); fl.castShadow = true; scene.add(fl);
+  box(17.3, .06, 22.08, 17.85, .45, 22.52, sm(0x3c6e91, { roughness: .4, metalness: .3 }));
+  // HUERTO en la bajada de atrás (detrás de Casa 1): 3 bancales en curva de nivel, con matas pequeñas
+  const tierra = sm(0x5a3e28, { roughness: 1 }), madera = mat.timber || mat.wood;
+  const mata = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.22, 0), sm(0x4f8f37, { roughness: .9, flatShading: true }), 3 * 16);
+  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(); let n = 0;
+  for (const zc of [27.1, 29.0, 30.9]) {
+    const y = terrainY(17, zc);
+    box(12.6, y - .2, zc - .6, 21.4, y + .3, zc + .6, madera); box(12.7, y + .3, zc - .5, 21.3, y + .33, zc + .5, tierra, { cast: false });
+    for (let k = 0; k < 16; k++) { const x = 13.1 + k * .53, sc = R(.7, 1.25); mm.compose(new THREE.Vector3(x, y + .45, zc + R(-.25, .25)), q, new THREE.Vector3(sc, sc * .8, sc)); mata.setMatrixAt(n++, mm); }
+  }
+  mata.instanceMatrix.needsUpdate = true; mata.castShadow = true; scene.add(mata);
+  // LO ENTERRADO (botón "Agua lluvia")
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const mk = (c, o) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), transparent: true, opacity: o, depthTest: false, depthWrite: false });
+  const mTq = mk(0x2bb3c0, .5), mLl = mk(0x1d97a6, .95), mWc = mk(0x8a4fbf, .95), mRi = mk(0x3f9b3a, .95);
+  const pz = (x0, y0, z0, x1, y1, z1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); me.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); me.renderOrder = 999; g.add(me); };
+  pz(18.0, -1.6, 21.0, 22.0, -.05, 23.0, mTq);
+  const tubo = (pts, m, dy = -.5) => { for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], y = terrainY((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) + dy;
+    pz(Math.min(a[0], b[0]) - .06, y - .06, Math.min(a[1], b[1]) - .06, Math.max(a[0], b[0]) + .06, y + .06, Math.max(a[1], b[1]) + .06, m); } };
+  tubo([[1.25, 2.8], [1.25, 20.45], [21.75, 20.45], [21.75, 2.8]], mLl);   // bajantes del frente y de atrás -> colector
+  tubo([[21.75, 20.45], [21.95, 20.45], [21.95, 21.3], [21.6, 21.3]], mLl);   // filtro de primeras aguas -> tanque
+  tubo([[18.0, 22.3], [17.55, 22.3], [17.55, 20.25], [17.775, 20.25], [17.775, 13.75]], mWc, -.35);   // bomba -> sanitarios de Casa 1
+  tubo([[17.55, 20.25], [5.225, 20.25], [5.225, 13.75]], mWc, -.35);                                    // bomba -> sanitarios de Casa 2
+  tubo([[19.0, 23.0], [19.0, 26.3], [17.0, 26.3], [17.0, 30.9]], mRi, -.4);                        // riego por gravedad al huerto
+  window.__lluvia = g;
 }
 
 </script>
@@ -1177,6 +1217,7 @@ const houses = [buildHouse('Casa 1', 15, true), buildHouse('Casa 2', 2, false)];
 for (let i = _n0; i < scene.children.length; i++) scene.children[i].position.y += PLH;   // las casas se apoyan sobre la placa (paso de PLH)
 pavilion(); // Casa 1 = izquierda vista desde la calle
 parqueaderoYServicios();
+aguaLluvia();
 
 /* ---------- cámara orbital con vistas predefinidas ---------- */
 const S = { t: new THREE.Vector3(11.5, 2.6, 12), r: 40, th: Math.PI, ph: 1.5, fov: 36 };
@@ -1187,6 +1228,7 @@ const VIEWS = {
   lateral:   { t: [11.5, 2.8, 12.5], th: -Math.PI / 2,     ph: 1.5,  fov: 34, w: 42, h: 12 },
   cenital:   { t: [11.5, 0, 12.5], th: Math.PI,            ph: .04,  fov: 34, w: 27, h: 30 },
   pozo:      { t: [11.5, -.4, 5.2], th: Math.PI + .55,     ph: .78,  fov: 38, w: 17, h: 15 },
+  lluvia:    { t: [14.5, -.8, 23.5], th: Math.PI / 2 + .25,  ph: .74,  fov: 42, w: 24, h: 18 },
   sendero:   { t: [3.5, -4.2, 42], th: Math.PI,           ph: 1.0,  fov: 55, w: 12, h: 12, rmax: 18 },   // por el sendero en guadua hacia el riachuelo
 };
 let mode = 'orbit', current = 'frontal', userZoom = false, tween = null;
@@ -1388,7 +1430,7 @@ const nightObjs = [], nightLights = [];
   for (let i = n0; i < scene.children.length; i++) { nightObjs.push(scene.children[i]); scene.children[i].visible = false; }
   const mk = (c, i, d, x, y, z) => { const l = new THREE.PointLight(new THREE.Color(c).convertSRGBToLinear(), i, d, 2); l.position.set(x, y, z); l.visible = false; scene.add(l); nightLights.push(l); };
   for (const h of houses) { mk(0xffd0a0, 3, 8, h.X(3), 2.5, 3.3); mk(0xffd0a0, 2.5, 7, h.X(3), 4.9, 20.0); }
-  mk(0xffe0b8, 3, 12, 11.5, 2.4, 9.5); mk(0x7fe8f0, 4, 10, 11.5, .7, 22.9);
+  mk(0xffe0b8, 3, 12, 11.5, 2.4, 9.5); mk(0x7fe8f0, 4, 10, 11.5, .7, PZ);
 })();
 const _N = {};
 function setNight(on) {
@@ -1449,6 +1491,29 @@ bar.insertAdjacentHTML('beforeend', '<i class="sep"></i>' + chip('pozo', 'pozo',
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'pozo') { e.stopPropagation(); setSub(!verSub); } }, true);
 const _sa3 = setActive; setActive = function (id) { _sa3(id); const b = bar.querySelector('[data-id="pozo"]'); if (b) b.classList.toggle('on', verSub); };
 window.__api.setSub = setSub;
+
+/* ===== AGUA LLUVIA: muestra el tanque enterrado, el colector, la línea a los sanitarios y el riego del huerto ===== */
+let verLl = false;
+function setLluvia(on) {
+  verLl = on; if (window.__lluvia) __lluvia.visible = on;
+  if (on && !__lluvia.userData.rot) {
+    const rot = (t, col, x, y, z) => { const c = document.createElement('canvas'), F = '600 24px system-ui,sans-serif'; let g = c.getContext('2d'); g.font = F;
+      const wt = Math.ceil(g.measureText(t).width) + 40; c.width = wt; c.height = 64; g = c.getContext('2d');
+      g.fillStyle = col; g.beginPath(); g.roundRect ? g.roundRect(4, 8, wt - 8, 48, 24) : g.rect(4, 8, wt - 8, 48); g.fill();
+      g.fillStyle = '#fff'; g.font = F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, wt / 2, 33);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(.6 * wt / 64, .6, 1); sp.position.set(x, y, z); sp.renderOrder = 1000; __lluvia.add(sp); };
+    rot('Tanque de agua lluvia', 'rgba(20,120,132,.94)', 20, 1.3, 22); rot('A los sanitarios', 'rgba(110,60,160,.94)', 11.5, 1.0, 20.25);
+    rot('Huerto (riego por gravedad)', 'rgba(52,120,48,.94)', 17, terrainY(17, 29) + 1.5, 29); __lluvia.userData.rot = 1;
+  }
+  const b = bar.querySelector('[data-id="lluvia"]'); if (b) b.classList.toggle('on', on);
+  if (on) goView('lluvia');
+  try { __api.renderOnce(); } catch (e) {}
+}
+ICON.lluvia = '<path d="M12 3c3 4 5.5 7 5.5 10a5.5 5.5 0 01-11 0C6.5 10 9 7 12 3z"/>';
+bar.insertAdjacentHTML('beforeend', chip('lluvia', 'lluvia', 'Agua lluvia'));
+bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'lluvia') { e.stopPropagation(); setLluvia(!verLl); } }, true);
+const _sa4 = setActive; setActive = function (id) { _sa4(id); const b = bar.querySelector('[data-id="lluvia"]'); if (b) b.classList.toggle('on', verLl); };
+window.__api.setLluvia = setLluvia;
 
 </script>
 </body>
