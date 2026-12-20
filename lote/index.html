@@ -292,6 +292,23 @@ function car(x, z) {
   for (const sz of [-.7, .7]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .12, .3), mat.light); l.position.set(2.27, .62, sz); g.add(l); }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(g); 
 }
+// sedán eléctrico tipo Tesla: carrocería baja y lisa, techo de vidrio, rines aerodinámicos
+function tesla(x, z, rot) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot;
+  const prof = pts => { const sh = new THREE.Shape(); pts.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); return sh; };
+  const ex = (pts, d, m, b) => { const me = new THREE.Mesh(new THREE.ExtrudeGeometry(prof(pts), { depth: d, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 4 }), m); me.position.z = -d / 2; g.add(me); return me; };
+  mat.tesla = mat.tesla || sm(0xa3121c, { roughness: .28, metalness: .45 });
+  ex([[-2.3, .3], [2.25, .3], [2.36, .46], [2.28, .64], [1.95, .76], [1.35, .86], [-1.9, .92], [-2.3, .84], [-2.36, .55]], 1.7, mat.tesla, .08);
+  ex([[1.4, .84], [.45, 1.33], [-.35, 1.4], [-1.35, 1.25], [-2.05, .95], [-2.05, .84]], 1.42, mat.carGlass, .07);
+  const rim = mat.teslaRim = mat.teslaRim || sm(0x9aa0a6, { roughness: .35, metalness: .7 });
+  for (const sx of [-1.42, 1.46]) for (const sz of [-.88, .88]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .25, 18), mat.tire); w.rotation.x = Math.PI / 2; w.position.set(sx, .34, sz); g.add(w);
+    const r = new THREE.Mesh(new THREE.CircleGeometry(.24, 14), rim); r.position.set(sx, .34, sz + Math.sign(sz) * .13); if (sz < 0) r.rotation.y = Math.PI; g.add(r);
+  }
+  for (const sz of [-.62, .62]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .42), mat.light); l.position.set(2.33, .6, sz); g.add(l); }
+  const tl = new THREE.Mesh(new THREE.BoxGeometry(.05, .06, 1.6), sm(0x8a0c12, { roughness: .4, emissive: 0x3a0306 })); tl.position.set(-2.4, .78, 0); g.add(tl);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(g);
+}
 function lounger(x, z) {
   box(x, .25, z, x + 1.9, .33, z + .7, mat.wood); box(x, .33, z, x + 1.3, .42, z + .7, mat.white);
   const b = box(x + 1.3, .33, z, x + 1.9, .42, z + .7, mat.white); if (b) { b.rotation.z = .0; }
@@ -305,7 +322,7 @@ function parasol(x, z) {
 function bollard(x, z) { box(x - .05, 0, z - .05, x + .05, .45, z + .05, mat.dark); box(x - .06, .45, z - .06, x + .06, .5, z + .06, mat.light); }
 
 /* ---------- Entorno + lote ---------- */
-const RIO_Z = 54.6, GUAD_Z = 31.6;   // riachuelo a ~30 m de donde termina la piscina; primera línea de guadual a ~7 m
+const RIO_Z = 54.6, GUAD_Z = 34.6;   // riachuelo a ~30 m de donde termina la piscina; primera línea de guadual a ~10 m
 function terrainY(x, z) {
   if (z <= 25) return 0; const d = z - 25, k = Math.min(1, d / 10), dg = GUAD_Z - 25;
   const base = d <= dg ? d * .15 : dg * .15 + (Math.min(z, RIO_Z) - GUAD_Z) * .5;
@@ -323,8 +340,10 @@ function buildBack() {
   // (sin muro de contención: el fondo queda abierto y se funde con el guadual)
   // guadual (bambú guadua): matas de culmos largos y arqueados, en la parte baja y a los lados
   const clumps = [];
-  // primera línea de guadual a 7 m de la piscina, con un claro detrás de la casa de la derecha (Casa 2) para el sendero
+  // primera línea de guadual a 10 m de la piscina; sigue a lo largo de ambos lados, más allá del lote, con un claro detrás de la casa de la derecha (Casa 2) para el sendero
   for (let x = -22; x <= 46; x += 4.4) { if (x > -.5 && x < 7.5) continue; clumps.push([x + R(-1, 1), GUAD_Z + 1.6 + R(0, 2.2)]); }
+  for (let x = -28; x >= -90; x -= 6.2) clumps.push([x + R(-1.5, 1.5), GUAD_Z + 1.6 + R(0, 3)]);     // sigue a lo largo hacia la izquierda
+  for (let x = 52; x <= 112; x += 6.2) clumps.push([x + R(-1.5, 1.5), GUAD_Z + 1.6 + R(0, 3)]);      // y hacia la derecha
   for (let i = 0; i < 6; i++) { clumps.push([-13 - R(0, 10), 38 + i * 3.4 + R(-1, 1)]); clumps.push([36 + R(0, 10), 38 + i * 3.4 + R(-1, 1)]); }
   for (let i = 0; i < 9; i++) { const x = -20 + i * 7.5 + R(-2, 2); if (Math.abs(x - 3.5) < 4) continue; clumps.push([x, rioZ(x) - 4 - R(0, 3)]); }   // orilla de acá
   for (let i = 0; i < 12; i++) { const x = -24 + i * 6.4 + R(-2, 2); clumps.push([x, rioZ(x) + 5 + R(0, 14)]); }                                   // al otro lado
@@ -376,13 +395,12 @@ function buildLot() {
   const ground = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.01; ground.receiveShadow = true; scene.add(ground);
   buildBack();
-  // calle y vereda
-  box(-120, -.02, -10, 150, 0, -1.8, mat.asphalt, { cast: false });
-  box(-120, 0, -1.8, 150, .1, 0, mat.stone, { cast: false });
-  for (let x = -40; x < 70; x += 5) box(x, 0, -6, x + 2.4, .005, -5.85, mat.white, { cast: false });
+  // carretera en grava (destapada): sin rayas ni andén; orilla de pasto hasta la cerca viva
+  box(-120, -.02, -10, 150, .02, -1.8, mat.gravel, { cast: false });
   // pisos del lote
   const lp = lagoonPts(); const N = lp.length;
-  box(.6, 0, .2, 22.4, .04, 4, mat.gravel, { cast: false });   // frente en grava (parqueaderos y acceso)
+  box(8, 0, 0, 15, .04, 4, mat.pavers);              // acceso pavimentado al frente
+  box(2, 0, 0, 8, .04, 4, mat.pavers); box(15, 0, 0, 21, .04, 4, mat.pavers);   // parqueaderos
   // PLACA DE CONCRETO (sube PLH sobre el terreno: la casa queda sobre ella, con un paso): cada casa descansa sobre una losa que sobresale 1 m por cada lado
   for (const xm of [2, 15]) { box(xm - 1, -.3, 3, xm + 7, PLH, 20, mat.concrete); }
   // CÉSPED entre las casas (franja central de 7 m): rayas de corte alternadas, bordillo de piedra, arbustos y flores
@@ -430,8 +448,8 @@ function buildLot() {
   // luces de camino
   for (let z = 2; z < 19; z += 3.4) { bollard(8.45, z); bollard(14.55, z); }
   for (const [x, z] of [[6.4, 20.3], [16.6, 20.3], [11.5, 25.4]]) bollard(x, z);
-  // autos (de frente a la casa, dos por casa)
-  car(3.4, 1.75); car(5.5, 1.75); car(17.5, 1.75); car(19.6, 1.75);
+  // un Tesla rojo por casa, bajo el techo del parqueadero (entra por el portón y queda de lado, mirando a la salida)
+  tesla(5, 1.9, 0); tesla(18, 1.9, Math.PI);
   // vegetación
   pinkTree(5.0, 24.4).scale.setScalar(.8); pinkTree(11.5, 24.4).scale.setScalar(.8);   // guayacanes rosados junto a la piscina y los juegos de la casa derecha
   for (let i = 0; i < 6; i++) pine(11.5, 5.2 + i * 1.7, R(.46, .54));   // pinos pequeños y tupidos
@@ -1165,11 +1183,11 @@ const S = { t: new THREE.Vector3(11.5, 2.6, 12), r: 40, th: Math.PI, ph: 1.5, fo
 const VIEWS = {
   frontal:   { t: [11.5, 2.8, 12], th: Math.PI,            ph: 1.47, fov: 34, w: 34, h: 12 },
   aerea:     { t: [11.5, 0.5, 14.5], th: Math.PI + .62,    ph: .85,  fov: 38, w: 42, h: 34 },
-  posterior: { t: [11.5, 1.6, 13], th: 0,                  ph: 1.16, fov: 62, w: 26, h: 10, rmax: 17.5 },   // cámara en el césped, antes del guadual
+  posterior: { t: [11.5, 1.6, 13], th: 0,                  ph: .98,  fov: 62, w: 26, h: 10, rmax: 17.5 },   // cámara en el césped, antes del guadual
   lateral:   { t: [11.5, 2.8, 12.5], th: -Math.PI / 2,     ph: 1.5,  fov: 34, w: 42, h: 12 },
   cenital:   { t: [11.5, 0, 12.5], th: Math.PI,            ph: .04,  fov: 34, w: 27, h: 30 },
   pozo:      { t: [11.5, -.4, 5.2], th: Math.PI + .55,     ph: .78,  fov: 38, w: 17, h: 15 },
-  sendero:   { t: [3.5, -7.5, 46], th: Math.PI,           ph: 1.1,  fov: 55, w: 12, h: 12, rmax: 22 },   // por el sendero en guadua hacia el riachuelo
+  sendero:   { t: [3.5, -4.2, 42], th: Math.PI,           ph: 1.0,  fov: 55, w: 12, h: 12, rmax: 18 },   // por el sendero en guadua hacia el riachuelo
 };
 let mode = 'orbit', current = 'frontal', userZoom = false, tween = null;
 function fitR(v) { const tv = Math.tan(v.fov * Math.PI / 360), asp = camera.aspect; return Math.max((v.w / 2) / (tv * asp), (v.h / 2) / tv, 8); }
