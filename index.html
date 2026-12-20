@@ -113,7 +113,8 @@
       msg.style.display = 'none';
       var snap = Object.assign({}, r[1], { cargando: !!cargando });
       rep = document.createElement('iframe'); rep.className = 'copia';
-      rep.srcdoc = r[0].replace('<head>', function () { return '<head><script>window.__OFF=' + JSON.stringify(snap).replace(/</g, '\\u003c') + '<\/script>'; });
+      // la copia es solo para ver: sin el modelo 3D (en el iPhone dos 3D a la vez agotan la memoria y Safari cierra la página)
+      rep.srcdoc = r[0].replace(/https:\/\/apps-jb\.github\.io\/lumina\/lote\/\?v=\d+/g, 'about:blank').replace('<head>', function () { return '<head><script>window.__OFF=' + JSON.stringify(snap).replace(/</g, '\\u003c') + '<\/script>'; });
       document.body.appendChild(rep);
       cargo.style.display = 'none';
     }).catch(function () { if (!cargando) { cargo.style.display = 'none'; aviso('Sin conexión. Conéctate a internet para ver tus rentas.'); } });
