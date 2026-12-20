@@ -34,7 +34,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1
 @media(min-width:760px){#hint{display:block}}
 #hint.off{opacity:0}
 .walking #hint{display:none}
-.paseando #walkbar{display:flex}.paseando #bar{display:none}.paseando #hint{display:none}
+.paseando #walkbar{display:flex}.paseando #bar{display:none}.paseando #hint{display:none}.paseando #joy{display:block}.paseando #room{display:block}
+#caminar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 64px);z-index:6;display:none;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;border:1px solid rgba(224,178,122,.6);background:var(--gold);color:#2a1d10;font:600 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#caminar svg{width:17px;height:17px}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .26s}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--mut);display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -47,6 +49,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1
 <div class="bar" id="bar"></div>
 <div class="bar" id="walkbar"></div>
 <div id="joy"><i></i></div>
+<button id="caminar" type="button"></button>
 <div id="fade"></div>
 <div id="msg">Tu navegador no permite WebGL.</div>
 <script>/**
@@ -1318,6 +1321,7 @@ canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointer
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (mode === 'walk') { P.yaw -= dx * .005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * .004)); return; }
+  if (mode === 'paseo') { paseo.yaw -= dx * .005; paseo.pitch = Math.max(-1, Math.min(1, paseo.pitch - dy * .004)); return; }
   tween = null;
   if (ptrs.size === 1) { S.th -= dx * .006; S.ph = Math.max(.04, Math.min(1.62, S.ph - dy * .005)); }
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastPinch) { S.r = Math.max(7, Math.min(110, S.r * lastPinch / d)); userZoom = true; } lastPinch = d; }
@@ -1496,13 +1500,13 @@ const _sa3 = setActive; setActive = function (id) { _sa3(id); const b = bar.quer
 window.__api.setSub = setSub;
 
 /* ===== RECORRIDO POR EL SENDERO: baja a pie desde el deck de Casa 2 por el sendero en guadua hasta el riachuelo (se puede pausar y salir) ===== */
-const paseo = { d: 0, pausa: false, curva: null, L: 0 };
+const paseo = { d: 0, pausa: false, curva: null, L: 0, yaw: 0, pitch: 0 };
 ICON.pausa = '<path d="M9 6v12M15 6v12"/>'; ICON.play = '<path d="M8 5l11 7-11 7z"/>';
 function barPaseo() {
   const fin = paseo.d >= paseo.L - .05;
-  wbar.innerHTML = chip('exit', 'exit', 'Salir', 'quit') + '<i class="sep"></i>' + (fin ? chip('otra', 'play', 'Repetir') : paseo.pausa ? chip('seguir', 'play', 'Seguir') : chip('pausa', 'pausa', 'Pausa'));
+  wbar.innerHTML = chip('exit', 'exit', 'Salir', 'quit') + '<i class="sep"></i>' + (fin ? chip('otra', 'play', 'Repetir') : paseo.pausa ? chip('seguir', 'play', 'Andar solo') : chip('pausa', 'pausa', 'Pausa'));
   wbar.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const id = b.dataset.id;
-    if (id === 'exit') goView('sendero'); else if (id === 'otra') { paseo.d = 0; paseo.pausa = false; barPaseo(); } else { paseo.pausa = id === 'pausa'; barPaseo(); } };
+    if (id === 'exit') goView('sendero'); else if (id === 'otra') { paseo.d = 0; paseo.yaw = 0; paseo.pitch = 0; paseo.pausa = false; barPaseo(); } else { paseo.pausa = id === 'pausa'; barPaseo(); } };
 }
 function entrarPaseo() {
   if (!paseo.curva) {
@@ -1512,25 +1516,34 @@ function entrarPaseo() {
   const fade = document.getElementById('fade'); fade.style.opacity = 1;
   setTimeout(() => {
     if (mode === 'walk') exitWalk(true);
-    mode = 'paseo'; tween = null; paseo.d = 0; paseo.pausa = false; camera.near = .05; camera.fov = walkFov(); camera.updateProjectionMatrix();
+    mode = 'paseo'; tween = null; paseo.d = 0; paseo.pausa = false; paseo.yaw = 0; paseo.pitch = 0; camera.near = .05;
+    document.getElementById('room').textContent = 'Sendero en guadua · usa el control para caminar'; document.getElementById('caminar').style.display = 'none'; camera.fov = walkFov(); camera.updateProjectionMatrix();
     document.body.classList.add('paseando'); barPaseo(); fade.style.opacity = 0;
   }, 260);
 }
-function salirPaseo() { mode = 'orbit'; document.body.classList.remove('paseando'); camera.near = .1; camera.fov = S.fov; camera.updateProjectionMatrix(); }
+function salirPaseo() { mode = 'orbit'; joy.x = joy.y = 0; document.getElementById('room').textContent = ''; document.body.classList.remove('paseando'); camera.near = .1; camera.fov = S.fov; camera.updateProjectionMatrix(); }
 const _pv = new THREE.Vector3(), _pa = new THREE.Vector3();
 const altoPiso = (x, z) => z < LOT_Z ? .06 : terrainY(x, z) + .08;
 function updatePaseo(dt) {
-  const fin0 = paseo.d >= paseo.L - .05;
-  if (!paseo.pausa) paseo.d = Math.min(paseo.L, paseo.d + 1.1 * dt);
-  if (!fin0 && paseo.d >= paseo.L - .05) barPaseo();
+  const fin0 = paseo.d >= paseo.L - .05, pausa0 = paseo.pausa;
+  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y;
+  paseo.yaw -= (joy.x + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0)) * 1.4 * dt;
+  if (Math.abs(f) > .08) { paseo.pausa = true; paseo.d = Math.max(0, Math.min(paseo.L, paseo.d + f * (keys.shift ? 3 : 1.7) * dt)); }   // camina con el control
+  else if (!paseo.pausa) paseo.d = Math.min(paseo.L, paseo.d + 1.1 * dt);                                                              // o anda solo
+  if (paseo.pausa !== pausa0 || fin0 !== (paseo.d >= paseo.L - .05)) barPaseo();
   paseo.curva.getPointAt(paseo.d / paseo.L, _pv);
   const dA = Math.min(paseo.L, paseo.d + 3.2); paseo.curva.getPointAt(dA / paseo.L, _pa);
   if (dA - paseo.d < 3) { const t = paseo.curva.getTangentAt(1); _pa.set(_pv.x + t.x * 3, 0, _pv.z + t.z * 3); }
-  camera.position.set(_pv.x, altoPiso(_pv.x, _pv.z) + 1.62, _pv.z);
-  camera.lookAt(_pa.x, altoPiso(_pa.x, _pa.z) + 1.25, _pa.z);
+  const y0 = altoPiso(_pv.x, _pv.z) + 1.62, dx = _pa.x - _pv.x, dz = _pa.z - _pv.z, h = Math.hypot(dx, dz) || 1;
+  const yaw = Math.atan2(dx, dz) + paseo.yaw, pit = Math.atan2(altoPiso(_pa.x, _pa.z) + 1.25 - y0, h) + paseo.pitch, cp = Math.cos(pit);
+  camera.position.set(_pv.x, y0, _pv.z);
+  camera.lookAt(_pv.x + Math.sin(yaw) * cp, y0 + Math.sin(pit), _pv.z + Math.cos(yaw) * cp);
 }
 bar.querySelector('[data-id="walk1"]').insertAdjacentHTML('afterend', chip('paseo', 'walk', 'Recorrido sendero', 'gold'));
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'paseo') { e.stopPropagation(); entrarPaseo(); } }, true);
+{ const cb = document.getElementById('caminar'); cb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICON.walk + '</svg>Caminar por el sendero';
+  cb.addEventListener('click', e => { e.stopPropagation(); entrarPaseo(); });
+  const _sa5 = setActive; setActive = function (id) { _sa5(id); cb.style.display = id === 'sendero' && mode !== 'paseo' ? 'flex' : 'none'; }; }
 window.__api.paseo = paseo; window.__api.entrarPaseo = entrarPaseo; window.__api.updatePaseo = updatePaseo;
 
 /* ===== AGUA LLUVIA: muestra el tanque enterrado, el colector, la línea a los sanitarios y el riego del huerto ===== */
