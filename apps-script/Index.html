@@ -156,6 +156,8 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 #tt{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:8px;font:600 12px system-ui;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
 #tt.on{opacity:1}
 .ro input,.ro select{pointer-events:none;opacity:.75}
+.pesos{position:relative}.pesos>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font:600 16px system-ui;pointer-events:none}
+.pesos>input{padding-left:27px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 .two{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:760px){.two{grid-template-columns:1fr 1fr}.two .card{margin:0}}
 .note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:8px 0}
 .reg-top .reg-big{font-size:28px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-top:2px}.reg-top .reg-big small{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
@@ -206,6 +208,47 @@ document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = n => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(+n || 0)).toLocaleString('es-CO');
+/* valores en pesos en los formularios: se ven como 1.250.000 mientras se escriben y al guardar sale el número limpio.
+   Una sola función para toda la app: cualquier campo de dinero se arma con campoPesos y se lee con aNum. */
+const miles = t => t.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function partesPesos(t) {   // texto escrito → { neg, ent, dec, coma }: el punto es de miles y la coma de centavos
+  t = String(t ?? '').trim(); const neg = /^[-−]/.test(t), i = t.indexOf(',');
+  const ent = (i < 0 ? t : t.slice(0, i)).replace(/\D/g, '').replace(/^0+(?=\d)/, ''), dec = i < 0 ? '' : t.slice(i + 1).replace(/\D/g, '').slice(0, 2);
+  return { neg, ent, dec, coma: i >= 0 };
+}
+function aNum(t) {   // '1.250.000' → 1250000 · '1.250,5' → 1250.5 · '' → ''
+  if (typeof t === 'number') return isFinite(t) ? t : '';
+  const p = partesPesos(t); if (!p.ent && !p.dec) return '';
+  const n = +((p.ent || '0') + (p.dec ? '.' + p.dec : ''));
+  return p.neg ? -n : n;
+}
+function pesosTxt(v) {   // número (o texto) → '1.250.000' para mostrarlo dentro del campo
+  if (v === '' || v == null) return '';
+  let n = typeof v === 'number' ? v : (/^-?\d+(\.\d+)?$/.test(String(v).trim()) ? +v : aNum(v));
+  if (n === '' || !isFinite(n)) return String(v);
+  n = Math.round(n * 100) / 100; const [e, d] = Math.abs(n).toString().split('.');
+  return (n < 0 ? '-' : '') + miles(e) + (d ? ',' + d : '');
+}
+const campoPesos = (id, name, v, extra = '') =>
+  `<div class="pesos"><span aria-hidden="true">$</span><input id="${id}" name="${name}" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" data-pesos value="${esc(pesosTxt(v))}" ${extra}></div>`;
+function formatoPesos(el, ev) {   // pone los puntos mientras se escribe sin que el cursor salte
+  let v = el.value, pos = el.selectionStart == null ? v.length : el.selectionStart;
+  const cuenta = t => (t.match(/[\d,]/g) || []).length, prev = el._prev ?? el.defaultValue;
+  if (ev && /^delete/.test(ev.inputType || '') && cuenta(v) === cuenta(prev) && v.length < prev.length) {   // borró un punto: borra el número de al lado
+    const atras = ev.inputType === 'deleteContentBackward';
+    let j = pos; if (atras) { j = pos - 1; while (j >= 0 && !/\d/.test(v[j])) j--; } else { while (j < v.length && !/\d/.test(v[j])) j++; }
+    if (j >= 0 && j < v.length) { v = v.slice(0, j) + v.slice(j + 1); pos = j; }
+  }
+  const antes = cuenta(v.slice(0, pos));
+  const p = partesPesos(v);
+  const nuevo = (p.neg ? '-' : '') + (p.ent || p.coma ? miles(p.ent || '0') : '') + (p.coma ? ',' + p.dec : '');
+  el._prev = nuevo;
+  if (nuevo === el.value) return;
+  el.value = nuevo;
+  let i = 0, c = 0; while (i < nuevo.length && c < antes) { if (/[\d,]/.test(nuevo[i])) c++; i++; }
+  if (antes === 0) i = p.neg ? 1 : 0;
+  try { if (document.activeElement === el) el.setSelectionRange(i, i); } catch (e) {}
+}
 const corto = n => { n = Math.round(+n || 0); const a = Math.abs(n); return a >= 1e6 ? (+(n / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)).toLocaleString('es-CO') + 'M' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
 const PRESUPUESTO_OBRA = 131000000;   // con cuánto se contaba para la obra mientras Julián no guarde otro valor (pestaña ObraPresupuesto)
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -729,20 +772,20 @@ function formDinero() {
   const din = dineroObra();
   S.form = { t: '_dinero' };
   abrir(`<form id="frm"><h2>💰 Dinero de la obra</h2>
-    <label for="f-total">Dinero con el que contábamos (total)</label><input id="f-total" name="total" type="number" inputmode="numeric" step="any" value="${din.total}">
-    <label for="f-pres">Dinero presupuestado</label><input id="f-pres" name="pres" type="number" inputmode="numeric" step="any" value="${din.pres == null ? '' : din.pres}" placeholder="Escribe el presupuesto">
+    <label for="f-total">Dinero con el que contábamos (total)</label>${campoPesos('f-total', 'total', din.total)}
+    <label for="f-pres">Dinero presupuestado</label>${campoPesos('f-pres', 'pres', din.pres == null ? '' : din.pres, 'placeholder="Escribe el presupuesto"')}
     <div class="note">Solo tú puedes cambiar estos valores. Los demás los ven.</div>
     <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">✓ Guardar</button></div></form>`);
 }
 function guardarDinero(ev) {
   ev.preventDefault();
-  const tot = $('#f-total').value.trim(), pres = $('#f-pres').value.trim();
+  const tot = aNum($('#f-total').value), pres = aNum($('#f-pres').value);
   if (tot === '') return toast('Falta: dinero con el que contábamos');
-  if (+tot < 0 || (pres !== '' && +pres < 0)) return toast('Los valores no pueden ser negativos');
+  if (tot < 0 || (pres !== '' && pres < 0)) return toast('Los valores no pueden ser negativos');
   const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
-  enviar(['dineroObra', +tot, pres === '' ? '' : +pres], () => {
+  enviar(['dineroObra', tot, pres], () => {
     const rows = S.d[OP] = (S.d[OP] || []).filter(r => r.id !== 'total' && r.id !== 'presupuesto');
-    rows.push({ id: 'total', Tipo: 'Total', valor: +tot }, { id: 'presupuesto', Tipo: 'Presupuesto', valor: pres === '' ? '' : +pres });
+    rows.push({ id: 'total', Tipo: 'Total', valor: tot }, { id: 'presupuesto', Tipo: 'Presupuesto', valor: pres });
   }, 'Guardado ✓');
 }
 
@@ -833,7 +876,7 @@ function campo([k, tipo], v) {
   if (tipo === 'ent') return lab + `<select id="f-${k}" name="${k}">${opts(S.d.Entidades.map(e => [e.ID, e.Bancos]), v)}</select>`;
   if (tipo.startsWith('sel:')) return lab + `<select id="f-${k}" name="${k}">${opts(tipo.slice(4).split('|').map(o => [o, o]), v)}</select>`;
   if (tipo === 'bool') return lab + `<select id="f-${k}" name="${k}">${opts([['TRUE','Sí'],['FALSE','No']], v === '' ? 'TRUE' : String(v).toUpperCase())}</select>`;
-  if (tipo === 'num') return lab + `<input id="f-${k}" name="${k}" type="number" inputmode="decimal" step="any" value="${esc(v)}">`;
+  if (tipo === 'num') return lab + campoPesos('f-' + k, k, v);
   if (tipo === 'date') return lab + `<input id="f-${k}" name="${k}" type="date" value="${esc(v)}">`;
   if (tipo === 'periodo') { const y = +String(v).slice(0,4) || +hoy().slice(0,4), m = String(v).slice(5,7), c = cerrados();
     return lab + `<div class="filt" style="margin:0"><select id="f-${k}" name="${k}_m">${MESES.map((n, i) => { const mm = String(i + 1).padStart(2, '0'); return `<option value="${mm}" ${mm === m ? 'selected' : ''}>${n}${c.has(y + '-' + mm) ? ' 🔒' : ''}</option>`; }).join('')}</select>
@@ -876,8 +919,8 @@ function autollenar(e) {
   const a = by('Apartamentos', e.target.value), i = S.d.Inquilinos.find(x => x.Apartamento === a.ID && isTrue(x.Activo));
   const f = $('#frm');
   if (i) f.Inquilino.value = i.ID;
-  f.ValorEsperado.value = a.Canon || '';
-  if (!f.ValorPagado.value) f.ValorPagado.value = a.Canon || '';
+  f.ValorEsperado.value = pesosTxt(a.Canon);
+  if (!f.ValorPagado.value) f.ValorPagado.value = pesosTxt(a.Canon);
 }
 
 function fotoADataUrl(file) {   // achica la foto para que suba rápido
@@ -892,7 +935,7 @@ async function guardar(ev) {
   const { t, id } = S.form, f = $('#frm'), o = {};
   F[t].forEach(([k, tipo]) => { if (tipo === 'foto') return;
     if (tipo === 'periodo') { o[k] = f[k + '_y'].value + '-' + f[k + '_m'].value + '-01'; return; }
-    let x = f[k].value.trim(); if (tipo === 'num') x = x === '' ? '' : +x; if (tipo === 'bool') x = x === 'TRUE'; o[k] = x; });
+    let x = f[k].value.trim(); if (tipo === 'num') x = aNum(x); if (tipo === 'bool') x = x === 'TRUE'; o[k] = x; });
   const req = { PagosArriendos: ['Apartamento','ValorPagado','MetodoPago'], GastosConstruccion: ['concepto','valor'], Gastos: ['Fecha','concepto','valor','Entidad'],
     Cuenta: ['Fecha','Tipo','Concepto','Valor','Entidad'], Apartamentos: ['Apartamento'], Inquilinos: ['Nombre'], ObraPresupuesto: ['Descripcion','valor'] }[t] || [];
   const falta = req.find(k => o[k] === '' || o[k] == null);
@@ -936,18 +979,18 @@ function formCierre() {
   S.form = { t: '_dist' };
   abrir(`<form id="frm"><h2>Cerrar ${mesTxt(mes)}</h2>
     <div class="row"><div class="t">Utilidad del mes</div><span class="amt">${money(c.utilidad)}</span></div>
-    <label for="f-fondo">1. Traslado al fondo de emergencias (obligatorio, 10% sugerido)</label><input id="f-fondo" name="fondo" type="number" inputmode="numeric" value="${c.fondo}">
+    <label for="f-fondo">1. Traslado al fondo de emergencias (obligatorio, 10% sugerido)</label>${campoPesos('f-fondo', 'fondo', c.fondo)}
     <label for="f-ent">Sale de la cuenta (entra al Bolsillo Nu)</label><select id="f-ent" name="ent">${S.d.Entidades.map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)}</option>`).join('')}</select>
     <label>2. Reparto a socios</label><div id="rep"></div>
     <div class="note">Al cerrar, el mes queda bloqueado 🔒.</div>
     <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">🔒 Cerrar mes</button></div></form>`);
-  const pinta = () => { const fondo = +$('#f-fondo').value || 0, rep = c.utilidad - fondo;
+  const pinta = () => { const fondo = +aNum($('#f-fondo').value) || 0, rep = c.utilidad - fondo;
     $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join(''); };
   $('#f-fondo').oninput = pinta; pinta();
 }
 async function cerrarMes(ev) {
   ev.preventDefault();
-  const fondo = +$('#f-fondo').value || 0;
+  const fondo = +aNum($('#f-fondo').value) || 0;
   if (fondo <= 0) return toast('El traslado al fondo es obligatorio');
   const b = $('#save'); b.disabled = true; b.textContent = 'Cerrando…';
   try { await call('distribuir', mesSel(), fondo, $('#f-ent').value); cerrar(); toast('Mes cerrado 🔒'); await load(); }
@@ -1018,6 +1061,7 @@ document.addEventListener('change', e => {
   else if (e.target.name === 'admin' && $('#u-perm')) $('#u-perm').hidden = e.target.checked;
   else autollenar(e);
 });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.pesos !== undefined) formatoPesos(e.target, e); }, true);
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
 /* globo con el valor al pasar el dedo o el mouse por una barra */
 function globo(el) { const t = $('#tt'); if (!el) { t.classList.remove('on'); return; }
