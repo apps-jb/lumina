@@ -203,6 +203,7 @@ document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>
 <script>/* el mismo cálculo que usa el servidor al cerrar el mes (viene de Code.gs) */
 <?!= calcDistribucion + '\n' + pct_ ?>
 </script>
+<?!= HtmlService.createHtmlOutputFromFile('Presupuesto').getContent() ?>
 <script>
 /* OJO: Google borra todo lo que parezca comentario (barra-asterisco) aunque esté dentro de un texto: no escribir eso en textos */
 const $ = s => document.querySelector(s);
@@ -429,6 +430,7 @@ const lote = () => `<div id="lote-fr" style="position:relative;width:100%;aspect
     <div style="flex:1;min-width:140px"><div class="lbl">Planos 2D</div><div class="s">Plantas, fachadas, estructura, aguas y luz (PDF)</div></div>
     <button type="button" class="btn ghost" onclick="verPlanos()">👁 Ver</button>
     <button type="button" class="btn" onclick="compartirPlanos(this)">📤 Compartir</button></div>
+  ${tarjetaPresupuesto()}
   <p class="s" style="text-align:center;margin:6px 0 0">El 3D y los planos necesitan internet</p>`;
 const BASE_L = 'https://apps-jb.github.io/lumina/lote/';
 const PLANOS = BASE_L + 'Planos_Casas_Gemelas.pdf?v=15';
@@ -516,7 +518,7 @@ window.__vista = () => {
     filtros: S.filtros, y: Math.round(scrollY),
     form: hoja && $('#frm') && S.form && F[S.form.t] && S.form.id ? [S.form.t, S.form.id] : null,
     avisos: !!(hoja && !$('#frm') && $('#sheet-in h2') && $('#sheet-in h2').textContent === 'Avisos'),
-    menu: !$('#drawer').hidden };
+    menu: !$('#drawer').hidden, pres: !!(document.getElementById('ov-l') && document.getElementById('ov-l').dataset.pl) };
 };
 function ponerVista(v) {
   if (!v || typeof v !== 'object' || !S.d || S.login) return;
@@ -530,6 +532,7 @@ function ponerVista(v) {
   if (Array.isArray(v.form) && F[v.form[0]] && S.d[v.form[0]] && S.d[v.form[0]].some(r => ID(r) === v.form[1])) form(v.form[0], v.form[1]);
   else if (v.avisos === true) abrirAvisos();
   if (v.menu === true) abrirMenu();
+  if (v.pres === true && verTab('lote')) abrirPresupuesto();
 }
 addEventListener('message', e => {
   if (window.__OFF || e.origin !== 'https://apps-jb.github.io' || !e.data || e.data.lumina !== 'vista') return;

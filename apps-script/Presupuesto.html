@@ -1,0 +1,407 @@
+<style>
+/* presupuesto de la obra (pestaña Lote) */
+.pl-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pl-card .t{flex:1;min-width:150px}.pl-card .pl-v{font-size:17px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;margin-top:1px}
+.pl-sc{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 20px}
+.pl-w{max-width:760px;margin:0 auto}
+.pl-hero{padding:16px}.pl-hero .big{font-variant-numeric:tabular-nums}
+.pl-vs{margin-top:12px;font-size:12.5px;opacity:.9}.pl-vs b{white-space:nowrap}
+.pl-c{padding:12px}
+.pl-ch{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.pl-ch .t{flex:1;min-width:0}.pl-ch .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-ch .s{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-ch .amt{font-size:14px}.pl-chev{color:var(--muted);font-size:18px;transition:transform .2s;flex:none;width:12px;text-align:center}
+.pl-c.on .pl-chev{transform:rotate(90deg)}
+.pl-cb:empty{display:none}.pl-cb{margin-top:10px}
+.pl-it{padding:10px 0;border-top:1px solid var(--line)}
+.pl-hd{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}
+button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
+.pl-n{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:1.3}.pl-n i{font-style:normal;font-size:11px;opacity:.55;margin-left:4px}
+.pl-hd .amt{font-size:13.5px}.pl-hd .amt.no{color:var(--muted);font-weight:600}
+.pl-d{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
+.pl-in{display:flex;align-items:center;gap:6px;margin-top:8px}
+.pl-q{position:relative;flex:0 0 108px;margin:0}
+.pl-q input{padding:9px 10px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.pl-q span{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:600 11.5px system-ui;color:var(--muted);pointer-events:none;white-space:nowrap}
+.pl-x{color:var(--muted);font-weight:700;flex:none}
+.pl-in .pesos{flex:1;min-width:0}.pl-in .pesos input{padding-top:9px;padding-bottom:9px}
+.pl-mo{padding:12px 0 2px;border-top:1px solid var(--line)}.pl-mo .pesos{margin-top:8px}
+.pl-cf{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.pl-cf .btn{min-height:34px;padding:7px 12px;font-size:12.5px}
+.pl-c input:disabled{opacity:1;-webkit-text-fill-color:var(--ink);color:var(--ink);background:transparent;border-color:transparent}
+.pl-c .pesos input:disabled::placeholder{-webkit-text-fill-color:var(--muted);color:var(--muted)}
+.pl-ft{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.pl-ft .s{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-ft .s.w{color:var(--warn);font-weight:600}
+#pl-hoja{position:absolute;inset:0;z-index:2;background:rgba(10,12,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.pl-hoja-in{background:var(--card);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+.pl-hoja-in h2{margin:0 0 2px;font-size:18px}.pl-hoja-in .s{color:var(--muted);font-size:13px}
+.pl-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:760px){#pl-hoja{align-items:center}.pl-hoja-in{border-radius:18px}}
+@media (max-width:360px){.pl-sc{padding:10px 8px 18px}.pl-c{padding:11px 10px}.pl-q{flex-basis:100px}}
+</style>
+<script>
+// Presupuesto de la obra (pestaña Lote): materiales con cantidades sacadas de los planos (anteproyecto) y mano de obra por concepto.
+// Julián (administrador) pone los precios; la app suma cada concepto y el total. Se guarda en la pestaña PresupuestoLote de la hoja
+// y queda en la copia del aparato para verlo sin internet. Lo que se escribe sin guardar también queda en el aparato (borrador).
+// Ojo: todos los nombres de aquí empiezan con PL o pl para no chocar con los del script principal.
+const PL_BASE = [
+  ['pre', 'Preliminares y excavación', '🚜', [
+    ['Alquiler de retroexcavadora', 'h', 24, 'Zapatas, vigas de amarre, pozo séptico, tanque de lluvia y piscina'],
+    ['Volqueta para retirar tierra', 'viaje', 14, '≈ 120 m³ de excavación; una parte se usa de relleno'],
+    ['Estacas, hilo y cal para el replanteo', 'global', 1, 'Trazado de las casas en el lote']]],
+  ['cim', 'Cimentación', '⛏️', [
+    ['Concreto 3.000 psi', 'm³', 21, '32 zapatas de 1,0 × 1,0 × 0,4 m y 84 m de viga de amarre de 0,3 × 0,3 m'],
+    ['Concreto pobre (solado)', 'm³', 3, '5 cm bajo zapatas y vigas'],
+    ['Varilla corrugada 1/2" × 6 m', 'und', 180, 'Parrillas de zapatas y vigas de amarre'],
+    ['Varilla 3/8" × 6 m (flejes)', 'und', 105, 'Estribos cada 15 cm en las vigas de amarre'],
+    ['Alambre negro', 'kg', 50, '']]],
+  ['pla', 'Placa de piso', '🟫', [
+    ['Recebo compactado (base)', 'm³', 61, '20 cm bajo las 2 placas de 8 × 17 m y la zona BBQ'],
+    ['Plástico negro (contra la humedad)', 'm²', 320, ''],
+    ['Malla electrosoldada 6 × 2,35 m', 'und', 24, ''],
+    ['Concreto 3.000 psi', 'm³', 44, 'Placas de 15 cm (2 × 136 m², sobresalen 1 m) y BBQ de 10 cm (33 m²)'],
+    ['Formaleta de borde (alquiler)', 'ml', 112, 'Borde de las 2 placas y la zona BBQ']]],
+  ['est', 'Estructura metálica', '🏗️', [
+    ['Tubo estructural 150 × 150 mm × 6 m (columnas)', 'und', 26, '32 columnas ≈ 141 m: perimetrales hasta la cubierta, interiores hasta el entrepiso'],
+    ['Perfil para vigas (IPE 200 o tubo 100 × 200) × 6 m', 'und', 48, '≈ 263 m de vigas: casas, balcones, techo BBQ y parqueaderos'],
+    ['Placa base con 4 pernos de anclaje', 'und', 32, 'Una por columna'],
+    ['Soldadura 7018', 'kg', 60, ''],
+    ['Anticorrosivo', 'galón', 16, '≈ 240 m² de acero a dos manos'],
+    ['Esmalte de acabado', 'galón', 16, ''],
+    ['Discos de corte y pulido', 'und', 30, '']]],
+  ['ent', 'Entrepiso y escalera', '🪜', [
+    ['Lámina colaborante (steel deck)', 'm²', 94, 'Suite de 6 × 6 m y balcón de 1,4 m en cada casa'],
+    ['Perfil C 150 mm × 6 m (viguetas)', 'und', 10, ''],
+    ['Conectores de cortante', 'und', 120, ''],
+    ['Malla electrosoldada 6 × 2,35 m', 'und', 7, ''],
+    ['Concreto 3.000 psi', 'm³', 12, 'Losa de 10 cm (9 m³) y núcleo de escalera en concreto (3 m³)'],
+    ['Varilla 1/2" × 6 m (escalera)', 'und', 40, ''],
+    ['Pasamanos de escalera', 'ml', 10, ''],
+    ['Baranda del balcón (vidrio o metálica)', 'ml', 18, '6 m + 2 × 1,4 m por casa']]],
+  ['mur', 'Muros', '🧱', [
+    ['Bloque o ladrillo', 'und', 5250, '≈ 400 m² de muro (fachadas, suites e interiores) a 12,5 por m² y 5 % de desperdicio'],
+    ['Cemento gris 50 kg (pega)', 'bulto', 100, ''],
+    ['Arena de pega', 'm³', 12, ''],
+    ['Varilla 3/8" × 6 m (dovelas y amarres)', 'und', 60, '']]],
+  ['cub', 'Cubierta', '🏠', [
+    ['Teja termoacústica', 'm²', 305, 'Techos de una agua de las casas (≈ 244 m²) y del BBQ (33 m²), con traslapo'],
+    ['Teja metálica (parqueaderos)', 'm²', 52, '2 techos de 6,4 × 3,7 m'],
+    ['Perfil C 100 × 50 × 6 m (correas)', 'und', 60, 'Correas cada metro'],
+    ['Tornillo autoperforante con arandela', 'und', 2200, ''],
+    ['Flanches y remates', 'ml', 120, ''],
+    ['Silicona o sellante', 'tubo', 12, '']]],
+  ['cie', 'Cielo raso', '⬜', [
+    ['Placa de drywall 1,22 × 2,44 m', 'und', 93, '≈ 252 m² de techo por dentro en las 2 casas'],
+    ['Perfilería (paral, canal, omega) × 2,44 m', 'und', 310, ''],
+    ['Tornillo para drywall', 'caja', 7, 'Cajas de 1.000'],
+    ['Masilla para juntas', 'cuñete', 9, ''],
+    ['Cinta de papel', 'rollo', 6, '']]],
+  ['pin', 'Pañetes y pintura', '🎨', [
+    ['Cemento gris 50 kg (pañete)', 'bulto', 160, '≈ 800 m² de muro pañetado por dentro y por fuera'],
+    ['Arena de revoque', 'm³', 20, ''],
+    ['Estuco', 'bulto', 40, ''],
+    ['Pintura vinilo para interiores', 'cuñete', 16, 'Muros y techos por dentro, dos manos'],
+    ['Pintura para exteriores', 'cuñete', 6, 'Fachadas']]],
+  ['pis', 'Pisos y enchapes', '🔳', [
+    ['Porcelanato para piso', 'm²', 277, '252 m² de pisos (2 casas con suite) + 10 % de cortes'],
+    ['Pegante para porcelanato 25 kg', 'bulto', 70, ''],
+    ['Boquilla 2 kg', 'bolsa', 55, ''],
+    ['Enchape de baños y cocina', 'm²', 56, '4 duchas y el salpicadero de las 2 cocinas'],
+    ['Guardaescoba', 'ml', 300, ''],
+    ['Escalones (huella y contrahuella)', 'und', 30, '15 por escalera']]],
+  ['ven', 'Ventanas y puertas', '🪟', [
+    ['Ventanería en aluminio y vidrio', 'm²', 124, 'Ventanas y ventanales de las fachadas de las 2 casas'],
+    ['Puerta principal', 'und', 2, ''],
+    ['Puerta de vidrio al patio', 'und', 2, ''],
+    ['Puertas interiores con marco', 'und', 10, 'Habitaciones, baños y lavandería'],
+    ['Cerraduras y manijas', 'und', 14, ''],
+    ['División de baño en vidrio templado', 'und', 4, '']]],
+  ['coc', 'Cocina y carpintería', '🍳', [
+    ['Cocina integral (muebles bajos y altos)', 'ml', 14, '≈ 7 m por casa'],
+    ['Mesón en cuarzo o granito', 'ml', 18, 'Cocinas e islas'],
+    ['Isla de cocina', 'und', 2, ''],
+    ['Closets', 'ml', 10, ''],
+    ['Muebles de baño', 'und', 4, '']]],
+  ['hid', 'Agua y desagües', '🚿', [
+    ['Tubo PVC presión 1/2" × 6 m (agua fría)', 'und', 22, '≈ 120 m en las 2 casas y el BBQ'],
+    ['Tubo CPVC 1/2" × 6 m (agua caliente)', 'und', 10, ''],
+    ['Tubo PVC sanitario 2" × 6 m', 'und', 10, ''],
+    ['Tubo PVC sanitario 4" × 6 m', 'und', 12, 'De las casas y el BBQ hasta el pozo séptico'],
+    ['Accesorios PVC y CPVC (codos, tees, uniones)', 'global', 1, ''],
+    ['Soldadura y limpiador PVC', '1/4 gal', 10, ''],
+    ['Llaves de paso y registros', 'und', 10, ''],
+    ['Cajas de inspección', 'und', 5, ''],
+    ['Medidor y acometida de acueducto', 'und', 2, 'Uno por casa'],
+    ['Calentador de agua', 'und', 2, ''],
+    ['Sanitario', 'und', 4, ''],
+    ['Lavamanos con grifería', 'und', 4, ''],
+    ['Grifería de ducha', 'und', 4, ''],
+    ['Lavaplatos con grifería', 'und', 3, '2 cocinas y el BBQ'],
+    ['Lavadero', 'und', 2, ''],
+    ['Rejillas de piso', 'und', 10, '']]],
+  ['sep', 'Pozo séptico', '🛢️', [
+    ['Pozo séptico prefabricado de 2 cámaras (≈ 3.000 L)', 'und', 1, 'Para las 2 casas, bajo el acceso central del frente'],
+    ['Filtro anaerobio FAFA prefabricado', 'und', 1, ''],
+    ['Caja de distribución', 'und', 1, ''],
+    ['Tubo PVC perforado 4" × 6 m', 'und', 4, '2 zanjas de ≈ 8 m en el jardín central'],
+    ['Grava 3/4" para las zanjas', 'm³', 5, ''],
+    ['Geotextil', 'm²', 40, ''],
+    ['Tapas de inspección', 'und', 3, '']]],
+  ['llu', 'Agua lluvia', '🌧️', [
+    ['Canal (lámina galvanizada o PVC)', 'ml', 32, 'Borde bajo de los 2 techos de cada casa'],
+    ['Bajante PVC 3" × 6 m', 'und', 4, 'En las 4 esquinas exteriores'],
+    ['Tubo PVC 4" × 6 m (colector enterrado)', 'und', 10, '≈ 56 m alrededor de las casas hasta el tanque'],
+    ['Filtro de primeras aguas', 'und', 1, ''],
+    ['Tanque subterráneo de 10.000 L', 'und', 1, 'Bajo el deck de atrás de la Casa 1'],
+    ['Bomba presurizadora 1/2 HP', 'und', 1, 'Lleva el agua lluvia a los sanitarios'],
+    ['Tubo PVC presión 1/2" × 6 m (a sanitarios)', 'und', 5, ''],
+    ['Manguera de riego 1" al huerto', 'm', 12, ''],
+    ['Arena para la cama del tanque', 'm³', 2, '']]],
+  ['ele', 'Electricidad', '💡', [
+    ['Medidor bifásico y acometida', 'und', 2, 'Servicio de 220 V en cada casa'],
+    ['Cable #6 AWG (acometida)', 'm', 60, ''],
+    ['Tablero de 12 circuitos', 'und', 2, ''],
+    ['Breaker de 1 polo', 'und', 16, ''],
+    ['Breaker de 2 polos', 'und', 4, 'Estufa y calentador'],
+    ['Cable #12 AWG', 'rollo', 10, 'Rollos de 100 m'],
+    ['Cable #14 AWG', 'rollo', 4, 'Rollos de 100 m'],
+    ['Tubo conduit PVC 1/2" × 3 m', 'und', 130, ''],
+    ['Cajas eléctricas', 'und', 75, ''],
+    ['Tomas', 'und', 27, ''],
+    ['Interruptores', 'und', 10, ''],
+    ['Salidas especiales de 220 V', 'und', 7, 'Estufas, lavadoras, calentadores y bomba de la piscina'],
+    ['Luminarias LED', 'und', 27, ''],
+    ['Varilla de cobre para polo a tierra 2,4 m', 'und', 2, ''],
+    ['Tubo conduit 3/4" × 3 m (enterrado al BBQ y la piscina)', 'und', 9, ''],
+    ['Cable #10 AWG (BBQ y piscina)', 'm', 75, '']]],
+  ['car', 'Cargadores del carro eléctrico', '🔌', [
+    ['Cargador o toma de 220 V para carro', 'und', 2, 'Uno por casa, en la fachada del parqueadero'],
+    ['Breaker de 2 polos 40 A', 'und', 2, ''],
+    ['Cable #8 AWG', 'm', 50, '≈ 8 m del tablero al cargador, 3 hilos por casa'],
+    ['Tubo conduit 3/4" × 3 m', 'und', 6, '']]],
+  ['psc', 'Piscina', '🏊', [
+    ['Concreto 3.000 psi (vaso)', 'm³', 9, 'Laguna de ≈ 12 × 2,6 m y 1,2 m de fondo promedio'],
+    ['Varilla 3/8" × 6 m', 'und', 125, ''],
+    ['Impermeabilizante para piscina', 'cuñete', 6, ''],
+    ['Piedra de río y lajas para los bordes', 'm²', 14, ''],
+    ['Filtro y bomba de piscina', 'und', 1, ''],
+    ['Skimmer, retornos y sumidero', 'juego', 1, ''],
+    ['Luces LED de piscina', 'und', 2, ''],
+    ['Tubo PVC 1 1/2" × 6 m', 'und', 6, '']]],
+  ['dec', 'Deck y zona BBQ', '🔥', [
+    ['Deck en madera plástica', 'm²', 70, 'Franja de atrás y los 2 decks laterales (≈ 63 m²)'],
+    ['Estructura del deck (perfil o polín)', 'ml', 190, ''],
+    ['Clips y tornillería del deck', 'global', 1, ''],
+    ['Mesón de BBQ en concreto', 'ml', 5, ''],
+    ['Parrilla', 'und', 1, '']]],
+  ['ext', 'Exteriores y jardín', '🌿', [
+    ['Adoquín de concreto', 'm²', 100, 'Frente del lote hasta las casas (5 m)'],
+    ['Arena de nivelación', 'm³', 4, ''],
+    ['Recebo para la base', 'm³', 15, ''],
+    ['Sardinel o bordillo', 'ml', 30, ''],
+    ['Portón metálico de 5 m', 'und', 1, ''],
+    ['Plantas para la cerca viva', 'und', 380, '≈ 126 m (frente y costados hasta el riachuelo), 3 por metro'],
+    ['Césped', 'm²', 120, ''],
+    ['Árboles (pinos y guayacanes)', 'und', 8, ''],
+    ['Lajas para los senderos', 'und', 24, ''],
+    ['Tierra negra y abono', 'm³', 20, 'Jardines y 3 bancales del huerto'],
+    ['Madera o guadua para los bancales del huerto', 'ml', 60, '']]],
+  ['sen', 'Sendero en guadua', '🎋', [
+    ['Guadua inmunizada (vara de 6 m)', 'und', 30, 'Sendero de ≈ 30 m × 1,2 m hasta el riachuelo, con baranda de un lado'],
+    ['Esterilla de guadua', 'm²', 38, ''],
+    ['Inmunizante', 'galón', 4, ''],
+    ['Pernos y varilla roscada', 'global', 1, ''],
+    ['Concreto para dados', 'm³', 1, '']]],
+];
+const PL_HOJA = 'PresupuestoLote', PL_LS = 'lumina-pl';
+let plS = null, plCambios = false, plTimer = 0;
+const plAb = new Set();
+const plAdm = () => !!(S.yo && S.yo.admin) && !window.__OFF;
+const plNum = v => v === '' || v == null || !isFinite(+v) ? '' : +v;
+const plSafe = s => String(s ?? '').replace(/[^\w-]/g, '');
+function plDesdeFilas(rows) {   // filas de la hoja → conceptos; sin filas, la lista sacada de los planos (sin precios)
+  if (!Array.isArray(rows) || !rows.length) return PL_BASE.map(([id, n, ic, its]) => ({ id, n, ic, mo: '', it: its.map(([m, u, q, d], i) => ({ id: id + '-' + (i + 1), m, u, q, p: '', d })) }));
+  const cs = [], por = {};
+  rows.slice().sort((a, b) => (+a.Orden || 0) - (+b.Orden || 0)).forEach(r => {
+    const g = plSafe(r.Grupo) || 'otros'; let c = por[g];
+    if (!c) { const b = PL_BASE.find(x => x[0] === g); c = por[g] = { id: g, n: trim(r.Concepto) || (b ? b[1] : 'Otros'), ic: b ? b[2] : '🧱', mo: '', it: [] }; cs.push(c); }
+    if (r.Tipo === 'ManoObra') c.mo = plNum(r.Precio);
+    else c.it.push({ id: plSafe(r.id) || 'n' + Math.random().toString(36).slice(2, 9), m: String(r.Material ?? ''), u: String(r.Unidad ?? ''), q: plNum(r.Cantidad), p: plNum(r.Precio), d: String(r.Detalle ?? '') });
+  });
+  return cs;
+}
+function plFilas() {
+  const out = []; let o = 0;
+  plS.forEach(c => {
+    c.it.forEach(i => out.push({ id: i.id, Grupo: c.id, Concepto: c.n, Tipo: 'Material', Material: i.m, Unidad: i.u, Cantidad: i.q, Precio: i.p, Detalle: i.d, Orden: ++o }));
+    out.push({ id: c.id + '-mo', Grupo: c.id, Concepto: c.n, Tipo: 'ManoObra', Material: 'Mano de obra', Unidad: 'global', Cantidad: 1, Precio: c.mo, Detalle: '', Orden: ++o });
+  });
+  return out;
+}
+const plSubI = i => (+i.q || 0) * (+i.p || 0);
+const plMat = c => c.it.reduce((s, i) => s + plSubI(i), 0);
+const plSubC = c => plMat(c) + (+c.mo || 0);
+function plTot(cs) {
+  let mat = 0, mo = 0, con = 0, n = 0;
+  cs.forEach(c => { mat += plMat(c); mo += +c.mo || 0; n += c.it.length + 1; con += c.it.filter(i => i.p !== '').length + (c.mo !== '' ? 1 : 0); });
+  return { mat, mo, tot: mat + mo, con, n };
+}
+const plCantTxt = q => q === '' ? '' : (+q).toLocaleString('es-CO', { maximumFractionDigits: 2 });
+function plCant(t) {   // '5.250' → 5250 · '2,5' o '2.5' → 2.5
+  t = String(t ?? '').replace(/\s/g, ''); if (!t) return '';
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+  const n = parseFloat(t.replace(',', '.')); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : '';
+}
+function plCargar() {   // el borrador del aparato (si quedó algo sin guardar) o lo que hay en la hoja
+  let b = null; try { b = JSON.parse(ls.get(PL_LS)); } catch (e) {}
+  if (plAdm() && b && b.u === S.yo.correo && Array.isArray(b.cs)) { plS = b.cs; plCambios = true; }
+  else { plS = plDesdeFilas(S.d && S.d[PL_HOJA]); plCambios = false; }
+}
+
+/* tarjeta en la pestaña Lote */
+function tarjetaPresupuesto() {
+  if (!plS || !plCambios) plCargar();
+  const t = plTot(plS);
+  return `<div class="card pl-card" id="pl-card" style="margin-top:10px"><span style="font-size:22px">💰</span>
+    <div class="t"><div class="lbl">Presupuesto de la obra</div>${t.tot ? `<div class="pl-v">${money(t.tot)}</div><div class="s">${t.con} de ${t.n} valores puestos${plCambios ? ' · sin guardar' : ''}</div>`
+      : `<div class="s">${t.n - plS.length} materiales sacados de los planos · faltan los precios</div>`}</div>
+    <button type="button" class="btn ghost" onclick="abrirPresupuesto()">👁 Ver</button></div>`;
+}
+function plTarjeta() { const c = document.getElementById('pl-card'); if (c) c.outerHTML = tarjetaPresupuesto(); }
+
+/* pantalla completa del presupuesto */
+function abrirPresupuesto() {
+  plCargar();
+  const adm = plAdm();
+  abrirOv('💰 Presupuesto de la obra', `<div class="pl-sc" id="pl-sc"><div class="pl-w" id="pl-w"></div></div>
+    <div class="pl-ft"><span class="s" id="pl-est"></span>${adm ? '<button type="button" class="btn" id="pl-save" onclick="plGuardar()">✓ Guardar</button>' : ''}</div>`);
+  const ov = document.getElementById('ov-l'); if (ov) ov.dataset.pl = '1';
+  plPintar(); plEstado();
+}
+function plPintar() {
+  const w = document.getElementById('pl-w'); if (!w) return;
+  w.innerHTML = plResumen() + `<div class="note">📐 Cantidades estimadas de anteproyecto, sacadas de los planos y del 3D. Revísalas con el maestro o el ingeniero antes de comprar.</div>`
+    + plS.map(plConcepto).join('');
+}
+function plResumen() {
+  const t = plTot(plS), pc = t.n ? Math.round(t.con / t.n * 100) : 0;
+  return `<div class="card hero pl-hero"><div class="lbl">Costo estimado de la obra</div><div class="big" id="pl-tot">${money(t.tot)}</div>
+    <div class="oh-tiles"><div><span>🧱 Materiales</span><b id="pl-mat">${money(t.mat)}</b></div><div><span>👷 Mano de obra</span><b id="pl-mo">${money(t.mo)}</b></div></div>
+    <div class="oh-bar"><i id="pl-bar" style="width:${pc}%"></i></div>
+    <div class="oh-pct"><span id="pl-con">${t.con} de ${t.n} valores puestos</span><span id="pl-pc">${pc}%</span></div>
+    <div class="pl-vs" id="pl-vs">${plContra(t.tot)}</div></div>`;
+}
+function plContra(tot) {   // contra el dinero presupuestado de la pestaña Obra (si este usuario la ve y Julián ya lo escribió)
+  if (!tot || !S.d || !(S.yo && S.yo.ve && S.yo.ve.includes('obra')) || !(S.d[OP] || []).length) return '';
+  const p = dineroObra().pres; if (p == null) return '';
+  const dif = p - tot;
+  return `🎯 Presupuesto de Obra ${money(p)} · <b>${dif >= 0 ? 'sobran ' + money(dif) : 'faltan ' + money(-dif)}</b>`;
+}
+const plCuenta = c => { const sin = c.it.filter(i => i.p === '').length; return `${c.it.length} ${c.it.length === 1 ? 'material' : 'materiales'}${sin ? ` · ${sin} sin precio` : ' · con precios'}`; };
+function plConcepto(c) {
+  const on = plAb.has(c.id);
+  return `<div class="card pl-c${on ? ' on' : ''}" id="pl-c-${c.id}"><button type="button" class="pl-ch" onclick="plAbrir('${c.id}')" aria-expanded="${on}">
+      <span class="reg-ic">${c.ic}</span><span class="t"><b>${esc(c.n)}</b><span class="s" id="pl-cn-${c.id}">${plCuenta(c)}</span></span>
+      <span class="amt" id="pl-cs-${c.id}">${money(plSubC(c))}</span><span class="pl-chev" aria-hidden="true">›</span></button>
+    <div class="pl-cb" id="pl-cb-${c.id}">${on ? plCuerpo(c) : ''}</div></div>`;
+}
+function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (pantalla liviana)
+  const adm = plAdm(), dis = adm ? '' : ' disabled';
+  return c.it.map(i => {
+    const hd = `<span class="pl-n">${esc(i.m)}${adm ? '<i aria-hidden="true">✏️</i>' : ''}</span><b class="amt${i.p === '' ? ' no' : ''}" id="pl-s-${i.id}">${i.p === '' ? 'sin precio' : money(plSubI(i))}</b>`;
+    const pr = 12 + Math.ceil(String(i.u).length * 6.6);
+    return `<div class="pl-it">${adm ? `<button type="button" class="pl-hd" onclick="plHoja('${c.id}','${i.id}')" aria-label="Editar ${esc(i.m)}">${hd}</button>` : `<div class="pl-hd">${hd}</div>`}
+      ${i.d ? `<div class="pl-d">${esc(i.d)}</div>` : ''}
+      <div class="pl-in"><label class="pl-q"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(plCantTxt(i.q))}" style="padding-right:${pr}px"
+          oninput="plQ(this,'${c.id}','${i.id}')" aria-label="Cantidad de ${esc(i.m)}"${dis}><span>${esc(i.u)}</span></label>
+        <span class="pl-x" aria-hidden="true">×</span>
+        ${campoPesos('pl-p-' + i.id, 'p', i.p, `placeholder="${adm ? 'Precio' : 'Sin precio'}" oninput="plP(this,'${c.id}','${i.id}')" aria-label="Precio por ${esc(i.u)} de ${esc(i.m)}"${dis}`)}</div></div>`;
+  }).join('') + `<div class="pl-mo"><div class="pl-hd"><span class="pl-n">👷 Mano de obra</span><b class="amt${c.mo === '' ? ' no' : ''}" id="pl-ms-${c.id}">${c.mo === '' ? 'sin valor' : money(c.mo)}</b></div>
+      ${campoPesos('pl-mo-' + c.id, 'mo', c.mo, `placeholder="${adm ? 'Valor de la mano de obra' : 'Sin valor'}" oninput="plMo(this,'${c.id}')" aria-label="Mano de obra de ${esc(c.n)}"${dis}`)}</div>
+    <div class="pl-cf"><span>Materiales <b id="pl-cm-${c.id}">${money(plMat(c))}</b></span><span class="sp"></span>${adm ? `<button type="button" class="btn" onclick="plHoja('${c.id}')">+ Nuevo</button>` : ''}</div>`;
+}
+function plAbrir(cid) {
+  const c = plS.find(x => x.id === cid), el = document.getElementById('pl-c-' + cid); if (!c || !el) return;
+  const on = !plAb.has(cid); on ? plAb.add(cid) : plAb.delete(cid);
+  el.classList.toggle('on', on); el.querySelector('.pl-ch').setAttribute('aria-expanded', on);
+  document.getElementById('pl-cb-' + cid).innerHTML = on ? plCuerpo(c) : '';
+}
+const plItem = (cid, iid) => { const c = plS.find(x => x.id === cid); return [c, c && c.it.find(x => x.id === iid)]; };
+function plQ(el, cid, iid) { if (!plAdm()) return; const [c, i] = plItem(cid, iid); if (!i) return; i.q = plCant(el.value); plVer(c, i); }
+function plP(el, cid, iid) { if (!plAdm()) return; const [c, i] = plItem(cid, iid); if (!i) return; const v = aNum(el.value); i.p = v === '' || v < 0 ? '' : v; plVer(c, i); }
+function plMo(el, cid) { if (!plAdm()) return; const c = plS.find(x => x.id === cid); if (!c) return; const v = aNum(el.value); c.mo = v === '' || v < 0 ? '' : v;
+  const m = document.getElementById('pl-ms-' + cid); if (m) { m.textContent = c.mo === '' ? 'sin valor' : money(c.mo); m.classList.toggle('no', c.mo === ''); } plVer(c); }
+function plVer(c, i) {   // actualiza sumas sin volver a pintar (el cursor no salta)
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  if (i) { const e = document.getElementById('pl-s-' + i.id); if (e) { e.textContent = i.p === '' ? 'sin precio' : money(plSubI(i)); e.classList.toggle('no', i.p === ''); } }
+  set('pl-cs-' + c.id, money(plSubC(c))); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cn-' + c.id, plCuenta(c));
+  const t = plTot(plS), pc = t.n ? Math.round(t.con / t.n * 100) : 0;
+  set('pl-tot', money(t.tot)); set('pl-mat', money(t.mat)); set('pl-mo', money(t.mo)); set('pl-con', `${t.con} de ${t.n} valores puestos`); set('pl-pc', pc + '%');
+  const b = document.getElementById('pl-bar'); if (b) b.style.width = pc + '%';
+  const v = document.getElementById('pl-vs'); if (v) v.innerHTML = plContra(t.tot);
+  plMarcar();
+}
+function plMarcar() {
+  plCambios = true; plEstado();
+  clearTimeout(plTimer); plTimer = setTimeout(() => { ls.set(PL_LS, JSON.stringify({ u: S.yo && S.yo.correo, cs: plS })); plTarjeta(); }, 400);
+}
+function plEstado() {
+  const e = document.getElementById('pl-est'), b = document.getElementById('pl-save');
+  if (e) { e.textContent = !plAdm() ? '👁 Solo ver · el administrador pone los valores' : plCambios ? '● Cambios sin guardar' : 'Todo guardado ✓'; e.classList.toggle('w', plAdm() && plCambios); }
+  if (b && !b.dataset.busy) b.disabled = !plCambios;
+}
+async function plGuardar(okTxt) {   // guarda todo el presupuesto en la hoja; el botón muestra el progreso hasta que el servidor responde
+  if (!plAdm()) return false;
+  clearTimeout(plTimer); ls.set(PL_LS, JSON.stringify({ u: S.yo.correo, cs: plS }));
+  const b = document.getElementById('pl-save'), filas = plFilas();
+  if (b) { b.dataset.busy = 1; b.disabled = true; b.textContent = '⏳ Guardando…'; }
+  try {
+    await call('guardarPresupuestoLote', filas);
+    S.d[PL_HOJA] = filas; ls.set('lumina-d', JSON.stringify(S.d)); ls.set(PL_LS, '');
+    plCambios = false; toast(okTxt || 'Presupuesto guardado ✓'); return true;
+  } catch (e) { toast('⚠️ No se guardó: ' + (e && e.message || e) + '. Quedó en este aparato.'); return false; }
+  finally { if (b) { delete b.dataset.busy; b.textContent = '✓ Guardar'; } plEstado(); plTarjeta(); }
+}
+
+/* agregar, editar y borrar un material */
+function plHoja(cid, iid) {
+  if (!plAdm()) return;
+  const ov = document.getElementById('ov-l'), [c, i] = plItem(cid, iid); if (!ov || !c || (iid && !i)) return;
+  plCerrarHoja();
+  const h = document.createElement('div'); h.id = 'pl-hoja';
+  h.innerHTML = `<div class="pl-hoja-in" role="dialog" aria-modal="true"><h2>${i ? '✏️ Editar material' : '+ Nuevo material'}</h2><div class="s">${c.ic} ${esc(c.n)}</div>
+    <label for="pl-f-m">Material</label><input id="pl-f-m" maxlength="140" autocomplete="off" value="${esc(i ? i.m : '')}" placeholder="Ej: Cemento gris 50 kg">
+    <div class="pl-2"><div><label for="pl-f-q">Cantidad</label><input id="pl-f-q" inputmode="decimal" autocomplete="off" value="${esc(i ? plCantTxt(i.q) : '')}"></div>
+      <div><label for="pl-f-u">Unidad</label><input id="pl-f-u" maxlength="16" autocomplete="off" value="${esc(i ? i.u : 'und')}" placeholder="und, m², bulto…"></div></div>
+    <label for="pl-f-p">Precio por unidad</label>${campoPesos('pl-f-p', 'p', i ? i.p : '', 'placeholder="Opcional"')}
+    <label for="pl-f-d">Detalle</label><input id="pl-f-d" maxlength="200" autocomplete="off" value="${esc(i ? i.d : '')}" placeholder="Opcional">
+    <div class="bar" style="margin-top:16px">${i ? `<button type="button" class="btn red" id="pl-f-del" onclick="plBorrar(this,'${c.id}','${i.id}')">🗑 Borrar</button>` : ''}<span class="sp"></span>
+      <button type="button" class="btn ghost" onclick="plCerrarHoja()">Cancelar</button><button type="button" class="btn" id="pl-f-ok" onclick="plOk(this,'${c.id}','${i ? i.id : ''}')">✓ Guardar</button></div></div>`;
+  h.addEventListener('click', e => { if (e.target === h) plCerrarHoja(); });
+  ov.appendChild(h); if (!i) setTimeout(() => { const m = document.getElementById('pl-f-m'); if (m) m.focus(); }, 50);
+}
+function plCerrarHoja() { const h = document.getElementById('pl-hoja'); if (h) h.remove(); }
+function plRepintarC(c) {
+  const el = document.getElementById('pl-c-' + c.id); if (!el) return;
+  plAb.add(c.id); const y = document.getElementById('pl-sc').scrollTop;
+  el.outerHTML = plConcepto(c); document.getElementById('pl-sc').scrollTop = y; plVer(c);
+}
+async function plOk(btn, cid, iid) {
+  const v = id => document.getElementById(id).value.trim();
+  const m = v('pl-f-m'), q = plCant(v('pl-f-q')), u = v('pl-f-u'), p = aNum(v('pl-f-p')), d = v('pl-f-d');
+  if (!m) return toast('Falta: material'); if (q === '') return toast('Falta: cantidad'); if (!u) return toast('Falta: unidad');
+  if (p !== '' && p < 0) return toast('El precio no puede ser negativo');
+  const [c, i] = plItem(cid, iid); if (!c) return;
+  if (i) Object.assign(i, { m, q, u, p, d }); else c.it.push({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), m, q, u, p, d });
+  btn.disabled = true; btn.textContent = '⏳ Guardando…'; const del = document.getElementById('pl-f-del'); if (del) del.disabled = true;
+  plRepintarC(c);
+  await plGuardar(i ? 'Material guardado ✓' : 'Material agregado ✓'); plCerrarHoja();
+}
+async function plBorrar(btn, cid, iid) {
+  if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.textContent = '¿Seguro? Toca otra vez'; return; }
+  const [c, i] = plItem(cid, iid); if (!i) return;
+  btn.disabled = true; btn.textContent = '⏳ Borrando…'; document.getElementById('pl-f-ok').disabled = true;
+  c.it = c.it.filter(x => x !== i); plRepintarC(c);
+  await plGuardar('Material borrado ✓'); plCerrarHoja();
+}
+</script>

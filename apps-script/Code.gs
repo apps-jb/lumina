@@ -94,6 +94,8 @@ function getData(k) {
   TABLAS.forEach(function (n) { out[n] = (n === 'GastosConstruccion' ? me.ve.indexOf('obra') >= 0 : arr) ? leer_(ss.getSheetByName(n), tz).rows : []; });
   var po = me.ve.indexOf('obra') >= 0 && ss.getSheetByName(OBRA_PRES);   // la pestaña se crea sola la primera vez que Julián guarda algo
   out[OBRA_PRES] = po ? leer_(po, tz).rows : [];
+  var pl = me.ve.indexOf('lote') >= 0 && ss.getSheetByName(PRES_LOTE);   // presupuesto de la obra (pestaña Lote); se crea la primera vez que Julián guarda
+  out[PRES_LOTE] = pl ? leer_(pl, tz).rows : [];
   out._yo = me;
   return out;
 }
@@ -138,6 +140,30 @@ function dineroObra(k, total, presupuesto) {
     hojaObra_(ss);
     upsert_(ss, OBRA_PRES, { id: 'total', Tipo: 'Total', concepto: 'Dinero con el que contábamos', valor: total });
     upsert_(ss, OBRA_PRES, { id: 'presupuesto', Tipo: 'Presupuesto', concepto: 'Dinero presupuestado', valor: presupuesto });
+    return true;
+  });
+}
+
+/* ---------- presupuesto de la obra (pestaña Lote) ----------
+   Pestaña "PresupuestoLote": una fila por material (Tipo Material) y una de mano de obra por concepto (Tipo ManoObra).
+   Las cantidades salen de los planos; los precios los pone Julián. Se guarda la lista completa de una vez y solo un administrador la cambia. */
+var PRES_LOTE = 'PresupuestoLote', COLS_PL = ['id', 'Grupo', 'Concepto', 'Tipo', 'Material', 'Unidad', 'Cantidad', 'Precio', 'Detalle', 'Orden'];
+function guardarPresupuestoLote(k, filas) {
+  soloAdmin_(k);
+  if (!Array.isArray(filas) || filas.length > 3000) throw new Error('La lista del presupuesto no es válida');
+  var txt = function (x, n) { return String(x == null ? '' : x).slice(0, n); };
+  var num = function (x) { if (x === '' || x == null) return ''; x = +x; if (!isFinite(x) || x < 0) throw new Error('Hay una cantidad o un precio que no es válido'); return Math.round(x * 100) / 100; };
+  var rows = filas.map(function (f, i) {
+    f = f || {};
+    return [txt(f.id, 40) || nuevoId_(), txt(f.Grupo, 40), txt(f.Concepto, 80), f.Tipo === 'ManoObra' ? 'ManoObra' : 'Material', txt(f.Material, 160),
+            txt(f.Unidad, 20), num(f.Cantidad), num(f.Precio), txt(f.Detalle, 240), i + 1];
+  });
+  return conLock_(function (ss) {
+    var sh = ss.getSheetByName(PRES_LOTE) || ss.insertSheet(PRES_LOTE);
+    sh.clearContents();
+    sh.getRange('A:F').setNumberFormat('@'); sh.getRange('I:I').setNumberFormat('@');   // textos como texto (unidades como "1/4 gal" no se vuelven fecha)
+    sh.getRange(1, 1, 1, COLS_PL.length).setValues([COLS_PL]);
+    if (rows.length) sh.getRange(2, 1, rows.length, COLS_PL.length).setValues(rows);
     return true;
   });
 }
