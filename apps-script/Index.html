@@ -145,16 +145,14 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk inpu
 .oh-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.16);margin:16px 0 6px;overflow:hidden}.oh-bar i{display:block;height:100%;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#C4B5FD,#fff)}
 .oh-pct{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;opacity:.8}
 .oh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.oh-tiles div{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;min-width:0}
-.oh-tiles span{display:block;font-size:11.5px;opacity:.75;margin-bottom:2px}.oh-tiles small{display:block;font-size:11.5px;font-weight:600;margin-top:3px;white-space:nowrap}.oh-tiles small.up{color:#A7F3D0}.oh-tiles small.dn{color:#FECDD3}
+.oh-tiles span{display:block;font-size:11.5px;opacity:.75;margin-bottom:2px}.oh-tiles small{display:block;font-size:11.5px;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oh-tiles b{display:block;overflow:hidden;text-overflow:ellipsis}.oh-tiles small.up{color:#A7F3D0}.oh-tiles small.dn{color:#FECDD3}
 .oh-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:11.5px;font-weight:600;opacity:.9}.oh-hd+.oh-tiles{margin-top:8px}
 .hd-btn{border:0;background:rgba(255,255,255,.16);color:#fff;font:700 12px system-ui;padding:6px 10px;border-radius:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;white-space:nowrap}
-.pj-tr{position:relative;height:12px;border-radius:99px;background:var(--viz-track);margin:6px 0 8px}.pj-tr i{position:absolute;top:0;bottom:0;border-radius:99px}.pj-tr .g{left:0;background:var(--viz-bar)}
-.pj-tr .f{background:repeating-linear-gradient(135deg,var(--viz-fondo) 0 6px,color-mix(in srgb,var(--viz-fondo) 70%,var(--card)) 6px 12px)}
-.pj-tr b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px}.pj-tr b.tot{background:var(--muted);opacity:.6}
-.pj-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-bottom:4px}.pj-ley span{display:inline-flex;align-items:center;gap:5px}.pj-ley i{width:9px;height:9px;border-radius:3px;display:inline-block}
-.pj-vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.pj-vs div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}.pj-vs span{display:block;font-size:11.5px;color:var(--muted)}
-.pj-vs b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}.pj-vs .up{color:var(--in)}.pj-vs .dn{color:var(--out)}
-.pj-ritmo{font-size:12.5px;color:var(--muted);margin:6px 0 2px}.oh-tiles b{font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pj-big{display:flex;flex-direction:column;gap:1px;margin:2px 0 10px}.pj-big b{font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.pj-big .s{color:var(--muted);font-size:12.5px}
+.pj-tr{display:flex;height:8px;background:var(--viz-track);border-radius:99px;overflow:hidden;margin:0 0 7px}.pj-tr i{display:block;height:100%;min-width:0}.pj-tr .g{background:var(--viz-bar)}.pj-tr .f{background:var(--viz-fondo)}
+.pj-ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-bottom:6px}.pj-ley span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.pj-ley i{width:8px;height:8px;border-radius:3px;display:inline-block}
+.reg.fija{cursor:default}.reg-r .s{font-size:11.5px}
+.pj-ritmo{font-size:12.5px;color:var(--muted);padding:10px 0 2px;border-top:1px solid var(--line)}.oh-tiles b{font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 #tt{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:8px;font:600 12px system-ui;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
 #tt.on{opacity:1}
 .ro input,.ro select{pointer-events:none;opacity:.75}
@@ -689,7 +687,7 @@ function obra() {
       <div class="oh-sub">${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div><span class="oh-ic">🏗</span></div>
     <div class="oh-bar" role="img" aria-label="Usado ${Math.round(usado)}% ${din.pres ? 'del presupuesto' : 'de lo que contábamos'}"><i style="width:${usado.toFixed(1)}%"></i></div>
     <div class="oh-pct"><span>${Math.round(usado)}% ${din.pres ? 'del presupuesto' : 'usado'}</span><span>${Math.round(100 - usado)}% disponible</span></div>
-    <div class="oh-hd"><span>💰 Dinero de la obra · gastado ${money(gastado)}</span>${S.yo && S.yo.admin ? '<button class="hd-btn" data-dinero>✏️ Editar</button>' : ''}</div>
+    <div class="oh-hd"><span>💰 Dinero de la obra</span>${S.yo && S.yo.admin ? '<button class="hd-btn" data-dinero>✏️ Editar</button>' : ''}</div>
     <div class="oh-tiles"><div><span>Contábamos con</span><b>${money(din.total)}</b>${saldo(din.total)}</div><div><span>Presupuestado</span><b>${din.pres == null ? '—' : money(din.pres)}</b>${saldo(din.pres)}</div></div></div>
   ${proyeccion(gastado, din)}
   <div class="two">
@@ -705,25 +703,25 @@ function obra() {
 /* Proyección: lo que ya se gastó + lo que falta por gastar en Colombia, contra el presupuesto y contra lo que contábamos */
 function proyeccion(gastado, din) {
   const adm = !!(S.yo && S.yo.admin), fal = din.faltan.slice().sort((a, b) => (+b.valor || 0) - (+a.valor || 0)), falta = sum(fal, r => r.valor), fin = gastado + falta;
-  const tope = Math.max(fin, din.total || 0, din.pres || 0) || 1, pc = v => (v / tope * 100).toFixed(2) + '%';
-  const vs = (titulo, v) => v == null ? `<div><span>${titulo}</span><b>Por definir</b></div>`
-    : `<div><span>${titulo}</span><b class="${v - fin < 0 ? 'dn' : 'up'}">${v - fin < 0 ? 'Faltarían ' + money(fin - v) : 'Sobrarían ' + money(v - fin)}</b></div>`;
+  const tope = Math.max(fin, din.total || 0, din.pres || 0) || 1, pc = v => Math.min(100, v / tope * 100).toFixed(2) + '%';
+  const contra = (ic, titulo, v) => `<div class="reg fija"><span class="reg-ic">${ic}</span><div class="t"><div>${titulo}</div><div class="s">${v == null ? 'Por definir' : money(v)}</div></div>
+    ${v == null ? '' : `<div class="reg-r"><span class="amt ${v - fin < 0 ? 'neg' : 'pos'}">${money(Math.abs(v - fin))}</span><span class="s">${v - fin < 0 ? 'faltarían' : 'sobrarían'}</span></div>`}</div>`;
   // ritmo: lo gastado en los últimos 90 días (o desde el primer gasto, si es más reciente), llevado a 30 días
   const d90 = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), fechas = S.d.GastosConstruccion.map(r => String(r.Fecha)).filter(f => /^\d{4}-\d{2}-\d{2}/.test(f)).sort();
   const desde = fechas.length ? (fechas[0] > d90 ? fechas[0] : d90) : '', dias = desde ? Math.max(30, (new Date(hoy()) - new Date(desde)) / 864e5 + 1) : 0;
   const ritmo = dias ? sum(S.d.GastosConstruccion.filter(r => String(r.Fecha) >= desde), r => r.valor) / dias * 30 : 0, meses = ritmo && falta ? falta / ritmo : 0;
   const cuando = meses < 1 ? 'menos de un mes' : 'unos ' + Math.round(meses) + (Math.round(meses) === 1 ? ' mes' : ' meses');
-  return `<div class="card"><div class="bar"><span class="lbl sp">📈 Proyección · lo que falta en Colombia</span>${adm ? `<button class="hd-btn" data-new="${OP}">+ Nuevo</button>` : ''}</div>
-    <div class="meter"><div class="hd"><span>Costo final proyectado</span><b>${money(fin)}</b></div></div>
-    <div class="pj-tr" role="img" aria-label="Gastado ${money(gastado)}, falta ${money(falta)}"><i class="g" style="width:${pc(gastado)}"></i><i class="f" style="left:${pc(gastado)};width:${pc(falta)}"></i>
-      ${din.total ? `<b class="tot" style="left:${pc(din.total)}" title="Contábamos con"></b>` : ''}${din.pres ? `<b style="left:${pc(din.pres)}" title="Presupuesto"></b>` : ''}</div>
-    <div class="pj-ley"><span><i style="background:var(--viz-bar)"></i>Gastado ${money(gastado)}</span><span><i style="background:var(--viz-fondo)"></i>Falta ${money(falta)}</span>
-      ${din.pres ? `<span><i style="background:var(--ink);width:3px"></i>Presupuesto</span>` : ''}<span><i style="background:var(--muted);width:3px;opacity:.6"></i>Contábamos con</span></div>
-    <div class="pj-vs">${vs('Contra el presupuesto', din.pres)}${vs('Contra lo que contábamos', din.total)}</div>
-    ${meses ? `<div class="pj-ritmo">⏱ Al ritmo de los últimos meses (≈${money(ritmo)} al mes), lo que falta se gastaría en ${cuando}.</div>` : ''}
-    ${fal.length ? fal.map(r => `<div class="reg${adm ? ' tap' : ''}" ${adm ? `data-open="${OP}:${esc(ID(r))}"` : ''} style="${adm ? '' : 'cursor:default;'}--ac:var(--c${colorDe(trim(r.concepto) || 'Sin concepto')})"><span class="reg-ic">🧱</span>
-        <div class="t"><div>${esc(r.Descripcion || 'Sin descripción')}</div><div class="s">${esc(trim(r.concepto) || 'Sin concepto')}</div></div><span class="amt">${money(r.valor)}</span></div>`).join('')
-      : `<div class="empty">${adm ? 'Toca + Nuevo y anota lo que falta por pagar (materiales, mano de obra…) para ver la proyección.' : 'Todavía no hay gastos por venir anotados.'}</div>`}</div>`;
+  return `<div class="card"><div class="lbl">📈 Proyección de la obra</div>
+    <div class="pj-big"><span class="s">Costo final proyectado</span><b>${money(fin)}</b></div>
+    <div class="pj-tr" role="img" aria-label="Gastado ${money(gastado)}, falta ${money(falta)}"><i class="g" style="width:${pc(gastado)}"></i><i class="f" style="width:${pc(falta)}"></i></div>
+    <div class="pj-ley"><span><i style="background:var(--viz-bar)"></i>Gastado ${money(gastado)}</span><span><i style="background:var(--viz-fondo)"></i>Falta ${money(falta)}</span></div>
+    ${contra('🎯', 'Presupuesto', din.pres)}${contra('💰', 'Contábamos con', din.total)}
+    ${meses ? `<div class="pj-ritmo">⏱ Al ritmo de los últimos meses (≈${money(ritmo)} al mes), lo que falta se gastaría en ${cuando}.</div>` : ''}</div>
+  <div class="card"><div class="lbl">🧱 Lo que falta por pagar en Colombia</div>
+    <div class="bar" style="margin:0 0 4px"><span class="sp s" style="color:var(--muted);font-size:13px">${fal.length} ${fal.length === 1 ? 'pago' : 'pagos'} · <b style="color:var(--ink)">${money(falta)}</b></span>${adm ? `<button class="btn" data-new="${OP}">+ Nuevo</button>` : ''}</div>
+    ${fal.length ? fal.map(r => `<div class="reg${adm ? ' tap' : ' fija'}" ${adm ? `data-open="${OP}:${esc(ID(r))}"` : ''} style="--ac:var(--c${colorDe(trim(r.concepto) || 'Sin concepto')})"><span class="reg-ic">🧱</span>
+        <div class="t"><div>${esc(r.Descripcion || 'Sin descripción')}</div><div class="s">${esc(trim(r.concepto) || 'Sin concepto')}</div></div><div class="reg-r"><span class="amt">${money(r.valor)}</span></div></div>`).join('')
+      : `<div class="empty">${adm ? 'Toca + Nuevo y anota lo que falta por pagar (materiales, mano de obra…) para ver la proyección.' : 'Todavía no hay pagos por venir anotados.'}</div>`}</div>`;
 }
 
 function formDinero() {
