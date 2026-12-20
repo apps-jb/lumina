@@ -34,6 +34,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1
 @media(min-width:760px){#hint{display:block}}
 #hint.off{opacity:0}
 .walking #hint{display:none}
+.paseando #walkbar{display:flex}.paseando #bar{display:none}.paseando #hint{display:none}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .26s}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--mut);display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -377,6 +378,7 @@ function buildBack() {
     orilla.instanceMatrix.needsUpdate = true; scene.add(orilla); }
   // SENDERO EN GUADUA: desde atrás de la casa de la derecha (Casa 2) baja hasta el riachuelo; tablas de guadua y pasamanos
   { const ruta = [[3.5, 24.0], [3.0, 27.5], [4.2, 30.5], [3.4, 33.5], [1.6, 37], [2.6, 41], [4.8, 45], [3.8, 49], [3.2, rioZ(3.2) - 2.2]];
+    window.__ruta = ruta;
     const pts = []; for (let i = 0; i < ruta.length - 1; i++) { const [a, b] = [ruta[i], ruta[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t < L; t += .55) pts.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L, Math.atan2(b[0] - a[0], b[1] - a[1])]); }
     const mG = sm(0xc8ae6e, { roughness: .7 }), mP = sm(0xa88d52, { roughness: .7 });
     const tabla = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .06, 1.3, 6), mG, pts.length);
@@ -1131,11 +1133,11 @@ function parqueaderoYServicios() {
 /* ===== AGUA LLUVIA: canales en los techos, tanque enterrado bajo el deck de atrás de Casa 1, bomba a los sanitarios y riego del huerto =====
    Lo visible es poco (canales, bajantes, tapa, filtro y huerto); lo enterrado va en un grupo oculto que muestra el botón "Agua lluvia". */
 function aguaLluvia() {
-  const pvc = sm(0xe9ecef, { roughness: .5 }), canal = sm(0x50565e, { roughness: .45, metalness: .5 });
+  const pvc = sm(0xe9ecef, { roughness: .5 }), canal = sm(0x1f9fb0, { roughness: .35, metalness: .35 });   // canales y bajantes en el color del agua lluvia de los planos
   // canales: atrás en el techo alto (cae al fondo) y al frente en el techo bajo (cae a la calle); bajantes en las esquinas exteriores
   for (const [a, b, xe] of [[14.1, 21.9, 21.75], [1.1, 8.9, 1.25]]) {
-    box(a, 5.26, 20.6, b, 5.42, 20.8, canal); box(a, 2.86, 2.72, b, 3.0, 2.9, canal);
-    box(xe - .055, 0, 20.62, xe + .055, 5.3, 20.73, pvc); box(xe - .055, 0, 2.74, xe + .055, 2.9, 2.85, pvc);
+    box(a, 5.18, 20.58, b, 5.44, 20.88, canal); box(a, 2.82, 2.64, b, 3.05, 2.9, canal);
+    box(xe - .075, 0, 20.62, xe + .075, 5.25, 20.77, canal); box(xe - .075, 0, 2.7, xe + .075, 2.88, 2.85, canal);
   }
   // tanque bajo el deck de atrás de Casa 1: tapa de registro, filtro de primeras aguas y bomba pequeña
   box(20.75, .06, 22.15, 21.55, .085, 22.95, mat.black, { cast: false });
@@ -1242,6 +1244,7 @@ function applyOrbit() {
 const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 function goView(name) {
   if (mode === 'walk') exitWalk(true);
+  if (mode === 'paseo') salirPaseo();
   current = name; userZoom = false;
   tween = { from: { t: S.t.clone(), r: S.r, th: S.th, ph: S.ph, fov: S.fov }, to: stateOf(name), t0: performance.now(), dur: 1400 };
   const d = ((tween.to.th - S.th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; tween.to.th = S.th + d;
@@ -1362,11 +1365,11 @@ addEventListener('resize', resize); resize(); Object.assign(S, stateOf('frontal'
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; stepTween(now);
-  if (mode === 'walk') updateWalk(dt); else applyOrbit();
+  if (mode === 'walk') updateWalk(dt); else if (mode === 'paseo') updatePaseo(dt); else applyOrbit();
   renderer.render(scene, camera); if (!window.__stop) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else applyOrbit(); renderer.render(scene, camera); } };
+window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else if (mode === 'paseo') updatePaseo(0); else applyOrbit(); renderer.render(scene, camera); } };
 
 /* ===== FACHADA INDUSTRIAL (opción alterna; la clásica queda como está) ===== */
 const indGroup = [];
@@ -1491,6 +1494,44 @@ bar.insertAdjacentHTML('beforeend', '<i class="sep"></i>' + chip('pozo', 'pozo',
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'pozo') { e.stopPropagation(); setSub(!verSub); } }, true);
 const _sa3 = setActive; setActive = function (id) { _sa3(id); const b = bar.querySelector('[data-id="pozo"]'); if (b) b.classList.toggle('on', verSub); };
 window.__api.setSub = setSub;
+
+/* ===== RECORRIDO POR EL SENDERO: baja a pie desde el deck de Casa 2 por el sendero en guadua hasta el riachuelo (se puede pausar y salir) ===== */
+const paseo = { d: 0, pausa: false, curva: null, L: 0 };
+ICON.pausa = '<path d="M9 6v12M15 6v12"/>'; ICON.play = '<path d="M8 5l11 7-11 7z"/>';
+function barPaseo() {
+  const fin = paseo.d >= paseo.L - .05;
+  wbar.innerHTML = chip('exit', 'exit', 'Salir', 'quit') + '<i class="sep"></i>' + (fin ? chip('otra', 'play', 'Repetir') : paseo.pausa ? chip('seguir', 'play', 'Seguir') : chip('pausa', 'pausa', 'Pausa'));
+  wbar.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const id = b.dataset.id;
+    if (id === 'exit') goView('sendero'); else if (id === 'otra') { paseo.d = 0; paseo.pausa = false; barPaseo(); } else { paseo.pausa = id === 'pausa'; barPaseo(); } };
+}
+function entrarPaseo() {
+  if (!paseo.curva) {
+    const r = [[4.4, 21.0]].concat(window.__ruta || []);
+    paseo.curva = new THREE.CatmullRomCurve3(r.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); paseo.L = paseo.curva.getLength();
+  }
+  const fade = document.getElementById('fade'); fade.style.opacity = 1;
+  setTimeout(() => {
+    if (mode === 'walk') exitWalk(true);
+    mode = 'paseo'; tween = null; paseo.d = 0; paseo.pausa = false; camera.near = .05; camera.fov = walkFov(); camera.updateProjectionMatrix();
+    document.body.classList.add('paseando'); barPaseo(); fade.style.opacity = 0;
+  }, 260);
+}
+function salirPaseo() { mode = 'orbit'; document.body.classList.remove('paseando'); camera.near = .1; camera.fov = S.fov; camera.updateProjectionMatrix(); }
+const _pv = new THREE.Vector3(), _pa = new THREE.Vector3();
+const altoPiso = (x, z) => z < LOT_Z ? .06 : terrainY(x, z) + .08;
+function updatePaseo(dt) {
+  const fin0 = paseo.d >= paseo.L - .05;
+  if (!paseo.pausa) paseo.d = Math.min(paseo.L, paseo.d + 1.1 * dt);
+  if (!fin0 && paseo.d >= paseo.L - .05) barPaseo();
+  paseo.curva.getPointAt(paseo.d / paseo.L, _pv);
+  const dA = Math.min(paseo.L, paseo.d + 3.2); paseo.curva.getPointAt(dA / paseo.L, _pa);
+  if (dA - paseo.d < 3) { const t = paseo.curva.getTangentAt(1); _pa.set(_pv.x + t.x * 3, 0, _pv.z + t.z * 3); }
+  camera.position.set(_pv.x, altoPiso(_pv.x, _pv.z) + 1.62, _pv.z);
+  camera.lookAt(_pa.x, altoPiso(_pa.x, _pa.z) + 1.25, _pa.z);
+}
+bar.querySelector('[data-id="walk1"]').insertAdjacentHTML('afterend', chip('paseo', 'walk', 'Recorrido sendero', 'gold'));
+bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'paseo') { e.stopPropagation(); entrarPaseo(); } }, true);
+window.__api.paseo = paseo; window.__api.entrarPaseo = entrarPaseo; window.__api.updatePaseo = updatePaseo;
 
 /* ===== AGUA LLUVIA: muestra el tanque enterrado, el colector, la línea a los sanitarios y el riego del huerto ===== */
 let verLl = false;
