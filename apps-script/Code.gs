@@ -155,7 +155,7 @@ function guardarPresupuestoLote(k, filas) {
   var num = function (x) { if (x === '' || x == null) return ''; x = +x; if (!isFinite(x) || x < 0) throw new Error('Hay una cantidad o un precio que no es válido'); return Math.round(x * 100) / 100; };
   var rows = filas.map(function (f, i) {
     f = f || {};
-    return [txt(f.id, 40) || nuevoId_(), txt(f.Grupo, 40), txt(f.Concepto, 80), f.Tipo === 'ManoObra' ? 'ManoObra' : 'Material', txt(f.Material, 160),
+    return [txt(f.id, 40) || nuevoId_(), txt(f.Grupo, 40), txt(f.Concepto, 80), f.Tipo === 'ManoObra' || f.Tipo === 'Version' ? f.Tipo : 'Material', txt(f.Material, 160),
             txt(f.Unidad, 20), num(f.Cantidad), num(f.Precio), txt(f.Detalle, 240), i + 1, txt(f.Seccion, 60)];
   });
   return conLock_(function (ss) {
