@@ -417,20 +417,21 @@ function delta(act, ant, mesAnt) {
 const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${ic}</span><div><div class="lbl">${l}</div><div class="mid ${cls || ''}">${v}</div>${extra || ''}</div></div>`;
 
 /* ---------- pantallas ---------- */
-// Lote: modelo 3D interactivo de las dos casas gemelas (página lote/ en GitHub Pages)
-// En el iPhone cada 3D gasta mucha memoria: la copia guardada no lo carga, y se apaga mientras hay una pantalla encima (planos o 3D ampliado).
-const L3D = 'https://apps-jb.github.io/lumina/lote/?v=29';
-const CAJA3D = 'width:100%;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:420px;border:1px solid var(--line);border-radius:var(--r);background:#0d0a18;display:block';
-const lote = () => `${window.__OFF ? `<div id="lote-fr" style="${CAJA3D};display:flex;align-items:center;justify-content:center;color:#cfc8e6;font-size:13px">🏡 El 3D se abre cuando carga la app</div>`
-  : `<iframe id="lote-fr" title="Lote: casas gemelas 3D" src="${L3D}" allow="fullscreen; accelerometer; gyroscope" allowfullscreen style="${CAJA3D}"></iframe>`}
+// Lote: portada liviana (foto del 3D) y el modelo 3D solo cuando se toca "Ver en 3D", en pantalla completa.
+// En el iPhone el 3D gasta mucha memoria: así nunca carga solo (ni al abrir la app, ni después de que Safari recargue la página).
+const L3D = 'https://apps-jb.github.io/lumina/lote/?v=30';
+const lote = () => `<div id="lote-fr" style="position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100dvh - 300px);min-height:230px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#0d0a18">
+    <img src="${BASE_L}portada.jpg?v=1" alt="Casas gemelas vistas desde arriba" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">
+    <div style="position:absolute;left:0;right:0;bottom:0;padding:28px 12px 12px;background:linear-gradient(rgba(13,10,24,0),rgba(13,10,24,.86));display:flex;align-items:flex-end;gap:10px">
+      <div style="flex:1;min-width:0;color:#fff"><div style="font-weight:700;font-size:15px">Casas gemelas</div><div style="font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Modelo 3D · pozo séptico, techos y recorridos</div></div>
+      <button type="button" class="btn" onclick="ampliar3D()" style="flex:none">🧊 Ver en 3D</button></div></div>
   <div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px">📄</span>
     <div style="flex:1;min-width:140px"><div class="lbl">Planos 2D</div><div class="s">Plantas, fachadas, estructura, aguas y luz (PDF)</div></div>
     <button type="button" class="btn ghost" onclick="verPlanos()">👁 Ver</button>
     <button type="button" class="btn" onclick="compartirPlanos(this)">📤 Compartir</button></div>
-  <div class="bar" style="justify-content:center;margin:8px 0 0"><button type="button" class="btn ghost" onclick="ampliar3D()">⛶ Ampliar 3D</button></div>
-  <p class="s" style="text-align:center;margin:4px 0 0">Casas gemelas · modelo 3D · necesita internet</p>`;
-const PLANOS = 'https://apps-jb.github.io/lumina/lote/Planos_Casas_Gemelas.pdf?v=12';
+  <p class="s" style="text-align:center;margin:6px 0 0">El 3D y los planos necesitan internet</p>`;
 const BASE_L = 'https://apps-jb.github.io/lumina/lote/';
+const PLANOS = BASE_L + 'Planos_Casas_Gemelas.pdf?v=13';
 function pausar3D(si) {
   const f = document.getElementById('lote-fr'); if (!f || f.tagName !== 'IFRAME') return;
   if (si) { if (!f.dataset.src) { f.dataset.src = f.getAttribute('src'); f.setAttribute('src', 'about:blank'); } }
@@ -458,14 +459,14 @@ function irLamina(d) {
   lam = Math.min(LAMINAS.length, Math.max(1, lam + d)); zp = 100;
   const i = document.getElementById('pl-img'), sc = document.getElementById('pl-sc'); if (!i) return;
   i.style.width = '100%'; i.style.opacity = '.35'; i.alt = 'Lámina ' + lam;
-  i.src = `${BASE_L}planos/${lam}.jpg?v=12`; if (sc) { sc.scrollTop = 0; sc.scrollLeft = 0; }
+  i.src = `${BASE_L}planos/${lam}.jpg?v=13`; if (sc) { sc.scrollTop = 0; sc.scrollLeft = 0; }
   document.getElementById('pl-n').textContent = `${lam}/${LAMINAS.length} · ${LAMINAS[lam - 1]}`;
   document.getElementById('pl-a').disabled = lam === 1; document.getElementById('pl-s').disabled = lam === LAMINAS.length;
 }
 function verPlanos() {
   zp = 100; lam = 1;
   abrirOv('Planos 2D', `<div id="pl-sc" style="flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#e9e7f0;padding:8px;display:flex;align-items:flex-start">
-      <img id="pl-img" src="${BASE_L}planos/1.jpg?v=12" alt="Lámina 1" width="1800" height="1276" decoding="async" onload="this.style.opacity=1"
+      <img id="pl-img" src="${BASE_L}planos/1.jpg?v=13" alt="Lámina 1" width="1800" height="1276" decoding="async" onload="this.style.opacity=1"
         style="width:100%;max-width:none;height:auto;flex:none;display:block;margin:auto 0;background:#fff;border-radius:6px;transition:opacity .2s"></div>
     <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)">
       <button type="button" id="pl-a" class="btn ghost" onclick="irLamina(-1)" style="min-height:38px;padding:0 12px" disabled>‹</button>

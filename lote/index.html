@@ -68,8 +68,10 @@ function rnd() { _seed |= 0; _seed = _seed + 0x6D2B79F5 | 0; let t = Math.imul(_
 function R(a, b) { return a + (b - a) * rnd(); }
 
 /* ---------- texturas procedurales ---------- */
+const TEXK = Math.min(screen.width, screen.height) < 600 ? .5 : 1;   // celular: texturas a la mitad de resolución (4 veces menos memoria)
 function ctex(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const c = document.createElement('canvas'); c.width = Math.max(32, Math.round(w * TEXK)); c.height = Math.max(32, Math.round(h * TEXK));
+  const g0 = c.getContext('2d'); g0.scale(c.width / w, c.height / h); draw(g0, w, h);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
 }
 function speckle(g, w, h, n, a) { for (let i = 0; i < n; i++) { const v = rnd() < .5 ? 20 : 235; g.fillStyle = `rgba(${v},${v},${v},${a * rnd()})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } }
@@ -428,7 +430,8 @@ function billiard(x, z) {
 (function () {
   const TAU = Math.PI * 2;
   const tex = (w, h, draw, srgb = true, rep = true) => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const c = document.createElement('canvas'); c.width = Math.max(32, Math.round(w * TEXK)); c.height = Math.max(32, Math.round(h * TEXK));
+    const g0 = c.getContext('2d'); g0.scale(c.width / w, c.height / h); draw(g0, w, h);
     const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
   };
   const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
@@ -1046,10 +1049,25 @@ function parqueaderoYServicios() {
     box(xe - .13, PLH + 1.1, 3.72, xe + .13, PLH + 1.5, 3.84, mat.black);
     box(xe - .06, PLH + 1.38, 3.705, xe + .06, PLH + 1.41, 3.72, new THREE.MeshBasicMaterial({ color: 0x35d07f }), { cast: false });
   }
-  // pozo séptico y filtro FAFA bajo el acceso central (tapas a nivel) y caja de distribución del campo de infiltración
-  for (const x of [11.0, 12.0]) box(x - .3, .04, 1.9, x + .3, .07, 2.5, mat.concrete, { cast: false });
-  const fafa = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .03, 20), mat.concrete); fafa.position.set(11.5, .055, .75); fafa.receiveShadow = true; scene.add(fafa);
-  box(11.27, .04, 4.47, 11.73, .07, 4.93, mat.concrete, { cast: false });
+  // pozo séptico y filtro FAFA bajo el acceso central: tapas a nivel en azul (el color de las aguas en los planos) y caja de distribución
+  const azul = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x2f6db5).convertSRGBToLinear(), roughness: .45, metalness: .3 });
+  box(10.3, .04, 1.5, 12.7, .06, 2.9, mat.concrete, { cast: false });   // losa del pozo
+  for (const x of [10.9, 12.1]) box(x - .3, .06, 1.9, x + .3, .085, 2.5, azul, { cast: false });
+  const fafa = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .045, 20), azul); fafa.position.set(11.5, .065, .75); fafa.receiveShadow = true; scene.add(fafa);
+  box(11.27, .04, 4.47, 11.73, .08, 4.93, azul, { cast: false });
+  // LO ENTERRADO (botón "Pozo séptico"): pozo, filtro, zanjas y tubos semitransparentes, visibles a través del suelo
+  const sub = new THREE.Group(); sub.visible = false; scene.add(sub);
+  const mk = (c, o) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), transparent: true, opacity: o, depthTest: false, depthWrite: false });
+  const mPozo = mk(0x3b82d6, .55), mZanja = mk(0xc79a5a, .55), mTubo = mk(0x173f7a, .9);
+  const pz = (x0, y0, z0, x1, y1, z1, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); me.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); me.renderOrder = 999; sub.add(me); return me; };
+  pz(10.3, -1.7, 1.5, 12.7, 0, 2.9, mPozo); pz(11.47, -1.7, 1.5, 11.53, 0, 2.9, mTubo);   // 2 cámaras
+  const ff = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 1.7, 20), mPozo); ff.position.set(11.5, -.85, .75); ff.renderOrder = 999; sub.add(ff);
+  for (const x of [10.25, 12.75]) pz(x - .3, -.7, 5.0, x + .3, -.1, 13.4, mZanja);
+  const tubo = pts => { for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]]; pz(Math.min(a[0], b[0]) - .06, -.66, Math.min(a[1], b[1]) - .06, Math.max(a[0], b[0]) + .06, -.54, Math.max(a[1], b[1]) + .06, mTubo); } };
+  tubo([[17.8, 3.1], [13.4, 3.1], [13.4, 2.5], [12.7, 2.5]]); tubo([[5.2, 3.1], [9.6, 3.1], [9.6, 2.5], [10.3, 2.5]]);   // desagües de las casas
+  tubo([[14.15, 15.05], [14.15, 3.1]]);                                                                                     // desagüe del BBQ
+  tubo([[10.98, .75], [9.15, .75], [9.15, 4.7], [12.75, 4.7]]); tubo([[10.25, 4.7], [10.25, 13.3]]); tubo([[12.75, 4.7], [12.75, 13.3]]);   // agua tratada a las zanjas
+  window.__sub = sub;
 }
 
 </script>
@@ -1068,7 +1086,7 @@ const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 1200);
 /* cielo al atardecer con nubes, reflejos de entorno (IBL), niebla y luces */
 let skyDome;
 (function sky() {
-  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W * TEXK; c.height = H * TEXK; const g = c.getContext('2d'); g.scale(TEXK, TEXK);
   const gr = g.createLinearGradient(0, 0, 0, H);
   [[0, '#3f5f93'], [.2, '#6f90bd'], [.36, '#b9b9c4'], [.44, '#f1c79b'], [.5, '#f8cf9a'], [.56, '#e9b98e'], [1, '#b99a7e']].forEach(([p, col]) => gr.addColorStop(p, col));
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -1091,7 +1109,7 @@ let skyDome;
 scene.add(new THREE.HemisphereLight(new THREE.Color(0xbfd2ea).convertSRGBToLinear(), new THREE.Color(0x8a7a5c).convertSRGBToLinear(), .32));
 const sun = new THREE.DirectionalLight(new THREE.Color(0xffc690).convertSRGBToLinear(), 2.9);
 sun.position.set(-28, 22, -26); sun.target.position.set(11.5, 0, 12); sun.castShadow = true;
-sun.shadow.mapSize.set(CEL ? 2048 : 3072, CEL ? 2048 : 3072); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
+sun.shadow.mapSize.set(CEL ? 1024 : 3072, CEL ? 1024 : 3072); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
 scene.add(sun, sun.target);
 
@@ -1111,6 +1129,7 @@ const VIEWS = {
   posterior: { t: [11.5, 2.8, 12], th: 0,                  ph: 1.3, fov: 34, w: 38, h: 12 },
   lateral:   { t: [11.5, 2.8, 12.5], th: -Math.PI / 2,     ph: 1.5,  fov: 34, w: 42, h: 12 },
   cenital:   { t: [11.5, 0, 12.5], th: Math.PI,            ph: .04,  fov: 34, w: 27, h: 30 },
+  pozo:      { t: [11.5, -.4, 5.2], th: Math.PI + .55,     ph: .78,  fov: 38, w: 17, h: 15 },
 };
 let mode = 'orbit', current = 'frontal', userZoom = false, tween = null;
 function fitR(v) { const tv = Math.tan(v.fov * Math.PI / 360), asp = camera.aspect; return Math.max((v.w / 2) / (tv * asp), (v.h / 2) / tv, 8); }
@@ -1318,7 +1337,7 @@ function setNight(on) {
   night = on;
   if (!_N.day) {
     _N.day = { map: skyDome.material.map, fog: scene.fog.color.clone(), env: scene.environment, exp: renderer.toneMappingExposure };
-    const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W * TEXK; c.height = H * TEXK; const g = c.getContext('2d'); g.scale(TEXK, TEXK);
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#02040b'); gr.addColorStop(.45, '#0a1226'); gr.addColorStop(.6, '#16223f'); gr.addColorStop(1, '#0b101c'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 700; i++) { const y = Math.pow(rnd(), 1.6) * H * .55, a = .25 + rnd() * .75, r = rnd() < .08 ? 1.8 : .8; g.fillStyle = `rgba(255,255,${230 + rnd() * 25},${a})`; g.beginPath(); g.arc(rnd() * W, y, r, 0, 7); g.fill(); }
     const mg = g.createRadialGradient(W * .25, H * .3, 0, W * .25, H * .3, 140); mg.addColorStop(0, 'rgba(235,240,255,.55)'); mg.addColorStop(.3, 'rgba(170,190,255,.18)'); mg.addColorStop(1, 'rgba(120,150,255,0)'); g.fillStyle = mg; g.fillRect(0, 0, W, H);
@@ -1350,6 +1369,28 @@ bar.insertAdjacentHTML('afterbegin', chip('noche', 'noche', 'Noche', 'gold') + '
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'noche') { e.stopPropagation(); setNight(!night); } }, true);
 const _sa2 = setActive; setActive = function (id) { _sa2(id); const b = bar.querySelector('[data-id="noche"]'); if (b) b.classList.toggle('on', night); };
 window.__api.setNight = setNight;
+
+/* ===== POZO SÉPTICO: muestra lo enterrado (pozo, filtro FAFA, zanjas y tubos) a través del suelo ===== */
+let verSub = false;
+function setSub(on) {
+  verSub = on; if (window.__sub) __sub.visible = on;
+  if (!__sub.userData.rot && on) {   // rótulos livianos (3 texturas pequeñas), solo la primera vez
+    const rot = (t, x, y, z) => { const c = document.createElement('canvas'), F = '600 24px system-ui,sans-serif'; let g = c.getContext('2d'); g.font = F;
+      const wt = Math.ceil(g.measureText(t).width) + 40; c.width = wt; c.height = 64; g = c.getContext('2d');
+      g.fillStyle = 'rgba(23,63,122,.92)'; g.beginPath(); g.roundRect ? g.roundRect(4, 8, wt - 8, 48, 24) : g.rect(4, 8, wt - 8, 48); g.fill();
+      g.fillStyle = '#fff'; g.font = F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, wt / 2, 33);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(.6 * wt / 64, .6, 1); sp.position.set(x, y, z); sp.renderOrder = 1000; __sub.add(sp); };
+    rot('Pozo séptico', 11.5, 1.1, 2.2); rot('Filtro FAFA', 11.5, 1.0, .1); rot('Campo de infiltración', 11.5, 1.0, 9.2); __sub.userData.rot = 1;
+  }
+  const b = bar.querySelector('[data-id="pozo"]'); if (b) b.classList.toggle('on', on);
+  if (on) goView('pozo');
+  try { __api.renderOnce(); } catch (e) {}
+}
+ICON.pozo = '<path d="M3 9h18M6 9v9a2 2 0 002 2h8a2 2 0 002-2V9M10 5h4M12 5v4M9 14h6"/>';
+bar.insertAdjacentHTML('beforeend', '<i class="sep"></i>' + chip('pozo', 'pozo', 'Pozo séptico'));
+bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'pozo') { e.stopPropagation(); setSub(!verSub); } }, true);
+const _sa3 = setActive; setActive = function (id) { _sa3(id); const b = bar.querySelector('[data-id="pozo"]'); if (b) b.classList.toggle('on', verSub); };
+window.__api.setSub = setSub;
 
 </script>
 </body>
