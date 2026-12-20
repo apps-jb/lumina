@@ -147,7 +147,7 @@ function dineroObra(k, total, presupuesto) {
 /* ---------- presupuesto de la obra (pestaña Lote) ----------
    Pestaña "PresupuestoLote": una fila por material (Tipo Material) y una de mano de obra por concepto (Tipo ManoObra).
    Las cantidades salen de los planos; los precios los pone Julián. Se guarda la lista completa de una vez y solo un administrador la cambia. */
-var PRES_LOTE = 'PresupuestoLote', COLS_PL = ['id', 'Grupo', 'Concepto', 'Tipo', 'Material', 'Unidad', 'Cantidad', 'Precio', 'Detalle', 'Orden'];
+var PRES_LOTE = 'PresupuestoLote', COLS_PL = ['id', 'Grupo', 'Concepto', 'Tipo', 'Material', 'Unidad', 'Cantidad', 'Precio', 'Detalle', 'Orden', 'Seccion'];
 function guardarPresupuestoLote(k, filas) {
   soloAdmin_(k);
   if (!Array.isArray(filas) || filas.length > 3000) throw new Error('La lista del presupuesto no es válida');
@@ -156,12 +156,12 @@ function guardarPresupuestoLote(k, filas) {
   var rows = filas.map(function (f, i) {
     f = f || {};
     return [txt(f.id, 40) || nuevoId_(), txt(f.Grupo, 40), txt(f.Concepto, 80), f.Tipo === 'ManoObra' ? 'ManoObra' : 'Material', txt(f.Material, 160),
-            txt(f.Unidad, 20), num(f.Cantidad), num(f.Precio), txt(f.Detalle, 240), i + 1];
+            txt(f.Unidad, 20), num(f.Cantidad), num(f.Precio), txt(f.Detalle, 240), i + 1, txt(f.Seccion, 60)];
   });
   return conLock_(function (ss) {
     var sh = ss.getSheetByName(PRES_LOTE) || ss.insertSheet(PRES_LOTE);
     sh.clearContents();
-    sh.getRange('A:F').setNumberFormat('@'); sh.getRange('I:I').setNumberFormat('@');   // textos como texto (unidades como "1/4 gal" no se vuelven fecha)
+    sh.getRange('A:F').setNumberFormat('@'); sh.getRange('I:I').setNumberFormat('@'); sh.getRange('K:K').setNumberFormat('@');   // textos como texto (unidades como "1/4 gal" no se vuelven fecha)
     sh.getRange(1, 1, 1, COLS_PL.length).setValues([COLS_PL]);
     if (rows.length) sh.getRange(2, 1, rows.length, COLS_PL.length).setValues(rows);
     return true;

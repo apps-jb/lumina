@@ -24,6 +24,8 @@ button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
 .pl-q span{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:600 11.5px system-ui;color:var(--muted);pointer-events:none;white-space:nowrap}
 .pl-x{color:var(--muted);font-weight:700;flex:none}
 .pl-in .pesos{flex:1;min-width:0}.pl-in .pesos input{padding-top:9px;padding-bottom:9px}
+.pl-sec{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font:700 11.5px system-ui;letter-spacing:.5px;text-transform:uppercase;color:var(--brand)}
+.pl-cb>.pl-sec:first-child{margin-top:0;padding-top:0;border-top:0}.pl-sec+.pl-it{border-top:0;padding-top:6px}
 .pl-mo{padding:12px 0 2px;border-top:1px solid var(--line)}.pl-mo .pesos{margin-top:8px}
 .pl-cf{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--muted)}
 .pl-cf .btn{min-height:34px;padding:7px 12px;font-size:12.5px}
@@ -43,7 +45,7 @@ button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
 // Julián (administrador) pone los precios; la app suma cada concepto y el total. Se guarda en la pestaña PresupuestoLote de la hoja
 // y queda en la copia del aparato para verlo sin internet. Lo que se escribe sin guardar también queda en el aparato (borrador).
 // Ojo: todos los nombres de aquí empiezan con PL o pl para no chocar con los del script principal.
-const PL_BASE = [
+const PL_SECC = [   // como salen de los planos; PL_BASE junta en Mampostería las partes que se pagan con una sola mano de obra
   ['pre', 'Preliminares y excavación', '🚜', [
     ['Alquiler de retroexcavadora', 'h', 24, 'Zapatas, vigas de amarre, pozo séptico, tanque de lluvia y piscina'],
     ['Volqueta para retirar tierra', 'viaje', 14, '≈ 120 m³ de excavación; una parte se usa de relleno'],
@@ -77,7 +79,7 @@ const PL_BASE = [
     ['Varilla 1/2" × 6 m (escalera)', 'und', 40, ''],
     ['Pasamanos de escalera', 'ml', 10, ''],
     ['Baranda del balcón (vidrio o metálica)', 'ml', 18, '6 m + 2 × 1,4 m por casa']]],
-  ['mam', 'Mampostería', '🧱', [
+  ['mam', 'Muros y pañete', '🧱', [
     ['Bloque o ladrillo', 'und', 5250, '≈ 400 m² de muro (fachadas, suites e interiores) a 12,5 por m² y 5 % de desperdicio'],
     ['Cemento gris 50 kg (pega y pañete)', 'bulto', 260, '100 para pegar los muros y 160 para ≈ 800 m² de pañete por dentro y por fuera'],
     ['Arena de pega', 'm³', 12, ''],
@@ -211,6 +213,19 @@ const PL_BASE = [
     ['Pernos y varilla roscada', 'global', 1, ''],
     ['Concreto para dados', 'm³', 1, '']]],
 ];
+// Julián (20 dic): todo esto es trabajo del maestro de mampostería y se paga como una sola mano de obra
+const PL_JUNTOS = ['ent', 'mam', 'cie', 'pin', 'pis', 'hid', 'llu', 'dec'];
+const PL_BASE = (() => {
+  const out = [], junta = { id: 'mam', n: 'Mampostería', ic: '🧱', it: [] };
+  PL_SECC.forEach(([id, n, ic, its]) => {
+    const j = PL_JUNTOS.includes(id), it = its.map(([m, u, q, d], k) => ({ id: id + '-' + (k + 1), m, u, q, d, s: j ? n : '' }));
+    if (!j) return out.push({ id, n, ic, it });
+    if (!junta.it.length) out.push(junta);
+    junta.it.push(...it);
+  });
+  return out;
+})();
+const plSecc = id => PL_SECC.find(x => x[0] === id);
 const PL_HOJA = 'PresupuestoLote', PL_LS = 'lumina-pl';
 let plS = null, plCambios = false, plTimer = 0;
 const plAb = new Set();
@@ -218,27 +233,39 @@ const plAdm = () => !!(S.yo && S.yo.admin) && !window.__OFF;
 const plNum = v => v === '' || v == null || !isFinite(+v) ? '' : +v;
 const plSafe = s => String(s ?? '').replace(/[^\w-]/g, '');
 function plDesdeFilas(rows) {   // filas de la hoja → conceptos; sin filas, la lista sacada de los planos (sin precios)
-  if (!Array.isArray(rows) || !rows.length) return PL_BASE.map(([id, n, ic, its]) => ({ id, n, ic, mo: '', it: its.map(([m, u, q, d], i) => ({ id: id + '-' + (i + 1), m, u, q, p: '', d })) }));
+  if (!Array.isArray(rows) || !rows.length) return PL_BASE.map(c => ({ id: c.id, n: c.n, ic: c.ic, mo: '', it: c.it.map(i => Object.assign({}, i, { p: '' })) }));
   const cs = [], por = {};
   rows.slice().sort((a, b) => (+a.Orden || 0) - (+b.Orden || 0)).forEach(r => {
     const g = plSafe(r.Grupo) || 'otros'; let c = por[g];
-    if (!c) { const b = PL_BASE.find(x => x[0] === g); c = por[g] = { id: g, n: trim(r.Concepto) || (b ? b[1] : 'Otros'), ic: b ? b[2] : '🧱', mo: '', it: [] }; cs.push(c); }
+    if (!c) { const b = PL_BASE.find(x => x.id === g), v = plSecc(g); c = por[g] = { id: g, n: trim(r.Concepto) || (b ? b.n : v ? v[1] : 'Otros'), ic: b ? b.ic : v ? v[2] : '🧱', mo: '', it: [] }; cs.push(c); }
     if (r.Tipo === 'ManoObra') c.mo = plNum(r.Precio);
-    else c.it.push({ id: plSafe(r.id) || 'n' + Math.random().toString(36).slice(2, 9), m: String(r.Material ?? ''), u: String(r.Unidad ?? ''), q: plNum(r.Cantidad), p: plNum(r.Precio), d: String(r.Detalle ?? '') });
+    else c.it.push({ id: plSafe(r.id) || 'n' + Math.random().toString(36).slice(2, 9), m: String(r.Material ?? ''), u: String(r.Unidad ?? ''), q: plNum(r.Cantidad), p: plNum(r.Precio), d: String(r.Detalle ?? ''), s: String(r.Seccion ?? '') });
   });
   return cs;
 }
 function plMigrar(cs) {   // presupuestos guardados antes del 20 dic: Muros y el pañete pasan a un solo concepto, Mampostería (un solo pago de mano de obra)
-  const mur = cs.find(c => c.id === 'mur'); if (!mur || cs.some(c => c.id === 'mam')) return cs;
+  const mur = cs.find(c => c.id === 'mur'); if (!mur || cs.some(c => c.id === 'mam')) return plJuntar(cs);
   Object.assign(mur, { id: 'mam', n: 'Mampostería', ic: '🧱' });
   const pin = cs.find(c => c.id === 'pin');
   if (pin) { const mov = pin.it.filter(i => i.id === 'pin-1' || i.id === 'pin-2'); pin.it = pin.it.filter(i => !mov.includes(i)); mur.it.push(...mov); if (pin.n === 'Pañetes y pintura') pin.n = 'Estuco y pintura'; }
-  return cs;
+  return plJuntar(cs);
+}
+function plJuntar(cs) {   // los conceptos de PL_JUNTOS guardados por separado pasan a Mampostería: sus materiales por partes y una sola mano de obra (la suma)
+  const jun = cs.filter(c => PL_JUNTOS.includes(c.id));
+  if (!jun.length || (jun.length === 1 && jun[0].id === 'mam' && jun[0].n === 'Mampostería' && jun[0].it.every(i => i.s))) return cs;
+  const mam = { id: 'mam', n: 'Mampostería', ic: '🧱', mo: '', it: [] };
+  jun.forEach(c => {
+    const parte = c.id === 'mam' ? 'Muros y pañete' : c.n;
+    c.it.forEach(i => mam.it.push(Object.assign(i, { s: i.s || parte })));
+    if (c.mo !== '' && c.mo != null) mam.mo = (+mam.mo || 0) + (+c.mo || 0);
+  });
+  const k = cs.indexOf(jun[0]), out = cs.filter(c => !jun.includes(c)); out.splice(k, 0, mam);
+  return out;
 }
 function plFilas() {
   const out = []; let o = 0;
   plS.forEach(c => {
-    c.it.forEach(i => out.push({ id: i.id, Grupo: c.id, Concepto: c.n, Tipo: 'Material', Material: i.m, Unidad: i.u, Cantidad: i.q, Precio: i.p, Detalle: i.d, Orden: ++o }));
+    c.it.forEach(i => out.push({ id: i.id, Grupo: c.id, Concepto: c.n, Tipo: 'Material', Material: i.m, Unidad: i.u, Cantidad: i.q, Precio: i.p, Detalle: i.d, Seccion: i.s || '', Orden: ++o }));
     out.push({ id: c.id + '-mo', Grupo: c.id, Concepto: c.n, Tipo: 'ManoObra', Material: 'Mano de obra', Unidad: 'global', Cantidad: 1, Precio: c.mo, Detalle: '', Orden: ++o });
   });
   return out;
@@ -304,11 +331,12 @@ function plConcepto(c) {
     <div class="pl-cb" id="pl-cb-${c.id}">${on ? plCuerpo(c) : ''}</div></div>`;
 }
 function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (pantalla liviana)
-  const adm = plAdm(), dis = adm ? '' : ' disabled';
+  const adm = plAdm(), dis = adm ? '' : ' disabled', partes = c.it.some(i => i.s); let ant = null;
   return c.it.map(i => {
+    const sec = partes && i.s !== ant ? `<div class="pl-sec">${esc(i.s || 'Otros')}</div>` : ''; ant = i.s;
     const hd = `<span class="pl-n">${esc(i.m)}${adm ? '<i aria-hidden="true">✏️</i>' : ''}</span><b class="amt${i.p === '' ? ' no' : ''}" id="pl-s-${i.id}">${i.p === '' ? 'sin precio' : money(plSubI(i))}</b>`;
     const pr = 12 + Math.ceil(String(i.u).length * 6.6);
-    return `<div class="pl-it">${adm ? `<button type="button" class="pl-hd" onclick="plHoja('${c.id}','${i.id}')" aria-label="Editar ${esc(i.m)}">${hd}</button>` : `<div class="pl-hd">${hd}</div>`}
+    return sec + `<div class="pl-it">${adm ? `<button type="button" class="pl-hd" onclick="plHoja('${c.id}','${i.id}')" aria-label="Editar ${esc(i.m)}">${hd}</button>` : `<div class="pl-hd">${hd}</div>`}
       ${i.d ? `<div class="pl-d">${esc(i.d)}</div>` : ''}
       <div class="pl-in"><label class="pl-q"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(plCantTxt(i.q))}" style="padding-right:${pr}px"
           oninput="plQ(this,'${c.id}','${i.id}')" aria-label="Cantidad de ${esc(i.m)}"${dis}><span>${esc(i.u)}</span></label>
@@ -371,12 +399,14 @@ function plHoja(cid, iid) {
     <div class="pl-2"><div><label for="pl-f-q">Cantidad</label><input id="pl-f-q" inputmode="decimal" autocomplete="off" value="${esc(i ? plCantTxt(i.q) : '')}"></div>
       <div><label for="pl-f-u">Unidad</label><input id="pl-f-u" maxlength="16" autocomplete="off" value="${esc(i ? i.u : 'und')}" placeholder="und, m², bulto…"></div></div>
     <label for="pl-f-p">Precio por unidad</label>${campoPesos('pl-f-p', 'p', i ? i.p : '', 'placeholder="Opcional"')}
+    ${plPartes(c).length ? `<label for="pl-f-s">Parte</label><select id="pl-f-s">${plPartes(c).map(x => `<option${x === (i ? i.s : plPartes(c).slice(-1)[0]) ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
     <label for="pl-f-d">Detalle</label><input id="pl-f-d" maxlength="200" autocomplete="off" value="${esc(i ? i.d : '')}" placeholder="Opcional">
     <div class="bar" style="margin-top:16px">${i ? `<button type="button" class="btn red" id="pl-f-del" onclick="plBorrar(this,'${c.id}','${i.id}')">🗑 Borrar</button>` : ''}<span class="sp"></span>
       <button type="button" class="btn ghost" onclick="plCerrarHoja()">Cancelar</button><button type="button" class="btn" id="pl-f-ok" onclick="plOk(this,'${c.id}','${i ? i.id : ''}')">✓ Guardar</button></div></div>`;
   h.addEventListener('click', e => { if (e.target === h) plCerrarHoja(); });
   ov.appendChild(h); if (!i) setTimeout(() => { const m = document.getElementById('pl-f-m'); if (m) m.focus(); }, 50);
 }
+const plPartes = c => [...new Set(c.it.map(i => i.s).filter(Boolean))];
 function plCerrarHoja() { const h = document.getElementById('pl-hoja'); if (h) h.remove(); }
 function plRepintarC(c) {
   const el = document.getElementById('pl-c-' + c.id); if (!el) return;
@@ -389,7 +419,11 @@ async function plOk(btn, cid, iid) {
   if (!m) return toast('Falta: material'); if (q === '') return toast('Falta: cantidad'); if (!u) return toast('Falta: unidad');
   if (p !== '' && p < 0) return toast('El precio no puede ser negativo');
   const [c, i] = plItem(cid, iid); if (!c) return;
-  if (i) Object.assign(i, { m, q, u, p, d }); else c.it.push({ id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), m, q, u, p, d });
+  const sel = document.getElementById('pl-f-s'), sp = sel ? sel.value : '';
+  let it = i;
+  if (i) { Object.assign(i, { m, q, u, p, d }); if (sel && i.s !== sp) { c.it = c.it.filter(x => x !== i); i.s = sp; } else it = null; }
+  else it = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), m, q, u, p, d, s: sp };
+  if (it) { let k = -1; c.it.forEach((x, j) => { if (x.s === sp) k = j; }); c.it.splice(k < 0 ? c.it.length : k + 1, 0, it); }
   btn.disabled = true; btn.textContent = '⏳ Guardando…'; const del = document.getElementById('pl-f-del'); if (del) del.disabled = true;
   plRepintarC(c);
   await plGuardar(i ? 'Material guardado ✓' : 'Material agregado ✓'); plCerrarHoja();
