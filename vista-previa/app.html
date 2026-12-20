@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><script>try{localStorage.clear()}catch(e){};window.top.postMessage=function(){};(function(){var D={"Apartamentos":[],"Inquilinos":[],"PagosArriendos":[],"Gastos":[],"Cuenta":[],"Entidades":[],"Socios":[],"DistribucionesSocios":[],"FondoEmergencias":[],"GastosConstruccion":[],"ObraPresupuesto":[],"PresupuestoLote":[],"_yo":{"correo":"demo","admin":true,"ve":["inicio","arriendos","obra","cuentas","lote"],"crea":["inicio","arriendos","obra","cuentas","lote"],"edita":["inicio","arriendos","obra","cuentas","lote"],"borra":["inicio","arriendos","obra","cuentas","lote"]}};var px;function mk(){var ok;var api={withSuccessHandler:function(f){ok=f;return px},withFailureHandler:function(){return px}};px=new Proxy(api,{get:function(t,p){return t[p]||function(){var f=ok;setTimeout(function(){f&&f(p==='getData'?JSON.parse(JSON.stringify(D)):p==='logos'?{}:true)},0)}}});return px}
+window.google={script:{get run(){return mk()}}};})();
+addEventListener('load',function(){var v=location.hash.slice(1);setTimeout(function(){var b=document.createElement('button');b.dataset.tab='lote';document.body.appendChild(b);b.click();b.remove();
+ if(v==='pres'||v==='abierto'){abrirPresupuesto();if(v==='abierto'){plAbrir('mam');plCalc('mam','mam-1');plCalc('mam','mam-2');document.getElementById('pl-c-mam').scrollIntoView();}}
+ if(v==='hoja'){abrirPresupuesto();plAbrir('mam');plHoja('pla');}
+},300)});</script>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<style>
+:root{--bg:#F5F3FA;--card:#fff;--ink:#1A1530;--muted:#6B6585;--line:#E7E2F3;--brand:#5B21B6;--brand-soft:#EDE7FB;
+  --in:#059669;--out:#E11D48;--warn:#B45309;--warn-soft:#FFF1D6;--ok-soft:#D9F7EC;--r:16px;
+  --hero:linear-gradient(135deg,#1E0B3F 0%,#3B0F7A 50%,#6D28D9 100%);
+  --head:linear-gradient(120deg,#2E1065,#5B21B6 70%,#7C3AED);--shadow:0 1px 2px rgba(30,11,63,.05),0 10px 28px -14px rgba(46,16,101,.35);
+  --viz-bar:#6D28D9;--viz-mute:#DCD2F4;--viz-track:#EEE9F8;--viz-grid:rgba(26,21,48,.08);--viz-gastos:#E8577A;--viz-fondo:#E8A33D;--viz-s1:#6D28D9;--viz-s2:#0E9F8E;
+  --c0:#7C3AED;--c1:#DB2777;--c2:#0D9488;--c3:#D97706;--c4:#2563EB;--c5:#059669;--c6:#EA580C;--c7:#0891B2;--c8:#4F46E5;--c9:#E11D48;--c10:#65A30D;--c11:#C026D3}
+[data-theme=dark]{--bg:#0D0A18;--card:#17122A;--ink:#ECE8F7;--muted:#A39BBF;--line:#2A2342;--brand:#A78BFA;--brand-soft:#2A1F4D;--warn-soft:#3A2A0C;--ok-soft:#0F3328;
+  --hero:linear-gradient(135deg,#140828 0%,#2E1065 55%,#5B21B6 100%);--head:linear-gradient(120deg,#22094F,#4C1D95 70%,#6D28D9);--shadow:0 10px 28px -14px rgba(0,0,0,.6);
+  --viz-bar:#9B7BF0;--viz-mute:#3A2E5E;--viz-track:#241C3D;--viz-grid:rgba(255,255,255,.07);--viz-gastos:#E0607F;--viz-fondo:#C98A30;--viz-s1:#9B7BF0;--viz-s2:#1FA898;
+  --c0:#A78BFA;--c1:#F472B6;--c2:#2DD4BF;--c3:#FBBF24;--c4:#60A5FA;--c5:#34D399;--c6:#FB923C;--c7:#22D3EE;--c8:#818CF8;--c9:#FB7185;--c10:#A3E635;--c11:#E879F9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;max-width:980px;margin:auto}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:-.3px}
+header small{color:var(--muted);font-size:12px}
+main{max-width:980px;margin:auto;padding:8px 16px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--muted);font:600 12px system-ui;padding:6px 0;border-radius:10px;min-height:44px}
+nav button b{display:block;font-size:20px;font-weight:400}
+nav button.on{color:var(--brand);background:var(--brand-soft)}
+@media (min-width:760px){nav{position:static;max-width:980px;margin:6px auto 0;border:0;background:none;padding:0 16px;gap:6px}
+  nav button{flex:none;padding:8px 14px;font-size:14px}nav button b{display:inline;font-size:15px;margin-right:4px}body{padding-bottom:20px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden}
+.card:not(.hero)>.lbl:first-child,.card>.bar:first-child{background:var(--head);color:#fff;margin:-14px -14px 10px;padding:11px 14px;font-size:13px;letter-spacing:.3px;text-transform:none;font-weight:700}
+.card>.bar:first-child .lbl{color:#fff;text-transform:none;font-size:13px;font-weight:700}
+.kpi.card{border:0;border-top:4px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,var(--head) border-box}
+.kpi .ic{background:var(--head)!important;filter:saturate(1.1)}
+.hero{background:var(--hero);color:#fff;border:0}
+.hero .lbl{color:#fff;opacity:.85}
+.lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.big{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.grid .card{margin:0}
+.mid{font-size:18px;font-weight:700;margin-top:2px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.tap{cursor:pointer}
+.row .t{flex:1;min-width:0}
+.row .t div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos{color:var(--in)}.neg{color:var(--out)}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--ok-soft);color:var(--in);white-space:nowrap}
+.badge.w{background:var(--warn-soft);color:var(--warn)}
+.bar{display:flex;gap:8px;align-items:center;margin:4px 0 12px;flex-wrap:wrap}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;overflow-x:auto}
+.seg button{border:0;background:none;color:var(--muted);font:600 13px system-ui;padding:7px 12px;border-radius:9px;white-space:nowrap}
+.seg button.on{background:var(--brand);color:#fff}
+.btn{border:0;background:var(--brand);color:#fff;font:700 13px system-ui;padding:9px 14px;border-radius:10px;min-height:38px;cursor:pointer}
+.btn{background:var(--head)}
+.btn.ghost{background:var(--brand-soft);color:var(--brand)}
+.btn.red{background:#FFE3EA;color:var(--out)}
+.btn:disabled{opacity:.5}
+.sp{flex:1}
+input,select,textarea{width:100%;font:16px system-ui;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.search{flex:1;min-width:160px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 10px;font:600 12px system-ui;cursor:pointer}
+.chip.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.mes{display:flex;align-items:center;gap:6px}
+.mes b{min-width:120px;text-align:center}
+.mes button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;width:36px;height:36px;font-size:16px}
+#sheet{position:fixed;inset:0;background:rgba(10,12,20,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#sheet .in{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:760px){#sheet{align-items:center}#sheet .in{border-radius:18px}}
+#sheet h2{margin:0 0 4px;font-size:18px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:20;max-width:90vw}
+.back{border:0;background:none;color:var(--brand);font:700 15px system-ui;padding:4px 0 10px;cursor:pointer}
+.logo{width:36px;height:36px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none}
+.gasto{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:10px}
+.thumb{width:58px;height:58px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;font-size:22px;padding:0;overflow:hidden;cursor:pointer;color:var(--muted)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.vacia{cursor:default;opacity:.5;font-size:18px}
+.gasto .t{flex:1;min-width:0}.gasto .t>div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gasto .s{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gasto .amt{display:block;margin-top:3px}
+.acc{display:flex;flex-direction:column;gap:6px}
+.ico{border:0;background:var(--bg);border-radius:10px;width:36px;height:34px;font-size:15px;cursor:pointer;padding:0}
+.ico[data-ok]{width:auto;padding:0 8px;font-size:12px;background:#FDE2E2;color:#B42318}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.galeria .thumb{width:100%;height:auto;aspect-ratio:1}
+.galeria figure{margin:0;font-size:11.5px;color:var(--muted);text-align:center}
+.galeria figcaption{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#drawer{position:fixed;inset:0;z-index:8;background:rgba(20,8,40,.45)}#drawer[hidden]{display:none}
+.dr-in{position:absolute;top:0;bottom:0;left:0;width:min(80vw,300px);background:var(--card);padding:calc(16px + env(safe-area-inset-top)) 12px 16px;display:flex;flex-direction:column;gap:4px;overflow:auto;box-shadow:8px 0 30px rgba(20,8,40,.3)}
+.dr-top{background:var(--hero);color:#fff;border-radius:14px;padding:16px;margin-bottom:8px}.dr-top b{font-size:20px}.dr-top div{opacity:.8;font-size:13px;margin-top:2px}
+.dr-it{display:flex;align-items:center;gap:12px;border:0;background:none;padding:12px;border-radius:12px;font:600 15px system-ui,-apple-system,sans-serif;color:var(--ink);text-align:left;cursor:pointer;width:100%}
+.dr-it b{font-size:20px;width:28px;text-align:center}.dr-it.on{background:var(--brand-soft);color:var(--brand)}
+.dr-sep{border:0;border-top:1px solid var(--line);margin:8px 0}
+table.perm{width:100%;border-collapse:collapse;font-size:13px}table.perm th{font-weight:600;color:var(--muted);padding:4px 2px}table.perm td{padding:6px 2px;border-top:1px solid var(--line);text-align:center}table.perm td:first-child{text-align:left;font-weight:600}
+table.perm input{width:20px;height:20px;accent-color:var(--brand)}
+label.chk{display:flex;align-items:center;gap:8px;font-weight:600}label.chk input{width:20px;height:20px;accent-color:var(--brand)}
+.logo.txt{display:grid;place-items:center;font-weight:800;color:#fff;border:0}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+.hdr-logo{width:34px;height:34px;border-radius:9px;object-fit:cover;background:#fff}
+.icon-btn{position:relative;border:0;background:var(--brand-soft);color:var(--brand);width:40px;height:40px;border-radius:12px;font-size:18px;cursor:pointer}
+.dot{position:absolute;top:-4px;right:-4px;background:var(--out);color:#fff;font:700 11px system-ui;border-radius:99px;padding:1px 6px}
+.filt{display:flex;gap:8px;margin:4px 0 12px}.filt select{width:auto;flex:1;padding:8px 10px;font-size:15px}
+.kpi{display:flex;gap:10px;align-items:flex-start}.kpi .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--brand-soft);flex:none}
+.cc{margin:22px 0 0}.cc-sum{display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 18px;font-size:12px;color:var(--muted)}
+.cc-sum b{display:block;color:var(--ink);font-size:17px;font-weight:700;letter-spacing:-.2px}
+.cc-plot{position:relative;height:136px;margin-left:34px;border-bottom:1px solid var(--viz-grid)}
+.cc-g{position:absolute;left:0;right:0;border-top:1px solid var(--viz-grid)}.cc-g span{position:absolute;right:100%;top:-7px;padding-right:6px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cc-cols{position:absolute;inset:0;display:flex}
+.cc-c{position:relative;flex:1;outline:0;cursor:pointer}
+.lbl[data-mesbar]{cursor:pointer}
+.cc-c i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(24px,62%);background:var(--viz-bar);border-radius:4px 4px 0 0;transition:opacity .15s}
+.cc.foco .cc-c:not(.on) i{opacity:.28}
+.cc-c:hover i,.cc-c:focus-visible i{filter:brightness(1.12)}.cc-c:focus-visible{box-shadow:inset 0 0 0 2px var(--brand-soft);border-radius:6px}
+.cc-v{position:absolute;left:50%;transform:translateX(-50%);margin-bottom:5px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cc-x{display:flex;margin-left:34px;padding-top:6px}.cc-x span{flex:1;text-align:center;font-size:10.5px;color:var(--muted);white-space:nowrap}.cc-x span.on{color:var(--ink);font-weight:700}
+.cc.nom .cc-x span{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;padding:0 2px;word-break:break-word}.cc-c.fijo{cursor:default}
+.hb{display:block;margin:0 -6px;padding:7px 6px;border-radius:10px}
+.hb .hd{display:flex;align-items:baseline;gap:8px;font-size:13.5px;margin-bottom:6px}.hb .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.hb .p{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.hb .tr{height:8px;background:var(--viz-track);border-radius:99px}.hb .tr i{display:block;height:100%;min-width:4px;background:var(--viz-bar);border-radius:99px}
+.hb.tap{cursor:pointer}.hb.tap:hover{background:var(--bg)}.hb.on{background:var(--brand-soft)}.hbs.sel .hb:not(.on) .tr i{opacity:.28}
+.hb .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.seg-bar{display:flex;gap:2px;height:28px;margin:4px 0 6px}.seg-bar i{display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:4px;font:700 11px system-ui;font-style:normal;color:#fff;overflow:hidden;white-space:nowrap;min-width:3px}
+.seg-bar i.osc{color:#1A1530}
+.key{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.meter{margin:2px 0 8px}.meter .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:7px}.meter .hd b{color:var(--ink);font-size:15px}
+.meter .tr{height:8px;background:var(--viz-track);border-radius:99px}.meter .tr i{display:block;height:100%;background:var(--viz-bar);border-radius:99px}
+.delta{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px;white-space:nowrap}.delta .up{color:var(--in)}.delta .dn{color:var(--out)}
+.aptos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.apto{position:relative;border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;background:var(--card);overflow:hidden}
+.apto::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac)}
+.apto-hd{display:flex;align-items:center;gap:10px}.apto-hd .t{flex:1;min-width:0}.apto-n{font-weight:700;font-size:15px}
+.apto-hd .s{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apto-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;flex:none;background:color-mix(in srgb,var(--ac) 16%,var(--card))}
+.apto-v{display:flex;align-items:baseline;gap:6px;margin:12px 0 7px}.apto-v b{font-size:19px;letter-spacing:-.3px}.apto-v span{color:var(--muted);font-size:12.5px}
+.apto .tr{height:6px;background:var(--viz-track);border-radius:99px}.apto .tr i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.apto-ft{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.apto-ft span:last-child{color:var(--warn);font-weight:600}
+.hero-cols{display:flex;gap:24px;margin-top:10px}.hero-cols span{display:block;font-size:12px;opacity:.8}.hero-cols b{font-size:16px;font-weight:700}
+.oh{padding:18px}.oh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.oh .big{font-size:34px;letter-spacing:-.8px}
+.oh-sub{font-size:12.5px;opacity:.75;margin-top:2px}.oh-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);flex:none}
+.oh-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.16);margin:16px 0 6px;overflow:hidden}.oh-bar i{display:block;height:100%;min-width:6px;border-radius:99px;background:linear-gradient(90deg,#C4B5FD,#fff)}
+.oh-pct{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;opacity:.8}
+.oh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.oh-tiles div{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;min-width:0}
+.oh-tiles span{display:block;font-size:11.5px;opacity:.75;margin-bottom:2px}.oh-tiles small{display:block;font-size:11.5px;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oh-tiles b{display:block;overflow:hidden;text-overflow:ellipsis}.oh-tiles small.up{color:#A7F3D0}.oh-tiles small.dn{color:#FECDD3}
+.oh-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:11.5px;font-weight:600;opacity:.9}.oh-hd+.oh-tiles{margin-top:8px}
+.hd-btn{border:0;background:rgba(255,255,255,.16);color:#fff;font:700 12px system-ui;padding:6px 10px;border-radius:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;white-space:nowrap}
+.pj-big{display:flex;flex-direction:column;gap:1px;margin:2px 0 10px}.pj-big b{font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.pj-big .s{color:var(--muted);font-size:12.5px}
+.pj-tr{display:flex;height:8px;background:var(--viz-track);border-radius:99px;overflow:hidden;margin:0 0 7px}.pj-tr i{display:block;height:100%;min-width:0}.pj-tr .g{background:var(--viz-bar)}.pj-tr .f{background:var(--viz-fondo)}
+.pj-ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-bottom:6px}.pj-ley span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.pj-ley i{width:8px;height:8px;border-radius:3px;display:inline-block}
+.reg.fija{cursor:default}.reg-r .s{font-size:11.5px}
+.pj-ritmo{font-size:12.5px;color:var(--muted);padding:10px 0 2px;border-top:1px solid var(--line)}.oh-tiles b{font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tt{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:8px;font:600 12px system-ui;white-space:nowrap;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
+#tt.on{opacity:1}
+.ro input,.ro select{pointer-events:none;opacity:.75}
+.pesos{position:relative}.pesos>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font:600 16px system-ui;pointer-events:none}
+.pesos>input{padding-left:27px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.two{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:760px){.two{grid-template-columns:1fr 1fr}.two .card{margin:0}}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:8px 0}
+.reg-top .reg-big{font-size:28px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-top:2px}.reg-top .reg-big small{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+.reg-top .s{color:var(--muted);font-size:13px;margin-top:2px}.reg-top .warn{color:var(--warn)}
+.reg-tr{height:8px;background:var(--viz-track);border-radius:99px;margin-top:12px}.reg-tr i{display:block;height:100%;background:var(--viz-bar);border-radius:99px}
+.card.reg-grp{padding:0 14px}.card.reg-grp>.lbl:first-child{display:flex;justify-content:space-between;gap:10px;margin:0 -14px}.reg-tot{font-variant-numeric:tabular-nums;opacity:.92}
+.reg{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.reg-grp>.lbl+.reg{border-top:0}
+.reg .t{flex:1;min-width:0}.reg .t>div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg .s{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:none;background:color-mix(in srgb,var(--ac,var(--brand)) 16%,var(--card))}
+.reg-ic.gas{background:color-mix(in srgb,var(--out) 12%,var(--card))}
+.reg-ic.ini{border-radius:99px;font:800 14px system-ui;color:var(--ac,var(--brand));letter-spacing:.3px}
+.reg-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.reg.off{opacity:.6}.reg:hover .t>div:first-child{color:var(--brand)}
+.reg-aptos{margin:0 0 12px}.apto.tap{cursor:pointer;box-shadow:var(--shadow)}.apto.tap:hover{border-color:var(--ac)}.apto.libre{opacity:.75}
+.pista{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;padding:7px 10px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-size:12.5px;font-weight:600;line-height:1.3}.pista span{font-size:14px}
+</style>
+</head>
+<body>
+<header><button class="icon-btn" id="menu" aria-label="Menú">☰</button><img class="hdr-logo" alt="" src="../icon-192.png"><h1>Lumina</h1><small id="st"></small>
+  <button class="icon-btn" id="bell" aria-label="Avisos">🔔<span class="dot" id="dot" hidden></span></button>
+  <button class="icon-btn" id="tema" aria-label="Cambiar modo claro u oscuro">🌙</button>
+  <button class="icon-btn" id="reload" aria-label="Actualizar">↻</button></header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<div id="sheet"><div class="in" id="sheet-in"></div></div>
+<div id="toast"></div>
+<div id="tt" role="tooltip"></div>
+<div id="drawer" hidden><div class="dr-in" id="drawer-in"></div></div>
+
+<script>/* si algo falla, mostrarlo en pantalla en vez de dejarla en blanco */
+window.onerror = function (m, src, l, c) { var a = document.getElementById('app'), t = '';
+  try {   // busca el primer renglón que rompe el código, script por script
+    [].forEach.call(document.scripts, function (sc, i) { if (t) return; try { new Function(sc.text); } catch (e) {
+      var ls = sc.text.split('\n');
+      for (var k = 1; k <= ls.length; k++) { try { new Function(ls.slice(0, k).join('\n')); } catch (e2) { if (String(e2.message) === String(e.message)) { t = 'script ' + i + ', renglón ' + k + ':\n' + ls.slice(Math.max(0, k - 60), k).join('\n'); break; } } }
+    } });
+  } catch (e) {}
+  if (a) a.innerHTML = '<div class="empty">⚠️ Error: ' + String(m).replace(/</g, '&lt;') + ' (línea ' + l + ':' + c + ')<br><textarea style="width:100%;height:320px;font-size:11px">' + t.replace(/</g, '&lt;') + '</textarea></div>'; };
+window.onunhandledrejection = function (e) { window.onerror(e.reason && e.reason.message || e.reason, '', 0, 0); };
+document.getElementById('app').innerHTML = '<div class="empty">Cargando…</div>';</script>
+<script>var K = {"u":"j@x.co","k":"1"}, TEMA = "", ALIAS = {};</script>
+<script>/* el mismo cálculo que usa el servidor al cerrar el mes (viene de Code.gs) */
+function calcDistribucion(d, mes, pctFondo) {
+  var ing = d.PagosArriendos.filter(function (p) { return String(p.Periodo).slice(0, 7) === mes; })
+    .reduce(function (s, p) { return s + (+p.ValorPagado || 0); }, 0);
+  var gas = d.Gastos.filter(function (g) { return String(g.Fecha).slice(0, 7) === mes; })
+    .reduce(function (s, g) { return s + (+g.valor || 0); }, 0);
+  var util = ing - gas, fondo = Math.round(Math.max(util, 0) * pctFondo / 100), reparto = Math.max(util - fondo, 0);
+  var socios = d.Socios.filter(function (s) { return s.Activo === true || String(s.Activo).toUpperCase() === 'TRUE'; });
+  var yaHecho = d.DistribucionesSocios.some(function (x) { return String(x.Periodo).slice(0, 7) === mes; });
+  return { mes: mes, ingresos: ing, gastos: gas, utilidad: util, fondo: fondo, yaHecho: yaHecho,
+           socios: socios.map(function (s) { return { ID: s.ID, Socio: s.Socio, pct: pct_(s.Porcentaje), valor: Math.round(reparto * pct_(s.Porcentaje)) }; }) };
+}
+function pct_(p) { var n = parseFloat(p); return String(p).indexOf('%') >= 0 || n > 1 ? n / 100 : n; }
+</script>
+<style>
+/* presupuesto de la obra (pestaña Lote) */
+.pl-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pl-card .t{flex:1;min-width:150px}.pl-card .pl-v{font-size:17px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;margin-top:1px}
+.pl-sc{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 20px}
+.pl-w{max-width:760px;margin:0 auto}
+.pl-hero{padding:16px}.pl-hero .big{font-variant-numeric:tabular-nums}
+.pl-c{padding:12px}
+.pl-ch{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.pl-ch .t{flex:1;min-width:0}.pl-ch .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-ch .s{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-ch .amt{font-size:14px}.pl-chev{color:var(--muted);font-size:18px;transition:transform .2s;flex:none;width:12px;text-align:center}
+.pl-c.on .pl-chev{transform:rotate(90deg)}
+.pl-cb:empty{display:none}.pl-cb{margin-top:10px}
+.pl-it{padding:10px 0;border-top:1px solid var(--line)}
+.pl-hd{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}
+button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
+.pl-n{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:1.3}.pl-n i{font-style:normal;font-size:11px;opacity:.55;margin-left:4px}
+.pl-hd .amt{font-size:13.5px}.pl-hd .amt.no{color:var(--muted);font-weight:600}
+.pl-d{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
+.pl-ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pl-cal{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--brand);font:600 11.5px system-ui;cursor:pointer;white-space:nowrap}
+.pl-cal[aria-expanded="true"]{background:var(--brand-soft);border-color:transparent}.pl-cal.del{color:var(--warn)}.pl-cal.del.ok{background:var(--warn-soft);border-color:transparent}
+.pl-cal:disabled{opacity:.6;cursor:default}
+.pl-com{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;background:var(--ok-soft);color:var(--ink);font:600 11px system-ui;vertical-align:1px}
+.pl-calc{margin-top:6px;padding:8px 12px;border-radius:12px;background:var(--brand-soft);font-size:13px;line-height:1.35;color:var(--ink);font-variant-numeric:tabular-nums}
+.pl-calc .r{padding:4px 0;border-bottom:1px dashed var(--line)}
+.pl-calc .t{display:flex;align-items:baseline;gap:8px;padding:6px 0 2px;border:0;font-weight:700}.pl-calc .t span{color:var(--muted);font:600 11px system-ui;text-transform:uppercase;letter-spacing:.4px}.pl-calc .t b{margin-left:auto;font-size:15px;color:var(--brand)}
+.pl-calc .w{display:block;margin-top:6px;color:var(--warn);font-weight:600;font-size:12px}.pl-calc .m{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.pl-in{display:flex;align-items:center;gap:6px;margin-top:8px}
+.pl-q{position:relative;flex:0 0 108px;margin:0}
+.pl-q input{padding:9px 10px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.pl-q span{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:600 11.5px system-ui;color:var(--muted);pointer-events:none;white-space:nowrap}
+.pl-x{color:var(--muted);font-weight:700;flex:none}
+.pl-in .pesos{flex:1;min-width:0}.pl-in .pesos input{padding-top:9px;padding-bottom:9px}
+.pl-sec{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font:700 11.5px system-ui;letter-spacing:.5px;text-transform:uppercase;color:var(--brand)}
+.pl-cb>.pl-sec:first-child{margin-top:0;padding-top:0;border-top:0}.pl-sec+.pl-it{border-top:0;padding-top:6px}
+.pl-mo{padding:12px 0 2px;border-top:1px solid var(--line)}.pl-mo .pesos{margin-top:8px}
+.pl-cf{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.pl-cf .btn{min-height:34px;padding:7px 12px;font-size:12.5px}
+.pl-c input:disabled{opacity:1;-webkit-text-fill-color:var(--ink);color:var(--ink);background:transparent;border-color:transparent}
+.pl-c .pesos input:disabled::placeholder{-webkit-text-fill-color:var(--muted);color:var(--muted)}
+.pl-ft{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.pl-ft .s{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-ft .s.w{color:var(--warn);font-weight:600}
+#pl-hoja{position:absolute;inset:0;z-index:2;background:rgba(10,12,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.pl-hoja-in{background:var(--card);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+.pl-hoja-in h2{margin:0 0 2px;font-size:18px}.pl-hoja-in .s{color:var(--muted);font-size:13px}
+.pl-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:760px){#pl-hoja{align-items:center}.pl-hoja-in{border-radius:18px}}
+@media (max-width:360px){.pl-sc{padding:10px 8px 18px}.pl-c{padding:11px 10px}.pl-q{flex-basis:100px}}
+</style>
+<script>
+// Presupuesto de la obra (pestaña Lote): materiales con cantidades sacadas de los planos (anteproyecto) y mano de obra por concepto.
+// Julián (administrador) pone los precios; la app suma cada concepto y el total. Se guarda en la pestaña PresupuestoLote de la hoja
+// y queda en la copia del aparato para verlo sin internet. Lo que se escribe sin guardar también queda en el aparato (borrador).
+// Ojo: todos los nombres de aquí empiezan con PL o pl para no chocar con los del script principal.
+const PL_SECC = [   // cantidades para UNA casa; lo que sirve a las dos (c = 1, compartido) va completo. Cada material: [nombre, unidad, cantidad, detalle, cálculo, compartido]
+  // el cálculo son renglones cortos; el último (= …) es el resultado. PL_BASE junta en Mampostería las partes que se pagan con una sola mano de obra
+  ["pre", "Preliminares y excavación", "🚜", [
+    ["Alquiler de retroexcavadora", "h", 4, "Zanjas de las vigas y dados de la casa", ["Zanjas de las vigas: 66 m × 0,4 × 0,6 m ≈ 16 m³", "Dados del parqueadero ≈ 1 m³", "17 m³ ÷ 5 m³ por hora ≈ 3,5 h", "= 4 h"]],
+    ["Volqueta para retirar tierra", "viaje", 3, "La tierra que no se usa de relleno", ["17 m³ × 1,3 (la tierra suelta crece) = 22 m³", "22 ÷ 7 m³ por viaje", "= 3 viajes"]],
+    ["Estacas, hilo y cal para el replanteo", "global", 1, "Trazado de la casa en el lote", ["Un juego para trazar la casa", "= 1"]],
+    ["Retroexcavadora para lo compartido", "h", 14, "Pozo séptico, zanjas, tanque de agua lluvia y piscina", ["Pozo 8 + zanjas 8 + tanque 20 + piscina 35 = 71 m³", "71 ÷ 5 m³ por hora", "= 14 h"], 1],
+    ["Volqueta para lo compartido", "viaje", 10, "", ["71 m³ × 1,3 = 92 m³ ÷ 7 = 13 viajes", "− lo que se usa de relleno", "= 10 viajes"], 1]]],
+  ["cim", "Cimentación", "⛏️", [
+    ["Concreto 3.000 psi", "m³", 9.5, "Vigas de amarre de 0,30 × 0,40 m (≈ 66 m) y 2 dados para las columnas del parqueadero", ["Vigas: perímetro 42 m + ejes por dentro 24 m = 66 m", "66 m × 0,30 × 0,40 = 7,9 m³", "Dados: 2 × 0,8 × 0,8 × 0,6 = 0,8 m³", "+ 5 % de desperdicio", "= 9,5 m³"]],
+    ["Concreto pobre (solado)", "m³", 1.2, "5 cm bajo las vigas y los dados", ["(66 m × 0,30 + 2 dados × 0,64 m²) × 0,05 m", "= 1,2 m³"]],
+    ["Varilla corrugada 1/2\" × 6 m", "und", 51, "4 varillas corridas por viga y parrillas de los dados", ["4 varillas × 66 m = 264 m", "+ 10 % de traslapos + dados = 303 m", "303 ÷ 6 m", "= 51 varillas"]],
+    ["Varilla 3/8\" × 6 m (flejes)", "und", 88, "Estribos cada 15 cm en las vigas de amarre", ["66 m ÷ 0,15 m = 440 estribos", "440 × 1,2 m = 528 m", "528 ÷ 6 m", "= 88 varillas"]],
+    ["Alambre negro", "kg", 20, "", ["Acero de la cimentación ≈ 600 kg", "× 3 %", "= 20 kg"]]]],
+  ["pla", "Placa de piso", "🟫", [
+    ["Recebo compactado (base)", "m³", 28, "20 cm bajo la placa de 8 × 17 m", ["Placa 8 × 17 m = 136 m²", "136 × 0,20 m", "= 28 m³"]],
+    ["Plástico negro (contra la humedad)", "m²", 145, "", ["136 m² + 5 % de traslapo", "= 145 m²"]],
+    ["Malla electrosoldada 6 × 2,35 m", "und", 11, "", ["136 m² ÷ 14,1 m² por malla = 9,6", "+ 10 % de traslapo", "= 11 mallas"]],
+    ["Concreto 3.000 psi", "m³", 21, "Placa de 15 cm de 8 × 17 m (sobresale 1 m)", ["136 m² × 0,15 m = 20,4", "= 21 m³"]],
+    ["Formaleta de borde (alquiler)", "ml", 50, "Borde de la placa", ["2 × (8 + 17) m", "= 50 m"]]]],
+  ["est", "Estructura metálica", "🏗️", [
+    ["Tubo estructural 150 × 150 mm × 6 m (columnas)", "und", 13, "13 columnas de la casa y 2 del techo del parqueadero", ["Columnas de la casa = 62 m", "Parqueadero: 2 × 2,8 m = 5,6 m", "67,6 ÷ 6 m + 10 %", "= 13 tubos"]],
+    ["Perfil para vigas (IPE 200 o tubo 100 × 200) × 6 m", "und", 22, "≈ 120 m de vigas: casa, balcón y techo del parqueadero", ["Vigas de la casa ≈ 105 m", "Techo del parqueadero ≈ 15 m", "120 ÷ 6 m + 10 %", "= 22 perfiles"]],
+    ["Placa base con 4 pernos de anclaje", "und", 15, "Una por columna", ["13 columnas + 2 del parqueadero", "= 15"]],
+    ["Soldadura 7018", "kg", 28, "", ["Acero ≈ 3.700 kg", "× 0,7 %", "= 28 kg"]],
+    ["Anticorrosivo", "galón", 8, "≈ 113 m² de acero a dos manos", ["113 m² × 2 manos = 226 m²", "÷ 30 m² por galón", "= 8 galones"]],
+    ["Esmalte de acabado", "galón", 8, "", ["113 m² × 2 manos = 226 m²", "÷ 30 m² por galón", "= 8 galones"]],
+    ["Discos de corte y pulido", "und", 14, "", ["1 disco por cada 15 m de perfil (≈ 190 m)", "= 14 discos"]]]],
+  ["ent", "Entrepiso y escalera", "🪜", [
+    ["Lámina colaborante (steel deck)", "m²", 47, "Suite de 6 × 6 m y balcón de 1,4 m", ["Suite 36 m² + balcón 8,4 m² = 44,4 m²", "+ 5 %", "= 47 m²"]],
+    ["Perfil C 150 mm × 6 m (viguetas)", "und", 5, "", ["Viguetas cada 1,5 m ≈ 30 m", "30 ÷ 6 m", "= 5 perfiles"]],
+    ["Conectores de cortante", "und", 60, "", ["2 por metro de viga × 30 m", "= 60"]],
+    ["Malla electrosoldada 6 × 2,35 m", "und", 4, "", ["44,4 m² ÷ 14,1 m² por malla = 3,2", "= 4 mallas"]],
+    ["Concreto 3.000 psi", "m³", 6, "Losa de 10 cm y núcleo de la escalera", ["Losa: 44,4 m² × 0,10 m = 4,4 m³", "Escalera ≈ 1,5 m³", "= 6 m³"]],
+    ["Varilla 1/2\" × 6 m (escalera)", "und", 20, "", ["Rampa, peldaños y núcleo de la escalera", "= 20 varillas"]],
+    ["Pasamanos de escalera", "ml", 5, "", ["Una escalera", "= 5 m"]],
+    ["Baranda del balcón (vidrio o metálica)", "ml", 9, "Frente de 6 m y 2 lados de 1,4 m", ["6 m + 2 × 1,4 m = 8,8 m", "= 9 m"]]]],
+  ["mam", "Muros y pañete", "🧱", [
+    ["Ladrillo farol (10 × 20 × 30 cm)", "und", 3360, "≈ 200 m² de muro (fachadas, suite e interiores), 16 por m²", ["Muros de la casa ≈ 200 m²", "16 ladrillos farol por m²", "200 × 16 = 3.200 + 5 %", "= 3.360 ladrillos"]],
+    ["Cemento gris 50 kg (pega y pañete)", "bulto", 104, "24 para pegar el farol y 80 para ≈ 400 m² de pañete", ["Pega: 200 m² × 0,12 = 24", "Pañete: 400 m² × 0,2 = 80", "= 104 bultos"]],
+    ["Arena de pega", "m³", 3, "", ["200 m² de muro × 0,015 m³", "= 3 m³"]],
+    ["Arena de revoque (pañete)", "m³", 10, "", ["400 m² de pañete × 0,025 m³ (1,5 cm)", "= 10 m³"]],
+    ["Varilla 3/8\" × 6 m (dovelas y amarres)", "und", 30, "", ["1 varilla por cada 7 m² de muro", "200 ÷ 7 ≈ 29", "= 30 varillas"]]]],
+  ["cub", "Cubierta", "🏠", [
+    ["Teja termoacústica", "m²", 134, "Techo de una agua de la casa (≈ 122 m²) con traslapo", ["Techo de la casa ≈ 122 m² con aleros", "+ 10 % de traslapo", "= 134 m²"]],
+    ["Teja metálica (parqueadero)", "m²", 26, "Techo de 6,4 × 3,7 m", ["6,4 × 3,7 m = 23,7 m²", "+ 10 %", "= 26 m²"]],
+    ["Perfil C 100 × 50 × 6 m (correas)", "und", 27, "Correas cada metro", ["Casa: 16 hileras × 7,8 m = 125 m", "Parqueadero: 5 × 6,4 m = 32 m", "157 ÷ 6 m", "= 27 perfiles"]],
+    ["Tornillo autoperforante con arandela", "und", 1000, "", ["6 por m²: 160 m² × 6 = 960", "= 1.000"]],
+    ["Flanches y remates", "ml", 55, "", ["Bordes del techo: 2 × (15,6 + 7,8) = 47 m", "Parqueadero ≈ 6 m", "= 55 m"]],
+    ["Silicona o sellante", "tubo", 6, "", ["1 tubo por cada 10 m de flanche", "= 6 tubos"]]]],
+  ["cie", "Cielo raso", "⬜", [
+    ["Placa de drywall 1,22 × 2,44 m", "und", 47, "≈ 126 m² de techo por dentro", ["Techos: 90 m² + 36 m² bajo el entrepiso = 126 m²", "126 ÷ 2,98 m² por placa = 42 + 10 %", "= 47 placas"]],
+    ["Perfilería (paral, canal, omega) × 2,44 m", "und", 155, "", ["3 m de perfil por m²: 126 × 3 = 378 m", "378 ÷ 2,44 m", "= 155"]],
+    ["Tornillo para drywall", "caja", 4, "Cajas de 1.000", ["25 tornillos por m²: 126 × 25 = 3.150", "= 4 cajas"]],
+    ["Masilla para juntas", "cuñete", 5, "", ["1 cuñete por cada 30 m²", "126 ÷ 30 = 4,2", "= 5 cuñetes"]],
+    ["Cinta de papel", "rollo", 3, "", ["1,5 m de junta por m² = 189 m", "÷ 75 m por rollo", "= 3 rollos"]]]],
+  ["pin", "Estuco y pintura", "🎨", [
+    ["Estuco", "bulto", 20, "≈ 400 m² por dentro (muros y techos)", ["400 m² ÷ 20 m² por bulto", "= 20 bultos"]],
+    ["Pintura vinilo para interiores", "cuñete", 8, "Muros y techos por dentro, dos manos", ["400 m² × 2 manos = 800 m²", "800 ÷ 20 m² por galón = 40 galones", "= 8 cuñetes"]],
+    ["Pintura para exteriores", "cuñete", 3, "Fachadas", ["Fachadas ≈ 130 m² × 2 manos", "260 ÷ 20 m² por galón = 13 galones", "= 3 cuñetes"]]]],
+  ["pis", "Pisos y enchapes", "🔳", [
+    ["Porcelanato para piso", "m²", 139, "126 m² de pisos + 10 % de cortes", ["Primer piso 90 m² + suite 36 m² = 126 m²", "+ 10 % de cortes", "= 139 m²"]],
+    ["Pegante para porcelanato 25 kg", "bulto", 35, "", ["4 m² por bulto", "139 ÷ 4", "= 35 bultos"]],
+    ["Boquilla 2 kg", "bolsa", 28, "", ["5 m² por bolsa", "139 ÷ 5", "= 28 bolsas"]],
+    ["Enchape de baños y cocina", "m²", 28, "2 duchas y el salpicadero de la cocina", ["2 duchas × 12 m² = 24 m²", "Salpicadero de la cocina = 4 m²", "= 28 m²"]],
+    ["Guardaescoba", "ml", 150, "", ["Bordes de los muros por dentro, sin puertas", "= 150 m"]],
+    ["Escalones (huella y contrahuella)", "und", 15, "Una escalera", ["3 m de altura ÷ 0,20 m por escalón", "= 15"]]]],
+  ["ven", "Ventanas y puertas", "🪟", [
+    ["Ventanería en aluminio y vidrio", "m²", 62, "Ventanas y ventanales de las fachadas", ["Suma de ventanas y ventanales (fachadas)", "= 62 m²"]],
+    ["Puerta principal", "und", 1, "", ["= 1"]],
+    ["Puerta de vidrio al patio", "und", 1, "", ["A la terraza de atrás", "= 1"]],
+    ["Puertas interiores con marco", "und", 5, "Habitaciones, baños y lavandería", ["Habitaciones, 2 baños y lavandería", "= 5 puertas"]],
+    ["Cerraduras y manijas", "und", 7, "", ["1 principal + 1 del patio + 5 de adentro", "= 7"]],
+    ["División de baño en vidrio templado", "und", 2, "", ["Una por ducha", "= 2"]]]],
+  ["coc", "Cocina y carpintería", "🍳", [
+    ["Cocina integral (muebles bajos y altos)", "ml", 7, "", ["Muebles bajos y altos de la cocina", "= 7 m"]],
+    ["Mesón en cuarzo o granito", "ml", 9, "Cocina e isla", ["Cocina 7 m + isla 2 m", "= 9 m"]],
+    ["Isla de cocina", "und", 1, "", ["= 1"]],
+    ["Closets", "ml", 5, "", ["Habitación del primer piso y suite", "= 5 m"]],
+    ["Muebles de baño", "und", 2, "", ["Uno por baño", "= 2"]]]],
+  ["hid", "Agua y desagües", "🚿", [
+    ["Tubo PVC presión 1/2\" × 6 m (agua fría)", "und", 10, "≈ 50 m en la casa", ["≈ 50 m de tubo (lámina 9) + 10 %", "55 ÷ 6 m", "= 10 tubos"]],
+    ["Tubo CPVC 1/2\" × 6 m (agua caliente)", "und", 5, "", ["≈ 27 m + 10 % = 30 m", "30 ÷ 6 m", "= 5 tubos"]],
+    ["Tubo PVC sanitario 2\" × 6 m", "und", 5, "", ["Lavamanos, duchas, lavaplatos y lavadero ≈ 27 m", "+ 10 % ÷ 6 m", "= 5 tubos"]],
+    ["Tubo PVC sanitario 4\" × 6 m", "und", 5, "De la casa hasta la caja que va al pozo séptico", ["Sanitarios y tubo principal ≈ 25 m", "+ 10 % ÷ 6 m", "= 5 tubos"]],
+    ["Accesorios PVC y CPVC (codos, tees, uniones)", "global", 1, "", ["Se cotiza como un paquete", "= 1"]],
+    ["Soldadura y limpiador PVC", "1/4 gal", 4, "", ["1 tarro por cada 8 tubos (25 tubos) + limpiador", "= 4"]],
+    ["Llaves de paso y registros", "und", 5, "", ["General, 2 baños, cocina y lavadero", "= 5"]],
+    ["Cajas de inspección", "und", 2, "", ["Frente y baños", "= 2"]],
+    ["Medidor y acometida de acueducto", "und", 1, "", ["= 1"]],
+    ["Calentador de agua", "und", 1, "", ["= 1"]],
+    ["Sanitario", "und", 2, "", ["Baño del primer piso y de la suite", "= 2"]],
+    ["Lavamanos con grifería", "und", 2, "", ["Uno por baño", "= 2"]],
+    ["Grifería de ducha", "und", 2, "", ["Una por ducha", "= 2"]],
+    ["Lavaplatos con grifería", "und", 1, "La cocina (el del BBQ va en Deck y zona BBQ)", ["La cocina", "= 1"]],
+    ["Lavadero", "und", 1, "", ["= 1"]],
+    ["Rejillas de piso", "und", 5, "", ["2 duchas + 2 baños + lavandería", "= 5"]]]],
+  ["sep", "Pozo séptico", "🛢️", [
+    ["Pozo séptico prefabricado de 2 cámaras (≈ 3.000 L)", "und", 1, "Para las 2 casas, bajo el acceso central del frente", ["8 personas × 130 L al día × 2 días ≈ 2.100 L", "+ espacio para lodos ≈ 3.000 L", "= 1 pozo"], 1],
+    ["Filtro anaerobio FAFA prefabricado", "und", 1, "", ["A la salida del pozo", "= 1"], 1],
+    ["Caja de distribución", "und", 1, "", ["Reparte el agua a las 2 zanjas", "= 1"], 1],
+    ["Tubo PVC perforado 4\" × 6 m", "und", 4, "2 zanjas de ≈ 8 m en el jardín central", ["2 zanjas × 8,4 m = 17 m", "÷ 6 m + empalmes", "= 4 tubos"], 1],
+    ["Grava 3/4\" para las zanjas", "m³", 5, "", ["2 zanjas × 8,4 m × 0,6 m × 0,5 m", "= 5 m³"], 1],
+    ["Geotextil", "m²", 40, "", ["2 zanjas × 8,4 m × 2,2 m de ancho = 37 m²", "= 40 m²"], 1],
+    ["Tapas de inspección", "und", 3, "", ["2 del pozo + 1 del filtro", "= 3"], 1]]],
+  ["llu", "Agua lluvia", "🌧️", [
+    ["Canal (lámina galvanizada o PVC)", "ml", 16, "Borde bajo de los 2 techos de la casa", ["2 techos × 7,8 m", "= 16 m"]],
+    ["Bajante PVC 3\" × 6 m", "und", 2, "2 bajantes en las esquinas de atrás", ["2 bajantes de ≈ 4,5 m = 9 m", "9 ÷ 6 m", "= 2 tubos"]],
+    ["Tubo PVC 4\" × 6 m (colector enterrado)", "und", 10, "≈ 56 m alrededor de las 2 casas hasta el tanque", ["≈ 56 m", "56 ÷ 6 m", "= 10 tubos"], 1],
+    ["Filtro de primeras aguas", "und", 1, "", ["A la entrada del tanque", "= 1"], 1],
+    ["Tanque subterráneo de 10.000 L", "und", 1, "Bajo el deck de atrás de la Casa 1", ["≈ 10 m³ de agua", "= 1 tanque"], 1],
+    ["Bomba presurizadora 1/2 HP", "und", 1, "Lleva el agua lluvia a los sanitarios", ["= 1"], 1],
+    ["Tubo PVC presión 1/2\" × 6 m (a sanitarios)", "und", 5, "", ["Bomba → sanitarios de las 2 casas ≈ 28 m", "28 ÷ 6 m", "= 5 tubos"], 1],
+    ["Manguera de riego 1\" al huerto", "m", 12, "", ["Del tanque al huerto ≈ 10 m + 2 m", "= 12 m"], 1],
+    ["Arena para la cama del tanque", "m³", 2, "", ["Cama de 10 cm bajo y alrededor del tanque", "= 2 m³"], 1]]],
+  ["ele", "Electricidad", "💡", [
+    ["Medidor bifásico y acometida", "und", 1, "Servicio de 220 V", ["Bifásico por el cargador de 220 V", "= 1"]],
+    ["Cable #6 AWG (acometida)", "m", 30, "", ["≈ 10 m del poste al tablero × 3 hilos", "= 30 m"]],
+    ["Tablero de 12 circuitos", "und", 1, "", ["= 1"]],
+    ["Breaker de 1 polo", "und", 8, "", ["Luces, tomas, baños y cocina", "= 8 circuitos"]],
+    ["Breaker de 2 polos", "und", 2, "Estufa y calentador", ["Estufa y calentador", "= 2"]],
+    ["Cable #12 AWG", "rollo", 5, "Rollos de 100 m", ["19 salidas × 8 m × 3 hilos = 456 m", "+ 10 %", "= 5 rollos"]],
+    ["Cable #14 AWG", "rollo", 3, "Rollos de 100 m", ["13 luces × 8 m × 2 hilos = 208 m", "= 3 rollos"]],
+    ["Tubo conduit PVC 1/2\" × 3 m", "und", 65, "", ["32 salidas × 6 m = 192 m", "192 ÷ 3 m", "= 65 tubos"]],
+    ["Cajas eléctricas", "und", 38, "", ["Una por salida (32) + 6 de paso", "= 38"]],
+    ["Tomas", "und", 12, "", ["Lámina 9", "= 12"]],
+    ["Interruptores", "und", 5, "", ["Lámina 9 y suite", "= 5"]],
+    ["Salidas especiales de 220 V", "und", 3, "Estufa, lavadora y calentador", ["Estufa, lavadora y calentador", "= 3"]],
+    ["Luminarias LED", "und", 12, "", ["Lámina 9", "= 12"]],
+    ["Varilla de cobre para polo a tierra 2,4 m", "und", 1, "", ["= 1"]],
+    ["Tubo conduit 3/4\" × 3 m (enterrado al BBQ y la piscina)", "und", 9, "", ["Tablero de la Casa 1 → BBQ y piscina ≈ 25 m", "25 ÷ 3 m", "= 9 tubos"], 1],
+    ["Cable #10 AWG (BBQ y piscina)", "m", 75, "", ["25 m × 3 hilos", "= 75 m"], 1],
+    ["Tomas y luces del BBQ y la piscina", "und", 6, "3 tomas y 3 luces (lámina 9)", ["3 tomas + 3 luces", "= 6"], 1]]],
+  ["car", "Cargadores del carro eléctrico", "🔌", [
+    ["Cargador o toma de 220 V para carro", "und", 1, "En la fachada del parqueadero", ["= 1"]],
+    ["Breaker de 2 polos 40 A", "und", 1, "", ["Uno para el cargador", "= 1"]],
+    ["Cable #8 AWG", "m", 25, "≈ 8 m del tablero al cargador, 3 hilos", ["8,2 m × 3 hilos", "= 25 m"]],
+    ["Tubo conduit 3/4\" × 3 m", "und", 3, "", ["8,2 m ÷ 3 m", "= 3 tubos"]]]],
+  ["psc", "Piscina", "🏊", [
+    ["Concreto 3.000 psi (vaso)", "m³", 9, "Laguna de ≈ 12 × 2,6 m y 1,2 m de fondo promedio", ["Fondo 24,5 m² + paredes 32 m² = 56,5 m²", "× 0,15 m de espesor", "= 9 m³"], 1],
+    ["Varilla 3/8\" × 6 m", "und", 125, "", ["Malla cada 15 cm en las 2 direcciones ≈ 753 m", "753 ÷ 6 m", "= 125 varillas"], 1],
+    ["Impermeabilizante para piscina", "cuñete", 6, "", ["56,5 m² × 2 manos", "÷ 20 m² por cuñete", "= 6 cuñetes"], 1],
+    ["Piedra de río y lajas para los bordes", "m²", 14, "", ["Borde ≈ 27 m × 0,5 m", "= 14 m²"], 1],
+    ["Filtro y bomba de piscina", "und", 1, "", ["Para ≈ 29 m³ de agua", "= 1"], 1],
+    ["Skimmer, retornos y sumidero", "juego", 1, "", ["= 1 juego"], 1],
+    ["Luces LED de piscina", "und", 2, "", ["Una en cada extremo", "= 2"], 1],
+    ["Tubo PVC 1 1/2\" × 6 m", "und", 6, "", ["Ida y vuelta al filtro ≈ 30 m", "30 ÷ 6 m + 1", "= 6 tubos"], 1]]],
+  ["dec", "Deck y zona BBQ", "🔥", [
+    ["Deck en madera plástica", "m²", 70, "Franja de atrás y los 2 decks laterales (≈ 63 m²)", ["Atrás 30,5 m² + laterales 32,6 m² = 63 m²", "+ 10 %", "= 70 m²"], 1],
+    ["Estructura del deck (perfil o polín)", "ml", 190, "", ["3 m de perfil por m² de deck", "63 × 3", "= 190 m"], 1],
+    ["Clips y tornillería del deck", "global", 1, "", ["Según el deck que elijas", "= 1"], 1],
+    ["Mesón de BBQ en concreto", "ml", 5, "", ["Mesón de 4,6 m (lámina 9)", "= 5 m"], 1],
+    ["Parrilla", "und", 1, "", ["= 1"], 1],
+    ["Recebo compactado (base del BBQ)", "m³", 7, "", ["Placa del BBQ 6,3 × 5,2 m = 33 m²", "33 × 0,20 m", "= 7 m³"], 1],
+    ["Concreto 3.000 psi (placa y dados del BBQ)", "m³", 4.5, "Placa de 10 cm y 2 dados para las columnas", ["Placa: 33 m² × 0,10 m = 3,3 m³", "Dados: 2 × 0,8 × 0,8 × 0,6 = 0,8 m³", "+ 5 %", "= 4,5 m³"], 1],
+    ["Malla electrosoldada (placa del BBQ)", "und", 3, "", ["33 m² ÷ 14,1 m² por malla + 10 %", "= 3 mallas"], 1],
+    ["Tubo estructural 150 × 150 mm × 6 m (columnas del BBQ)", "und", 1, "", ["2 columnas × 3 m = 6 m", "= 1 tubo"], 1],
+    ["Perfiles para las vigas del techo del BBQ × 6 m", "und", 5, "", ["Vigas ≈ 23 m ÷ 6 m + 10 %", "= 5 perfiles"], 1],
+    ["Placa base con pernos (columnas del BBQ)", "und", 2, "", ["Una por columna", "= 2"], 1],
+    ["Teja termoacústica (techo del BBQ)", "m²", 36, "", ["33 m² + 10 % de traslapo", "= 36 m²"], 1],
+    ["Correas del techo del BBQ (perfil C × 6 m)", "und", 7, "", ["6 hileras × 6,3 m = 38 m", "38 ÷ 6 m", "= 7 perfiles"], 1],
+    ["Lavaplatos con grifería del BBQ", "und", 1, "", ["= 1"], 1],
+    ["Tubería de agua y desagüe del BBQ", "global", 1, "Desde la Casa 1", ["Se cotiza con la de la casa", "= 1"], 1]]],
+  ["ext", "Exteriores y jardín", "🌿", [
+    ["Adoquín de concreto", "m²", 100, "Frente del lote hasta las casas (5 m)", ["Frente 21,8 × 5 m = 109 m²", "− 16 m² de las placas = 93 m²", "+ 5 %", "= 100 m²"], 1],
+    ["Arena de nivelación", "m³", 4, "", ["100 m² × 0,04 m", "= 4 m³"], 1],
+    ["Recebo para la base", "m³", 15, "", ["100 m² × 0,15 m", "= 15 m³"], 1],
+    ["Sardinel o bordillo", "ml", 30, "", ["Bordes del adoquín contra el jardín", "= 30 m"], 1],
+    ["Portón metálico de 5 m", "und", 1, "", ["En la mitad del frente", "= 1"], 1],
+    ["Plantas para la cerca viva", "und", 380, "≈ 126 m (frente y costados hasta el riachuelo), 3 por metro", ["Frente 18 m + 2 costados de 54 m = 126 m", "× 3 plantas por metro", "= 380 plantas"], 1],
+    ["Césped", "m²", 120, "", ["Jardín central 55 m² + franjas 65 m²", "= 120 m²"], 1],
+    ["Árboles (pinos y guayacanes)", "und", 8, "", ["6 pinos + 2 guayacanes", "= 8"], 1],
+    ["Lajas para los senderos", "und", 24, "", ["2 senderos de 6,5 m, una laja cada 0,55 m", "= 24"], 1],
+    ["Tierra negra y abono", "m³", 20, "Jardines y 3 bancales del huerto", ["Bancales 9,5 m³ + jardines 10 m³", "= 20 m³"], 1],
+    ["Madera o guadua para los bancales del huerto", "ml", 60, "", ["3 bancales × 2 × (8,8 + 1,2) m", "= 60 m"], 1]]],
+  ["sen", "Sendero en guadua", "🎋", [
+    ["Guadua inmunizada (vara de 6 m)", "und", 30, "Sendero de ≈ 30 m × 1,2 m hasta el riachuelo, con baranda de un lado", ["Vigas 59 m + travesaños 59 m + baranda 45 m = 163 m", "163 ÷ 6 m + repuesto", "= 30 varas"], 1],
+    ["Esterilla de guadua", "m²", 38, "", ["29,5 m × 1,2 m = 35 m²", "+ 7 %", "= 38 m²"], 1],
+    ["Inmunizante", "galón", 4, "", ["1 galón por cada 8 varas", "= 4 galones"], 1],
+    ["Pernos y varilla roscada", "global", 1, "", ["Según las uniones", "= 1"], 1],
+    ["Concreto para dados", "m³", 1, "", ["15 dados de 0,4 × 0,4 × 0,4 m", "= 1 m³"], 1]]],
+];
+const PL_NUEVOS = ["pre-4", "pre-5", "ele-17", "dec-6", "dec-7", "dec-8", "dec-9", "dec-10", "dec-11", "dec-12", "dec-13", "dec-14", "dec-15"];   // materiales que llegaron en la versión 2 (se agregan a lo ya guardado)
+const PL_VIEJOS = [   // [nombre, cantidad] como salían antes (2 casas, zapatas, ladrillo común) → material de hoy; solo cambia si seguía igual
+  ["Accesorios PVC y CPVC (codos, tees, uniones)", 1, "hid-5"],
+  ["Adoquín de concreto", 100, "ext-1"],
+  ["Alambre negro", 40, "cim-5"],
+  ["Alambre negro", 50, "cim-5"],
+  ["Alquiler de retroexcavadora", 24, "pre-1"],
+  ["Anticorrosivo", 16, "est-5"],
+  ["Arena de nivelación", 4, "ext-2"],
+  ["Arena de pega", 12, "mam-3"],
+  ["Arena de revoque", 20, "mam-4"],
+  ["Arena de revoque (pañete)", 20, "mam-4"],
+  ["Arena para la cama del tanque", 2, "llu-9"],
+  ["Bajante PVC 3\" × 6 m", 4, "llu-2"],
+  ["Baranda del balcón (vidrio o metálica)", 18, "ent-8"],
+  ["Bloque o ladrillo", 5250, "mam-1"],
+  ["Bomba presurizadora 1/2 HP", 1, "llu-6"],
+  ["Boquilla 2 kg", 55, "pis-3"],
+  ["Breaker de 1 polo", 16, "ele-4"],
+  ["Breaker de 2 polos", 4, "ele-5"],
+  ["Breaker de 2 polos 40 A", 2, "car-2"],
+  ["Cable #10 AWG (BBQ y piscina)", 75, "ele-16"],
+  ["Cable #12 AWG", 10, "ele-6"],
+  ["Cable #14 AWG", 4, "ele-7"],
+  ["Cable #6 AWG (acometida)", 60, "ele-2"],
+  ["Cable #8 AWG", 50, "car-3"],
+  ["Caja de distribución", 1, "sep-3"],
+  ["Cajas de inspección", 5, "hid-8"],
+  ["Cajas eléctricas", 75, "ele-9"],
+  ["Calentador de agua", 2, "hid-10"],
+  ["Canal (lámina galvanizada o PVC)", 32, "llu-1"],
+  ["Cargador o toma de 220 V para carro", 2, "car-1"],
+  ["Cemento gris 50 kg (pañete)", 160, "!panete"],
+  ["Cemento gris 50 kg (pega y pañete)", 260, "mam-2"],
+  ["Cemento gris 50 kg (pega)", 100, "!pega"],
+  ["Cerraduras y manijas", 14, "ven-5"],
+  ["Cinta de papel", 6, "cie-5"],
+  ["Clips y tornillería del deck", 1, "dec-3"],
+  ["Closets", 10, "coc-4"],
+  ["Cocina integral (muebles bajos y altos)", 14, "coc-1"],
+  ["Concreto 3.000 psi", 12, "ent-5"],
+  ["Concreto 3.000 psi", 19, "cim-1"],
+  ["Concreto 3.000 psi", 21, "cim-1"],
+  ["Concreto 3.000 psi", 44, "pla-4"],
+  ["Concreto 3.000 psi (vaso)", 9, "psc-1"],
+  ["Concreto para dados", 1, "sen-5"],
+  ["Concreto pobre (solado)", 2.5, "cim-2"],
+  ["Concreto pobre (solado)", 3, "cim-2"],
+  ["Conectores de cortante", 120, "ent-3"],
+  ["Césped", 120, "ext-7"],
+  ["Deck en madera plástica", 70, "dec-1"],
+  ["Discos de corte y pulido", 30, "est-7"],
+  ["División de baño en vidrio templado", 4, "ven-6"],
+  ["Enchape de baños y cocina", 56, "pis-4"],
+  ["Escalones (huella y contrahuella)", 30, "pis-6"],
+  ["Esmalte de acabado", 16, "est-6"],
+  ["Estacas, hilo y cal para el replanteo", 1, "pre-3"],
+  ["Esterilla de guadua", 38, "sen-2"],
+  ["Estructura del deck (perfil o polín)", 190, "dec-2"],
+  ["Estuco", 40, "pin-1"],
+  ["Filtro anaerobio FAFA prefabricado", 1, "sep-2"],
+  ["Filtro de primeras aguas", 1, "llu-4"],
+  ["Filtro y bomba de piscina", 1, "psc-5"],
+  ["Flanches y remates", 120, "cub-5"],
+  ["Formaleta de borde (alquiler)", 112, "pla-5"],
+  ["Geotextil", 40, "sep-6"],
+  ["Grava 3/4\" para las zanjas", 5, "sep-5"],
+  ["Grifería de ducha", 4, "hid-13"],
+  ["Guadua inmunizada (vara de 6 m)", 30, "sen-1"],
+  ["Guardaescoba", 300, "pis-5"],
+  ["Impermeabilizante para piscina", 6, "psc-3"],
+  ["Inmunizante", 4, "sen-3"],
+  ["Interruptores", 10, "ele-11"],
+  ["Isla de cocina", 2, "coc-3"],
+  ["Lajas para los senderos", 24, "ext-9"],
+  ["Lavadero", 2, "hid-15"],
+  ["Lavamanos con grifería", 4, "hid-12"],
+  ["Lavaplatos con grifería", 3, "hid-14"],
+  ["Llaves de paso y registros", 10, "hid-7"],
+  ["Luces LED de piscina", 2, "psc-7"],
+  ["Luminarias LED", 27, "ele-13"],
+  ["Lámina colaborante (steel deck)", 94, "ent-1"],
+  ["Madera o guadua para los bancales del huerto", 60, "ext-11"],
+  ["Malla electrosoldada 6 × 2,35 m", 7, "ent-4"],
+  ["Malla electrosoldada 6 × 2,35 m", 24, "pla-3"],
+  ["Manguera de riego 1\" al huerto", 12, "llu-8"],
+  ["Masilla para juntas", 9, "cie-4"],
+  ["Medidor bifásico y acometida", 2, "ele-1"],
+  ["Medidor y acometida de acueducto", 2, "hid-9"],
+  ["Mesón de BBQ en concreto", 5, "dec-4"],
+  ["Mesón en cuarzo o granito", 18, "coc-2"],
+  ["Muebles de baño", 4, "coc-5"],
+  ["Parrilla", 1, "dec-5"],
+  ["Pasamanos de escalera", 10, "ent-7"],
+  ["Pegante para porcelanato 25 kg", 70, "pis-2"],
+  ["Perfil C 100 × 50 × 6 m (correas)", 60, "cub-3"],
+  ["Perfil C 150 mm × 6 m (viguetas)", 10, "ent-2"],
+  ["Perfil para vigas (IPE 200 o tubo 100 × 200) × 6 m", 48, "est-2"],
+  ["Perfilería (paral, canal, omega) × 2,44 m", 310, "cie-2"],
+  ["Pernos y varilla roscada", 1, "sen-4"],
+  ["Piedra de río y lajas para los bordes", 14, "psc-4"],
+  ["Pintura para exteriores", 6, "pin-3"],
+  ["Pintura vinilo para interiores", 16, "pin-2"],
+  ["Placa base con 4 pernos de anclaje", 32, "est-3"],
+  ["Placa de drywall 1,22 × 2,44 m", 93, "cie-1"],
+  ["Plantas para la cerca viva", 380, "ext-6"],
+  ["Plástico negro (contra la humedad)", 320, "pla-2"],
+  ["Porcelanato para piso", 277, "pis-1"],
+  ["Portón metálico de 5 m", 1, "ext-5"],
+  ["Pozo séptico prefabricado de 2 cámaras (≈ 3.000 L)", 1, "sep-1"],
+  ["Puerta de vidrio al patio", 2, "ven-3"],
+  ["Puerta principal", 2, "ven-2"],
+  ["Puertas interiores con marco", 10, "ven-4"],
+  ["Recebo compactado (base)", 61, "pla-1"],
+  ["Recebo para la base", 15, "ext-3"],
+  ["Rejillas de piso", 10, "hid-16"],
+  ["Salidas especiales de 220 V", 7, "ele-12"],
+  ["Sanitario", 4, "hid-11"],
+  ["Sardinel o bordillo", 30, "ext-4"],
+  ["Silicona o sellante", 12, "cub-6"],
+  ["Skimmer, retornos y sumidero", 1, "psc-6"],
+  ["Soldadura 7018", 60, "est-4"],
+  ["Soldadura y limpiador PVC", 10, "hid-6"],
+  ["Tablero de 12 circuitos", 2, "ele-3"],
+  ["Tanque subterráneo de 10.000 L", 1, "llu-5"],
+  ["Tapas de inspección", 3, "sep-7"],
+  ["Teja metálica (parqueaderos)", 52, "cub-2"],
+  ["Teja termoacústica", 305, "cub-1"],
+  ["Tierra negra y abono", 20, "ext-10"],
+  ["Tomas", 27, "ele-10"],
+  ["Tornillo autoperforante con arandela", 2200, "cub-4"],
+  ["Tornillo para drywall", 7, "cie-3"],
+  ["Tubo CPVC 1/2\" × 6 m (agua caliente)", 10, "hid-2"],
+  ["Tubo PVC 1 1/2\" × 6 m", 6, "psc-8"],
+  ["Tubo PVC 4\" × 6 m (colector enterrado)", 10, "llu-3"],
+  ["Tubo PVC perforado 4\" × 6 m", 4, "sep-4"],
+  ["Tubo PVC presión 1/2\" × 6 m (a sanitarios)", 5, "llu-7"],
+  ["Tubo PVC presión 1/2\" × 6 m (agua fría)", 22, "hid-1"],
+  ["Tubo PVC sanitario 2\" × 6 m", 10, "hid-3"],
+  ["Tubo PVC sanitario 4\" × 6 m", 12, "hid-4"],
+  ["Tubo conduit 3/4\" × 3 m", 6, "car-4"],
+  ["Tubo conduit 3/4\" × 3 m (enterrado al BBQ y la piscina)", 9, "ele-15"],
+  ["Tubo conduit PVC 1/2\" × 3 m", 130, "ele-8"],
+  ["Tubo estructural 150 × 150 mm × 6 m (columnas)", 26, "est-1"],
+  ["Varilla 1/2\" × 6 m (escalera)", 40, "ent-6"],
+  ["Varilla 3/8\" × 6 m", 125, "psc-2"],
+  ["Varilla 3/8\" × 6 m (dovelas y amarres)", 60, "mam-5"],
+  ["Varilla 3/8\" × 6 m (flejes)", 105, "cim-4"],
+  ["Varilla 3/8\" × 6 m (flejes)", 176, "cim-4"],
+  ["Varilla corrugada 1/2\" × 6 m", 105, "cim-3"],
+  ["Varilla corrugada 1/2\" × 6 m", 180, "cim-3"],
+  ["Varilla de cobre para polo a tierra 2,4 m", 2, "ele-14"],
+  ["Ventanería en aluminio y vidrio", 124, "ven-1"],
+  ["Volqueta para retirar tierra", 14, "pre-2"],
+  ["Árboles (pinos y guayacanes)", 8, "ext-8"]];
+const PL_JUNTOS = ['ent', 'mam', 'cie', 'pin', 'pis', 'hid', 'llu', 'dec'];
+const PL_BASE = (() => {
+  const out = [], junta = { id: 'mam', n: 'Mampostería', ic: '🧱', it: [] };
+  PL_SECC.forEach(([id, n, ic, its]) => {
+    const j = PL_JUNTOS.includes(id), it = its.map(([m, u, q, d, t, c], k) => ({ id: id + '-' + (k + 1), m, u, q, d, s: j ? n : '', t, c: !!c }));
+    if (!j) return out.push({ id, n, ic, it });
+    if (!junta.it.length) out.push(junta);
+    junta.it.push(...it);
+  });
+  return out;
+})();
+const plSecc = id => PL_SECC.find(x => x[0] === id);
+const PL_VER = 2;   // versión de la lista: 2 = una casa, ladrillo farol, BBQ en Deck y zona BBQ. Se guarda en la hoja (fila _v) para no repetir los cambios
+const PL_EXTRA = {   // materiales de presupuestos viejos que ya no están en la lista (cemento de pega y de pañete por separado)
+  '!pega': { q: 24, d: 'Para pegar el farol', t: ['Pega: 200 m² de muro × 0,12', '= 24 bultos'] },
+  '!panete': { q: 80, d: '≈ 400 m² de pañete por dentro y por fuera', t: ['Pañete: 400 m² × 0,2', '= 80 bultos'] } };
+const PL_EXTRA_NOM = { 'Cemento gris 50 kg (pega)': '!pega', 'Cemento gris 50 kg (pañete)': '!panete' };
+const plTodos = () => PL_BASE.flatMap(c => c.it);
+function plBaseDe(i) {   // el material de la lista de los planos que corresponde (por id y nombre, por nombre, o por id y unidad si le cambiaste el nombre)
+  const all = plTodos(), nom = String(i.m || '').trim();
+  let b = all.find(x => x.id === i.id && x.m === nom); if (b) return b;
+  const n = all.filter(x => x.m === nom);
+  if (n.length === 1) return n[0];
+  if (n.length > 1) { const pre = String(i.id).split('-')[0]; b = n.find(x => x.id.split('-')[0] === pre); if (b) return b; }
+  return all.find(x => x.id === i.id && x.u === i.u) || null;
+}
+function plCalcDe(i) {
+  const e = PL_EXTRA[PL_EXTRA_NOM[String(i.m || '').trim()]]; if (e) return e;
+  const b = plBaseDe(i); return b && b.t ? b : null;
+}
+function plAlDia(cs) {   // lo guardado antes de la versión 2: cantidades que seguían como salieron de los planos pasan a una casa (precio y mano de obra se quedan)
+  cs.forEach(c => c.it.forEach(i => {
+    const v = PL_VIEJOS.find(x => x[0] === i.m && x[1] === +i.q); if (!v) return;
+    const b = v[2][0] === '!' ? PL_EXTRA[v[2]] : plTodos().find(x => x.id === v[2]); if (!b) return;
+    Object.assign(i, { q: b.q, d: b.d }); if (b.m) Object.assign(i, { m: b.m, u: b.u });
+  }));
+  PL_NUEVOS.forEach(id => {   // materiales nuevos de la lista, al final de su parte
+    const b = plTodos().find(x => x.id === id), cb = PL_BASE.find(x => x.it.includes(b)); if (!b || cs.some(c => c.it.some(x => x.id === id || x.m === b.m))) return;
+    const c = cs.find(x => x.id === cb.id); if (!c || (b.s && !c.it.some(x => x.s === b.s))) return;   // si borraste toda esa parte, no vuelve
+    let k = -1; c.it.forEach((x, j) => { if (b.s ? x.s === b.s : true) k = j; });
+    c.it.splice(k < 0 ? c.it.length : k + 1, 0, { id: b.id, m: b.m, u: b.u, q: b.q, p: '', d: b.d, s: b.s });
+  });
+  return cs;
+}
+const plComp = i => { const b = plBaseDe(i); return !!(b && b.c); };
+const PL_HOJA = 'PresupuestoLote', PL_LS = 'lumina-pl';
+let plS = null, plCambios = false, plTimer = 0;
+const plAb = new Set();
+const plAdm = () => !!(S.yo && S.yo.admin) && !window.__OFF;
+const plNum = v => v === '' || v == null || !isFinite(+v) ? '' : +v;
+const plSafe = s => String(s ?? '').replace(/[^\w-]/g, '');
+function plDesdeFilas(rows) {   // filas de la hoja → conceptos; sin filas, la lista sacada de los planos (sin precios)
+  if (!Array.isArray(rows) || !rows.length) return PL_BASE.map(c => ({ id: c.id, n: c.n, ic: c.ic, mo: '', it: c.it.map(i => Object.assign({}, i, { p: '' })) }));
+  const cs = [], por = {};
+  rows.slice().sort((a, b) => (+a.Orden || 0) - (+b.Orden || 0)).forEach(r => {
+    if (r.Tipo === 'Version') return;
+    const g = plSafe(r.Grupo) || 'otros'; let c = por[g];
+    if (!c) { const b = PL_BASE.find(x => x.id === g), v = plSecc(g); c = por[g] = { id: g, n: trim(r.Concepto) || (b ? b.n : v ? v[1] : 'Otros'), ic: b ? b.ic : v ? v[2] : '🧱', mo: '', it: [] }; cs.push(c); }
+    if (r.Tipo === 'ManoObra') c.mo = plNum(r.Precio);
+    else c.it.push({ id: plSafe(r.id) || 'n' + Math.random().toString(36).slice(2, 9), m: String(r.Material ?? ''), u: String(r.Unidad ?? ''), q: plNum(r.Cantidad), p: plNum(r.Precio), d: String(r.Detalle ?? ''), s: String(r.Seccion ?? '') });
+  });
+  return cs;
+}
+function plMigrar(cs) {   // presupuestos guardados antes del 20 dic: Muros y el pañete pasan a un solo concepto, Mampostería (un solo pago de mano de obra)
+  const mur = cs.find(c => c.id === 'mur'); if (!mur || cs.some(c => c.id === 'mam')) return plJuntar(cs);
+  Object.assign(mur, { id: 'mam', n: 'Mampostería', ic: '🧱' });
+  const pin = cs.find(c => c.id === 'pin');
+  if (pin) { const mov = pin.it.filter(i => i.id === 'pin-1' || i.id === 'pin-2'); pin.it = pin.it.filter(i => !mov.includes(i)); mur.it.push(...mov); if (pin.n === 'Pañetes y pintura') pin.n = 'Estuco y pintura'; }
+  return plJuntar(cs);
+}
+function plJuntar(cs) {   // los conceptos de PL_JUNTOS guardados por separado pasan a Mampostería: sus materiales por partes y una sola mano de obra (la suma)
+  const jun = cs.filter(c => PL_JUNTOS.includes(c.id));
+  if (!jun.length || (jun.length === 1 && jun[0].id === 'mam' && jun[0].n === 'Mampostería' && jun[0].it.every(i => i.s))) return cs;
+  const mam = { id: 'mam', n: 'Mampostería', ic: '🧱', mo: '', it: [] };
+  jun.forEach(c => {
+    const parte = c.id === 'mam' ? 'Muros y pañete' : c.n;
+    c.it.forEach(i => mam.it.push(Object.assign(i, { s: i.s || parte })));
+    if (c.mo !== '' && c.mo != null) mam.mo = (+mam.mo || 0) + (+c.mo || 0);
+  });
+  const k = cs.indexOf(jun[0]), out = cs.filter(c => !jun.includes(c)); out.splice(k, 0, mam);
+  return out;
+}
+function plFilas() {
+  const out = []; let o = 0;
+  plS.forEach(c => {
+    c.it.forEach(i => out.push({ id: i.id, Grupo: c.id, Concepto: c.n, Tipo: 'Material', Material: i.m, Unidad: i.u, Cantidad: i.q, Precio: i.p, Detalle: i.d, Seccion: i.s || '', Orden: ++o }));
+    out.push({ id: c.id + '-mo', Grupo: c.id, Concepto: c.n, Tipo: 'ManoObra', Material: 'Mano de obra', Unidad: 'global', Cantidad: 1, Precio: c.mo, Detalle: '', Orden: ++o });
+  });
+  out.push({ id: '_v', Grupo: '_v', Concepto: '', Tipo: 'Version', Material: 'Versión de la lista', Unidad: '', Cantidad: PL_VER, Precio: '', Detalle: '', Orden: ++o });
+  return out;
+}
+const plSubI = i => (+i.q || 0) * (+i.p || 0);
+const plMat = c => c.it.reduce((s, i) => s + plSubI(i), 0);
+const plSubC = c => plMat(c) + (+c.mo || 0);
+function plTot(cs) {
+  let mat = 0, mo = 0, con = 0, n = 0;
+  cs.forEach(c => { mat += plMat(c); mo += +c.mo || 0; n += c.it.length + 1; con += c.it.filter(i => i.p !== '').length + (c.mo !== '' ? 1 : 0); });
+  return { mat, mo, tot: mat + mo, con, n };
+}
+const plCantTxt = q => q === '' ? '' : (+q).toLocaleString('es-CO', { maximumFractionDigits: 2 });
+function plCant(t) {   // '5.250' → 5250 · '2,5' o '2.5' → 2.5
+  t = String(t ?? '').replace(/\s/g, ''); if (!t) return '';
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+  const n = parseFloat(t.replace(',', '.')); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : '';
+}
+function plCargar() {   // el borrador del aparato (si quedó algo sin guardar) o lo que hay en la hoja
+  let b = null; try { b = JSON.parse(ls.get(PL_LS)); } catch (e) {}
+  const dia = (cs, v) => v >= PL_VER ? cs : plAlDia(cs);   // la versión 2 (una casa, farol) se aplica una sola vez a lo guardado
+  if (plAdm() && b && b.u === S.yo.correo && Array.isArray(b.cs)) { plS = dia(plMigrar(b.cs), +b.v || 1); plCambios = true; }
+  else { const rows = S.d && S.d[PL_HOJA], v = Array.isArray(rows) && rows.length ? +((rows.find(r => r.Tipo === 'Version') || {}).Cantidad) || 1 : PL_VER;
+    plS = dia(plMigrar(plDesdeFilas(rows)), v); plCambios = false; }
+}
+
+/* tarjeta en la pestaña Lote */
+function tarjetaPresupuesto() {
+  if (!plS || !plCambios) plCargar();
+  const t = plTot(plS);
+  return `<div class="card pl-card" id="pl-card" style="margin-top:10px"><span style="font-size:22px">💰</span>
+    <div class="t"><div class="lbl">Presupuesto de la obra</div>${t.tot ? `<div class="pl-v">${money(t.tot)}</div><div class="s">${t.con} de ${t.n} valores puestos${plCambios ? ' · sin guardar' : ''}</div>`
+      : `<div class="s">${t.n - plS.length} materiales sacados de los planos · faltan los precios</div>`}</div>
+    <button type="button" class="btn ghost" onclick="abrirPresupuesto()">👁 Ver</button></div>`;
+}
+function plTarjeta() { const c = document.getElementById('pl-card'); if (c) c.outerHTML = tarjetaPresupuesto(); }
+
+/* pantalla completa del presupuesto */
+function abrirPresupuesto() {
+  plCargar();
+  const adm = plAdm();
+  abrirOv('💰 Presupuesto de la obra', `<div class="pl-sc" id="pl-sc"><div class="pl-w" id="pl-w"></div></div>
+    <div class="pl-ft"><span class="s" id="pl-est"></span>${adm ? '<button type="button" class="btn" id="pl-save" onclick="plGuardar()">✓ Guardar</button>' : ''}</div>`);
+  const ov = document.getElementById('ov-l'); if (ov) ov.dataset.pl = '1';
+  plPintar(); plEstado();
+}
+function plPintar() {
+  const w = document.getElementById('pl-w'); if (!w) return;
+  w.innerHTML = plResumen() + `<div class="note">📐 Cantidades para <b>una casa</b>, sacadas de los planos. Lo que sirve a las dos (pozo séptico, agua lluvia, BBQ, piscina, jardín y sendero) va completo y dice 🤝 Compartido. Toca 🧮 para ver la cuenta y revísalas con el maestro antes de comprar.</div>`
+    + plS.map(plConcepto).join('');
+}
+function plResumen() {
+  const t = plTot(plS), pc = t.n ? Math.round(t.con / t.n * 100) : 0;
+  return `<div class="card hero pl-hero"><div class="lbl">Costo estimado de la obra</div><div class="big" id="pl-tot">${money(t.tot)}</div>
+    <div class="oh-tiles"><div><span>🧱 Materiales</span><b id="pl-mat">${money(t.mat)}</b></div><div><span>👷 Mano de obra</span><b id="pl-mo">${money(t.mo)}</b></div></div>
+    <div class="oh-bar"><i id="pl-bar" style="width:${pc}%"></i></div>
+    <div class="oh-pct"><span id="pl-con">${t.con} de ${t.n} valores puestos</span><span id="pl-pc">${pc}%</span></div></div>`;
+}
+const plCuenta = c => { const sin = c.it.filter(i => i.p === '').length; return `${c.it.length && c.it.every(plComp) ? '🤝 Compartido · ' : ''}${c.it.length} ${c.it.length === 1 ? 'material' : 'materiales'}${sin ? ` · ${sin} sin precio` : ' · con precios'}`; };
+function plConcepto(c) {
+  const on = plAb.has(c.id);
+  return `<div class="card pl-c${on ? ' on' : ''}" id="pl-c-${c.id}"><button type="button" class="pl-ch" onclick="plAbrir('${c.id}')" aria-expanded="${on}">
+      <span class="reg-ic">${c.ic}</span><span class="t"><b>${esc(c.n)}</b><span class="s" id="pl-cn-${c.id}">${plCuenta(c)}</span></span>
+      <span class="amt" id="pl-cs-${c.id}">${money(plSubC(c))}</span><span class="pl-chev" aria-hidden="true">›</span></button>
+    <div class="pl-cb" id="pl-cb-${c.id}">${on ? plCuerpo(c) : ''}</div></div>`;
+}
+function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (pantalla liviana)
+  const adm = plAdm(), dis = adm ? '' : ' disabled', partes = c.it.some(i => i.s); let ant = null;
+  return c.it.map(i => {
+    const sec = partes && i.s !== ant ? `<div class="pl-sec">${esc(i.s || 'Otros')}</div>` : ''; ant = i.s;
+    const hd = `<span class="pl-n">${esc(i.m)}</span><b class="amt${i.p === '' ? ' no' : ''}" id="pl-s-${i.id}">${i.p === '' ? 'sin precio' : money(plSubI(i))}</b>`;
+    const pr = 12 + Math.ceil(String(i.u).length * 6.6);
+    return sec + `<div class="pl-it">${adm ? `<button type="button" class="pl-hd" onclick="plHoja('${c.id}','${i.id}')" aria-label="Editar ${esc(i.m)}">${hd}</button>` : `<div class="pl-hd">${hd}</div>`}
+      ${i.d || plComp(i) ? `<div class="pl-d">${plComp(i) ? '<span class="pl-com">🤝 Compartido</span>' : ''}${esc(i.d)}</div>` : ''}
+      ${plCalcDe(i) || adm ? `<div class="pl-ac">${plCalcDe(i) ? `<button type="button" class="pl-cal" id="pl-kb-${i.id}" onclick="plCalc('${c.id}','${i.id}')" aria-expanded="false" aria-controls="pl-k-${i.id}">🧮 Cálculo</button>` : ''}${adm ? `<button type="button" class="pl-cal" onclick="plHoja('${c.id}','${i.id}')">✏️ Editar</button><button type="button" class="pl-cal del" id="pl-kd-${i.id}" onclick="plQuitar(this,'${c.id}','${i.id}')">🗑 Borrar</button>` : ''}</div>` : ''}
+      ${plCalcDe(i) ? `<div class="pl-calc" id="pl-k-${i.id}" hidden></div>` : ''}
+      <div class="pl-in"><label class="pl-q"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(plCantTxt(i.q))}" style="padding-right:${pr}px"
+          oninput="plQ(this,'${c.id}','${i.id}')" aria-label="Cantidad de ${esc(i.m)}"${dis}><span>${esc(i.u)}</span></label>
+        <span class="pl-x" aria-hidden="true">×</span>
+        ${campoPesos('pl-p-' + i.id, 'p', i.p, `placeholder="${adm ? 'Precio' : 'Sin precio'}" oninput="plP(this,'${c.id}','${i.id}')" aria-label="Precio por ${esc(i.u)} de ${esc(i.m)}"${dis}`)}</div></div>`;
+  }).join('') + `<div class="pl-mo"><div class="pl-hd"><span class="pl-n">👷 Mano de obra</span><b class="amt${c.mo === '' ? ' no' : ''}" id="pl-ms-${c.id}">${c.mo === '' ? 'sin valor' : money(c.mo)}</b></div>
+      ${campoPesos('pl-mo-' + c.id, 'mo', c.mo, `placeholder="${adm ? 'Valor de la mano de obra' : 'Sin valor'}" oninput="plMo(this,'${c.id}')" aria-label="Mano de obra de ${esc(c.n)}"${dis}`)}</div>
+    <div class="pl-cf"><span>Materiales <b id="pl-cm-${c.id}">${money(plMat(c))}</b></span><span class="sp"></span>${adm ? `<button type="button" class="btn" onclick="plHoja('${c.id}')">+ Nuevo</button>` : ''}</div>`;
+}
+function plAbrir(cid) {
+  const c = plS.find(x => x.id === cid), el = document.getElementById('pl-c-' + cid); if (!c || !el) return;
+  const on = !plAb.has(cid); on ? plAb.add(cid) : plAb.delete(cid);
+  el.classList.toggle('on', on); el.querySelector('.pl-ch').setAttribute('aria-expanded', on);
+  document.getElementById('pl-cb-' + cid).innerHTML = on ? plCuerpo(c) : '';
+}
+function plCalc(cid, iid) {   // abre o cierra el cálculo del material (se arma al abrirlo: la pantalla sigue liviana). Lo ven todos, no cambia nada
+  const [, i] = plItem(cid, iid), b = document.getElementById('pl-kb-' + iid), k = document.getElementById('pl-k-' + iid), x = i && plCalcDe(i); if (!b || !k || !x) return;
+  const on = k.hidden; k.hidden = !on; b.setAttribute('aria-expanded', on); if (!on) return;
+  const dif = +i.q !== +x.q ? `<span class="w">Tienes ${esc(plCantTxt(i.q))} ${esc(i.u)}; el cálculo da ${esc(plCantTxt(x.q))} ${esc(i.u)}</span>` : '';
+  k.innerHTML = x.t.map(l => l[0] === '=' ? `<div class="t"><span>Total</span><b>${esc(l.slice(1).trim())}</b></div>` : `<div class="r">${esc(l)}</div>`).join('') + dif + '<span class="m">Aproximado, con las medidas de los planos</span>';
+}
+const plItem = (cid, iid) => { const c = plS.find(x => x.id === cid); return [c, c && c.it.find(x => x.id === iid)]; };
+function plQ(el, cid, iid) { if (!plAdm()) return; const [c, i] = plItem(cid, iid); if (!i) return; i.q = plCant(el.value); plVer(c, i); }
+function plP(el, cid, iid) { if (!plAdm()) return; const [c, i] = plItem(cid, iid); if (!i) return; const v = aNum(el.value); i.p = v === '' || v < 0 ? '' : v; plVer(c, i); }
+function plMo(el, cid) { if (!plAdm()) return; const c = plS.find(x => x.id === cid); if (!c) return; const v = aNum(el.value); c.mo = v === '' || v < 0 ? '' : v;
+  const m = document.getElementById('pl-ms-' + cid); if (m) { m.textContent = c.mo === '' ? 'sin valor' : money(c.mo); m.classList.toggle('no', c.mo === ''); } plVer(c); }
+function plVer(c, i) {   // actualiza sumas sin volver a pintar (el cursor no salta)
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  if (i) { const e = document.getElementById('pl-s-' + i.id); if (e) { e.textContent = i.p === '' ? 'sin precio' : money(plSubI(i)); e.classList.toggle('no', i.p === ''); } }
+  set('pl-cs-' + c.id, money(plSubC(c))); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cn-' + c.id, plCuenta(c));
+  const t = plTot(plS), pc = t.n ? Math.round(t.con / t.n * 100) : 0;
+  set('pl-tot', money(t.tot)); set('pl-mat', money(t.mat)); set('pl-mo', money(t.mo)); set('pl-con', `${t.con} de ${t.n} valores puestos`); set('pl-pc', pc + '%');
+  const b = document.getElementById('pl-bar'); if (b) b.style.width = pc + '%';
+  plMarcar();
+}
+function plMarcar() {
+  plCambios = true; plEstado();
+  clearTimeout(plTimer); plTimer = setTimeout(() => { ls.set(PL_LS, JSON.stringify({ u: S.yo && S.yo.correo, cs: plS, v: PL_VER })); plTarjeta(); }, 400);
+}
+function plEstado() {
+  const e = document.getElementById('pl-est'), b = document.getElementById('pl-save');
+  if (e) { e.textContent = !plAdm() ? '👁 Solo ver · el administrador pone los valores' : plCambios ? '● Cambios sin guardar' : 'Todo guardado ✓'; e.classList.toggle('w', plAdm() && plCambios); }
+  if (b && !b.dataset.busy) b.disabled = !plCambios;
+}
+async function plGuardar(okTxt) {   // guarda todo el presupuesto en la hoja; el botón muestra el progreso hasta que el servidor responde
+  if (!plAdm()) return false;
+  clearTimeout(plTimer); ls.set(PL_LS, JSON.stringify({ u: S.yo.correo, cs: plS, v: PL_VER }));
+  const b = document.getElementById('pl-save'), filas = plFilas();
+  if (b) { b.dataset.busy = 1; b.disabled = true; b.textContent = '⏳ Guardando…'; }
+  try {
+    await call('guardarPresupuestoLote', filas);
+    S.d[PL_HOJA] = filas; ls.set('lumina-d', JSON.stringify(S.d)); ls.set(PL_LS, '');
+    plCambios = false; toast(okTxt || 'Presupuesto guardado ✓'); return true;
+  } catch (e) { toast('⚠️ No se guardó: ' + (e && e.message || e) + '. Quedó en este aparato.'); return false; }
+  finally { if (b) { delete b.dataset.busy; b.textContent = '✓ Guardar'; } plEstado(); plTarjeta(); }
+}
+
+/* agregar, editar y borrar un material */
+function plHoja(cid, iid) {
+  if (!plAdm()) return;
+  const ov = document.getElementById('ov-l'), [c, i] = plItem(cid, iid); if (!ov || !c || (iid && !i)) return;
+  plCerrarHoja();
+  const h = document.createElement('div'); h.id = 'pl-hoja';
+  h.innerHTML = `<div class="pl-hoja-in" role="dialog" aria-modal="true"><h2>${i ? '✏️ Editar material' : '+ Nuevo material'}</h2><div class="s">${c.ic} ${esc(c.n)}</div>
+    <label for="pl-f-m">Material</label><input id="pl-f-m" maxlength="140" autocomplete="off" value="${esc(i ? i.m : '')}" placeholder="Ej: Cemento gris 50 kg">
+    <div class="pl-2"><div><label for="pl-f-q">Cantidad</label><input id="pl-f-q" inputmode="decimal" autocomplete="off" value="${esc(i ? plCantTxt(i.q) : '')}"></div>
+      <div><label for="pl-f-u">Unidad</label><input id="pl-f-u" maxlength="16" autocomplete="off" value="${esc(i ? i.u : 'und')}" placeholder="und, m², bulto…"></div></div>
+    <label for="pl-f-p">Precio por unidad</label>${campoPesos('pl-f-p', 'p', i ? i.p : '', 'placeholder="Opcional"')}
+    ${plPartes(c).length ? `<label for="pl-f-s">Parte</label><select id="pl-f-s">${plPartes(c).map(x => `<option${x === (i ? i.s : plPartes(c).slice(-1)[0]) ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    <label for="pl-f-d">Detalle</label><input id="pl-f-d" maxlength="200" autocomplete="off" value="${esc(i ? i.d : '')}" placeholder="Opcional">
+    <div class="bar" style="margin-top:16px">${i ? `<button type="button" class="btn red" id="pl-f-del" onclick="plBorrar(this,'${c.id}','${i.id}')">🗑 Borrar</button>` : ''}<span class="sp"></span>
+      <button type="button" class="btn ghost" onclick="plCerrarHoja()">Cancelar</button><button type="button" class="btn" id="pl-f-ok" onclick="plOk(this,'${c.id}','${i ? i.id : ''}')">✓ Guardar</button></div></div>`;
+  h.addEventListener('click', e => { if (e.target === h) plCerrarHoja(); });
+  ov.appendChild(h); if (!i) setTimeout(() => { const m = document.getElementById('pl-f-m'); if (m) m.focus(); }, 50);
+}
+const plPartes = c => [...new Set(c.it.map(i => i.s).filter(Boolean))];
+function plCerrarHoja() { const h = document.getElementById('pl-hoja'); if (h) h.remove(); }
+function plRepintarC(c) {
+  const el = document.getElementById('pl-c-' + c.id); if (!el) return;
+  plAb.add(c.id); const y = document.getElementById('pl-sc').scrollTop;
+  el.outerHTML = plConcepto(c); document.getElementById('pl-sc').scrollTop = y; plVer(c);
+}
+async function plOk(btn, cid, iid) {
+  const v = id => document.getElementById(id).value.trim();
+  const m = v('pl-f-m'), q = plCant(v('pl-f-q')), u = v('pl-f-u'), p = aNum(v('pl-f-p')), d = v('pl-f-d');
+  if (!m) return toast('Falta: material'); if (q === '') return toast('Falta: cantidad'); if (!u) return toast('Falta: unidad');
+  if (p !== '' && p < 0) return toast('El precio no puede ser negativo');
+  const [c, i] = plItem(cid, iid); if (!c) return;
+  const sel = document.getElementById('pl-f-s'), sp = sel ? sel.value : '';
+  let it = i;
+  if (i) { Object.assign(i, { m, q, u, p, d }); if (sel && i.s !== sp) { c.it = c.it.filter(x => x !== i); i.s = sp; } else it = null; }
+  else it = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), m, q, u, p, d, s: sp };
+  if (it) { let k = -1; c.it.forEach((x, j) => { if (x.s === sp) k = j; }); c.it.splice(k < 0 ? c.it.length : k + 1, 0, it); }
+  btn.disabled = true; btn.textContent = '⏳ Guardando…'; const del = document.getElementById('pl-f-del'); if (del) del.disabled = true;
+  plRepintarC(c);
+  await plGuardar(i ? 'Material guardado ✓' : 'Material agregado ✓'); plCerrarHoja();
+}
+async function plQuitar(btn, cid, iid) {   // 🗑 en la lista: toca otra vez para confirmar; borra y guarda
+  if (!plAdm()) return;
+  if (!btn.classList.contains('ok')) { btn.classList.add('ok'); btn.textContent = '¿Seguro? Toca otra vez'; return; }
+  const [c, i] = plItem(cid, iid); if (!i) return;
+  btn.disabled = true; btn.textContent = '⏳ Borrando…';
+  c.it = c.it.filter(x => x !== i); plRepintarC(c); await plGuardar('Material borrado ✓');
+}
+async function plBorrar(btn, cid, iid) {
+  if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.textContent = '¿Seguro? Toca otra vez'; return; }
+  const [c, i] = plItem(cid, iid); if (!i) return;
+  btn.disabled = true; btn.textContent = '⏳ Borrando…'; document.getElementById('pl-f-ok').disabled = true;
+  c.it = c.it.filter(x => x !== i); plRepintarC(c);
+  await plGuardar('Material borrado ✓'); plCerrarHoja();
+}
+</script>
+
+<script>
+/* OJO: Google borra todo lo que parezca comentario (barra-asterisco) aunque esté dentro de un texto: no escribir eso en textos */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = n => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(+n || 0)).toLocaleString('es-CO');
+/* valores en pesos en los formularios: se ven como 1.250.000 mientras se escriben y al guardar sale el número limpio.
+   Una sola función para toda la app: cualquier campo de dinero se arma con campoPesos y se lee con aNum. */
+const miles = t => t.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function partesPesos(t) {   // texto escrito → { neg, ent, dec, coma }: el punto es de miles y la coma de centavos
+  t = String(t ?? '').trim(); const neg = /^[-−]/.test(t), i = t.indexOf(',');
+  const ent = (i < 0 ? t : t.slice(0, i)).replace(/\D/g, '').replace(/^0+(?=\d)/, ''), dec = i < 0 ? '' : t.slice(i + 1).replace(/\D/g, '').slice(0, 2);
+  return { neg, ent, dec, coma: i >= 0 };
+}
+function aNum(t) {   // '1.250.000' → 1250000 · '1.250,5' → 1250.5 · '' → ''
+  if (typeof t === 'number') return isFinite(t) ? t : '';
+  const p = partesPesos(t); if (!p.ent && !p.dec) return '';
+  const n = +((p.ent || '0') + (p.dec ? '.' + p.dec : ''));
+  return p.neg ? -n : n;
+}
+function pesosTxt(v) {   // número (o texto) → '1.250.000' para mostrarlo dentro del campo
+  if (v === '' || v == null) return '';
+  let n = typeof v === 'number' ? v : (/^-?\d+(\.\d+)?$/.test(String(v).trim()) ? +v : aNum(v));
+  if (n === '' || !isFinite(n)) return String(v);
+  n = Math.round(n * 100) / 100; const [e, d] = Math.abs(n).toString().split('.');
+  return (n < 0 ? '-' : '') + miles(e) + (d ? ',' + d : '');
+}
+const campoPesos = (id, name, v, extra = '') =>
+  `<div class="pesos"><span aria-hidden="true">$</span><input id="${id}" name="${name}" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" data-pesos value="${esc(pesosTxt(v))}" ${extra}></div>`;
+function formatoPesos(el, ev) {   // pone los puntos mientras se escribe sin que el cursor salte
+  let v = el.value, pos = el.selectionStart == null ? v.length : el.selectionStart;
+  const cuenta = t => (t.match(/[\d,]/g) || []).length, prev = el._prev ?? el.defaultValue;
+  if (ev && /^delete/.test(ev.inputType || '') && cuenta(v) === cuenta(prev) && v.length < prev.length) {   // borró un punto: borra el número de al lado
+    const atras = ev.inputType === 'deleteContentBackward';
+    let j = pos; if (atras) { j = pos - 1; while (j >= 0 && !/\d/.test(v[j])) j--; } else { while (j < v.length && !/\d/.test(v[j])) j++; }
+    if (j >= 0 && j < v.length) { v = v.slice(0, j) + v.slice(j + 1); pos = j; }
+  }
+  const antes = cuenta(v.slice(0, pos));
+  const p = partesPesos(v);
+  const nuevo = (p.neg ? '-' : '') + (p.ent || p.coma ? miles(p.ent || '0') : '') + (p.coma ? ',' + p.dec : '');
+  el._prev = nuevo;
+  if (nuevo === el.value) return;
+  el.value = nuevo;
+  let i = 0, c = 0; while (i < nuevo.length && c < antes) { if (/[\d,]/.test(nuevo[i])) c++; i++; }
+  if (antes === 0) i = p.neg ? 1 : 0;
+  try { if (document.activeElement === el) el.setSelectionRange(i, i); } catch (e) {}
+}
+const corto = n => { n = Math.round(+n || 0); const a = Math.abs(n); return a >= 1e6 ? (+(n / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2)).toLocaleString('es-CO') + 'M' : a >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n); };
+const PRESUPUESTO_OBRA = 131000000;   // con cuánto se contaba para la obra mientras Julián no guarde otro valor (pestaña ObraPresupuesto)
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const fecha = f => f && /^\d{4}-\d{2}-\d{2}/.test(f) ? +f.slice(8,10) + ' ' + MESES[+f.slice(5,7)-1].slice(0,3).toLowerCase() + ' ' + f.slice(2,4) : (f || '');
+const mesTxt = m => m && /^\d{4}-\d{2}/.test(m) ? MESES[+String(m).slice(5,7)-1] + ' ' + String(m).slice(0,4) : '';
+const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const sum = (a, f) => a.reduce((s, r) => s + (+f(r) || 0), 0);
+const trim = s => String(s ?? '').trim();
+const isTrue = v => v === true || String(v).toUpperCase() === 'TRUE';
+const ym = (y, m) => y + '-' + String(m).padStart(2, '0');
+
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const S = { d: null, tab: 'inicio', sub: { arriendos: 'PagosArriendos' }, q: '', chip: '', subchip: '', filtros: {},
+  anio: hoy().slice(0,4), mes: hoy().slice(5,7) };   // Arriendos abre en el mes actual (con su cierre); tocar una barra cambia de mes. filtro: anio '' = todos; mes '' = todo el año
+try { S.d = JSON.parse(ls.get('lumina-d')); S.logos = JSON.parse(ls.get('lumina-logos')); } catch (e) {}
+try { S.thumbs = JSON.parse(ls.get('lumina-thumbs')) || {}; } catch (e) { S.thumbs = {}; }
+if (!K.u) try { K = JSON.parse(ls.get('lumina-cred')) || K; } catch (e) {}
+S.yo = S.d && S.d._yo;
+/* permisos del usuario: accion = ve | crea | edita | borra; sec = inicio | arriendos | obra | cuentas */
+const SEC = { PagosArriendos: 'arriendos', Gastos: 'arriendos', Apartamentos: 'arriendos', Inquilinos: 'arriendos', GastosConstruccion: 'obra', Cuenta: 'cuentas' };
+const puede = (a, sec) => !!(S.yo && (S.yo[a] || []).includes(sec));
+/* el dinero de la obra (con cuánto contábamos, presupuesto y lo que falta) solo lo cambia un administrador (Julián) */
+const OP = 'ObraPresupuesto';
+const puedeT = (a, t) => t === OP ? !!(S.yo && S.yo.admin) : puede(a, SEC[t]);
+function dineroObra() {
+  const rows = S.d[OP] || [], uno = tipo => rows.find(r => trim(r.Tipo) === tipo), v = r => r && r.valor !== '' && r.valor != null ? +r.valor || 0 : null;
+  const tot = v(uno('Total'));
+  return { total: tot == null ? PRESUPUESTO_OBRA : tot, pres: v(uno('Presupuesto')), faltan: rows.filter(r => trim(r.Tipo) === 'Falta') };
+}
+
+const by = (t, id) => (S.d[t] || []).find(r => r.ID === id) || {};
+const apt = id => { const a = by('Apartamentos', id); return a.Apartamento ? 'Apto ' + trim(a.Apartamento) : (id || ''); };
+const inq = id => by('Inquilinos', id).Nombre || id || '';
+const ent = id => by('Entidades', id).Bancos || id || '';
+const logo = id => S.logos && S.logos[id] ? `<img class="logo" alt="" src="${S.logos[id]}">`
+  : `<span class="logo txt" style="background:${PAL[Math.abs([...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0)) % PAL.length]}">${esc(ent(id).slice(0, 1))}</span>`;
+const socio = id => { const n = by('Socios', id).Socio || id || ''; return ALIAS[n] || n; };
+const cerrados = () => new Set(S.d.DistribucionesSocios.map(r => String(r.Periodo).slice(0,7)));
+const mesSel = () => S.anio && S.mes ? ym(S.anio, S.mes) : '';
+/* ¿la fecha f cae en el filtro? */
+const enFiltro = f => { f = String(f || ''); if (!S.anio) return true; if (f.slice(0,4) !== S.anio) return false; return !S.mes || f.slice(5,7) === S.mes; };
+
+/* ¿la fecha f es anterior o igual al final del periodo elegido? (para acumulados) */
+const hastaFiltro = f => { f = String(f || '').slice(0,7); if (!S.anio) return true; return f <= (S.mes ? ym(S.anio, S.mes) : S.anio + '-12'); };
+/* cómo se ve cada tabla en las listas; campo = fecha que usa el filtro de mes/año; cierre = el cierre de mes de arriendos la bloquea (la obra no) */
+const T = {
+  PagosArriendos: { label: 'Pagos', campo: 'Periodo', cierre: true, title: r => apt(r.Apartamento) + ' · ' + mesTxt(r.Periodo),
+    sub: r => inq(r.Inquilino) + ' · pagó ' + fecha(r.FechaPago) + ' · ' + ent(r.MetodoPago), amt: r => r.ValorPagado, sign: () => 1, badge: r => trim(r.Estado) },
+  Apartamentos: { label: 'Apartamentos', title: r => 'Apto ' + trim(r.Apartamento), sub: r => trim(r.Estado), amt: r => r.Canon, sign: () => 0 },
+  Inquilinos: { label: 'Inquilinos', title: r => r.Nombre, sub: r => apt(r.Apartamento) + (r.Telefono ? ' · ' + r.Telefono : '') + (isTrue(r.Activo) ? '' : ' · ya no vive'), sign: () => 0 },
+  GastosConstruccion: { label: 'Gastos obra', campo: 'Fecha', title: r => r.Observaciones || r.concepto,
+    sub: r => [fecha(r.Fecha) || 'sin fecha', r.concepto, r.Subconcepto].filter(Boolean).join(' · '), amt: r => r.valor, sign: () => -1 },
+  ObraPresupuesto: { label: 'Lo que falta', title: r => r.Descripcion || r.concepto || 'Sin descripción', sub: r => trim(r.concepto) || 'Sin concepto', amt: r => r.valor, sign: () => -1 },
+  Cuenta: { label: 'Movimientos', campo: 'Fecha', cierre: true, title: r => r.Concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad) + (r.Observaciones ? ' · ' + r.Observaciones : ''),
+    amt: r => r.Valor, sign: r => r.Tipo === 'Egreso' ? -1 : 1, locked: r => r.PagoArriendo || r.Gasto || r.DistribucionSocio || r.MovimientoFondo },
+  Gastos: { label: 'Gastos', campo: 'Fecha', cierre: true, title: r => r.concepto, sub: r => fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.valor, sign: () => -1 },
+  DistribucionesSocios: { label: 'Socios', campo: 'Periodo', ro: true, title: r => socio(r.Socio) + ' · ' + mesTxt(r.Periodo), sub: r => 'Pagado ' + fecha(r.Fecha) + ' · ' + ent(r.Entidad), amt: r => r.Valor, sign: () => -1 },
+  FondoEmergencias: { label: 'Fondo', campo: 'Periodo', ro: true, title: r => 'Fondo · ' + mesTxt(r.Periodo), sub: r => 'Desde ' + ent(r.EntidadOrigen), amt: r => r.ValorApartado, sign: () => 1 },
+};
+
+/* campos de cada formulario. FechaPago no se ve: se pone sola con la fecha de hoy */
+const F = {
+  PagosArriendos: [['Apartamento','apt'],['Inquilino','inq'],['Periodo','periodo'],['ValorEsperado','num'],['ValorPagado','num'],['MetodoPago','ent'],['Observaciones','text']],
+  Apartamentos: [['Apartamento','text'],['Canon','num'],['Estado','sel:Ocupado|Disponible']],
+  Inquilinos: [['Nombre','text'],['Telefono','tel'],['Apartamento','apt'],['FechaInicio','date'],['FechaFin','date'],['Activo','bool']],
+  GastosConstruccion: [['Fecha','date'],['concepto','list'],['Subconcepto','list'],['valor','num'],['Entidad','list'],['Observaciones','list'],['factura','foto']],
+  Gastos: [['Fecha','date'],['concepto','list'],['valor','num'],['Entidad','ent'],['Observaciones','text']],
+  ObraPresupuesto: [['concepto','list'],['Descripcion','text'],['valor','num']],
+  Cuenta: [['Fecha','date'],['Tipo','sel:Ingreso|Egreso'],['Concepto','list'],['Valor','num'],['Entidad','ent'],['Referencia','text'],['Observaciones','text']],
+};
+const LBL = { ValorEsperado: 'Valor esperado', ValorPagado: 'Valor pagado', MetodoPago: 'Cuenta donde entró', Telefono: 'Teléfono', Periodo: 'Periodo (mes que paga)',
+  FechaInicio: 'Inicio', FechaFin: 'Fin', concepto: 'Concepto', valor: 'Valor', Descripcion: 'Qué falta', factura: 'Factura (foto)', Canon: 'Canon mensual', Entidad: 'Cuenta / banco' };
+const ID = r => r.ID || r.id;
+const idKey = t => t === 'GastosConstruccion' || t === 'Gastos' || t === OP ? 'id' : 'ID';
+
+/* ---------- servidor ---------- */
+function call(fn, ...args) {
+  return new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => ko(e)) [fn](K, ...args));
+}
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
+async function load() {
+  $('#st').textContent = 'actualizando…';
+  if (window.__OFF) return;
+  try { const d = await call('getData'); if (pend) return; S.d = d; S.yo = S.d._yo; S.login = false; ls.set('lumina-d', JSON.stringify(S.d)); $('#st').textContent = '';
+    if (K.u && !S.yo.abierto) guardarCred(K.u, K.k);
+    if (!S.yo.ve.includes(S.tab) && !(S.tab === 'usuarios' && S.yo.admin)) S.tab = S.yo.ve[0] || 'inicio';
+    render();
+    if (!S.logos) { S.logos = await call('logos'); ls.set('lumina-logos', JSON.stringify(S.logos)); render(); }
+    arriba({ lumina: 'snap', snap: { d: S.d, logos: S.logos } }); }
+  catch (e) { if (/login/.test(e.message || e)) { $('#st').textContent = ''; S.d = S.yo = null; ls.set('lumina-d', ''); S.login = K.u ? 'Correo o clave incorrectos' : ' '; return render(); }
+    $('#st').textContent = S.d ? 'sin conexión' : ''; if (!S.d) { $('#app').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message || e) + '</div>'; listo(); } }
+}
+
+/* ---------- avisos: lo último registrado; "nuevo" = que este aparato todavía no ha visto ---------- */
+function avisos() {
+  const d = S.d, a = [];
+  d.PagosArriendos.forEach(r => a.push({ id: r.ID, f: r.FechaPago, ic: '🏠', t: apt(r.Apartamento) + ' pagó ' + money(r.ValorPagado), s: 'Arriendo de ' + mesTxt(r.Periodo) + ' · ' + inq(r.Inquilino) }));
+  d.Gastos.forEach(r => a.push({ id: r.id, f: r.Fecha, ic: '🧾', t: 'Gasto ' + money(r.valor), s: r.concepto + (r.Observaciones ? ' · ' + r.Observaciones : '') }));
+  d.GastosConstruccion.forEach(r => a.push({ id: r.id, f: r.Fecha, ic: '🏗', t: 'Obra ' + money(r.valor), s: [r.concepto, r.Subconcepto, r.Observaciones].filter(Boolean).join(' · ') }));
+  return a.filter(x => x.f).sort((x, y) => String(y.f).localeCompare(String(x.f))).slice(0, 40);
+}
+function vistos() { try { const v = JSON.parse(ls.get('lumina-vistos')); return Array.isArray(v) ? new Set(v) : null; } catch (e) { return null; } }
+function pintarCampana() {
+  const all = avisos(); let v = vistos();
+  if (!v) { v = new Set(all.map(x => x.id)); ls.set('lumina-vistos', JSON.stringify([...v])); }   // primera vez: nada es "nuevo"
+  const n = all.filter(x => !v.has(x.id)).length;
+  $('#dot').hidden = !n; $('#dot').textContent = n;
+}
+function abrirAvisos() {
+  const all = avisos(), v = vistos() || new Set();
+  abrir(`<h2>Avisos</h2>${all.map(x => `<div class="row"><div class="kpi"><span class="ic">${x.ic}</span></div><div class="t"><div>${esc(x.t)}${v.has(x.id) ? '' : ' <span class="badge w">nuevo</span>'}</div><div class="s">${esc(fecha(x.f))} · ${esc(x.s)}</div></div></div>`).join('') || '<div class="empty">Sin avisos</div>'}
+    <div class="bar" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" id="cancel">Cerrar</button></div>`);
+  ls.set('lumina-vistos', JSON.stringify([...new Set([...v, ...all.map(x => x.id)])])); pintarCampana();
+}
+
+/* ---------- gráficos ---------- */
+const PAL = ['#6D28D9','#DB2777','#0F766E','#B45309','#2563EB','#059669','#D97706','#0891B2','#4F46E5','#DC2626','#65A30D','#9333EA'];   // solo para las letras de los bancos
+const techo = m => { const p = Math.pow(10, Math.floor(Math.log10(m))); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(f => f * p).find(x => x >= m); };
+/* columnas: una sola serie, un solo color. Si hay un mes elegido, ese se resalta y el resto queda suave.
+   Números solo en el mes elegido y el más alto; el resto se ve tocando la barra. */
+function columnas(items, o) {
+  o = o || {};
+  if (!items.some(i => i.v)) return '<div class="empty">Sin datos en este periodo</div>';
+  const max = techo(Math.max(...items.map(i => i.v))), foco = items.some(i => i.on === false);
+  const imax = items.reduce((b, it, i) => it.v > items[b].v ? i : b, 0), isel = foco ? items.findIndex(i => i.on !== false) : -1;
+  const cada = o.toque ? 1 : Math.ceil(items.length / 12), toque = o.toque === undefined ? 'mesbar' : o.toque;   // toque: data-* que se pone a cada barra ('' = no filtra)
+  return `<figure class="cc${foco ? ' foco' : ''}${o.toque !== undefined ? ' nom' : ''}" role="img" aria-label="${esc(o.nombre || 'Gráfico por mes')}">
+    <div class="cc-plot">${[.5, 1].map(f => `<div class="cc-g" style="bottom:${f * 100}%"><span>${corto(max * f)}</span></div>`).join('')}<div class="cc-g" style="bottom:0;border:0"><span>0</span></div>
+      <div class="cc-cols">${items.map((it, i) => { const h = it.v / max * 100, lab = it.v && (i === isel || (i === imax && !(isel >= 0 && items[isel].v === it.v)));
+        return `<div class="cc-c${it.on !== false ? ' on' : ''}${toque ? '' : ' fijo'}" tabindex="0"${toque ? ` role="button" data-${toque}="${esc(it.k)}"` : ''} data-tt="${esc((it.t || it.l) + ' · ' + money(it.v))}">${it.v ? `<i style="height:max(2px,${h.toFixed(1)}%);background:var(--c${it.c ?? i % 12})"></i>` : ''}${lab ? `<span class="cc-v" style="bottom:${h.toFixed(1)}%">${corto(it.v)}</span>` : ''}</div>`; }).join('')}</div></div>
+    <div class="cc-x">${items.map((it, i) => `<span class="${foco && it.on !== false ? 'on' : ''}">${i % cada ? '' : esc(it.l)}</span>`).join('')}</div></figure>`;
+}
+/* cada nombre tiene siempre el mismo color (no cambia al filtrar) */
+const colorDe = k => Math.abs([...String(k)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) % 12;
+/* barras horizontales: nombre y valor arriba, barra delgada abajo, todas del mismo color */
+const pista = t => `<div class="pista"><span aria-hidden="true">👆</span>${esc(t)}</div>`;   // explica arriba del gráfico que tocar una barra filtra
+function hbars(obj, tap) {   // tap: al tocar una barra filtra la lista por ese nombre
+  const e = Object.entries(obj).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...e.map(x => x[1])), tot = e.reduce((s, x) => s + x[1], 0);
+  if (!e.length) return '<div class="empty">Sin datos</div>';
+  return `<div class="hbs${tap && S.chip ? ' sel' : ''}">${e.map(([k, v]) => `<div class="hb${tap ? ' tap' : ''}${tap && S.chip === k ? ' on' : ''}"${tap ? ` data-chip="${esc(k)}" role="button" tabindex="0"` : ''}>
+    <div class="hd"><span class="n" title="${esc(k)}">${esc(k)}</span><span class="p">${Math.round(tot ? v / tot * 100 : 0)}%</span><span class="v">${money(v)}</span></div>
+    <div class="tr"><i style="width:${(v / max * 100).toFixed(1)}%;background:var(--c${colorDe(k)})"></i></div></div>`).join('')}</div>`;
+}
+/* barra partida: cómo se reparte un total (gastos, fondo, socios). partes: [{n, v, c, osc}] */
+function partida(partes, total) {
+  partes = partes.filter(p => p.v > 0); if (!total || !partes.length) return '';
+  return `<div class="seg-bar" role="img" aria-label="${esc(partes.map(p => p.n + ' ' + money(p.v)).join(', '))}">${partes.map(p => { const pc = p.v / total * 100;
+    return `<i class="${p.osc ? 'osc' : ''}" style="flex:${p.v} 1 0;background:${p.c}" tabindex="0" data-tt="${esc(p.n + ' · ' + money(p.v) + ' · ' + Math.round(pc) + '%')}">${pc >= 4 ? Math.round(pc) + '%' : ''}</i>`; }).join('')}</div>`;
+}
+const porMes = (rows, campo, val) => Array.from({ length: 12 }, (_, i) => ({ c: i, k: ym(S.anio || hoy().slice(0,4), i + 1), l: MESES[i].slice(0,3), t: MESES[i] + ' ' + (S.anio || hoy().slice(0,4)), on: !S.mes || +S.mes === i + 1,
+  v: sum(rows.filter(r => String(r[campo]).slice(0,7) === ym(S.anio || hoy().slice(0,4), i + 1)), val) }));
+/* todos los meses entre el primer y el último dato (los registros sin fecha no entran) */
+function porRango(rows, campo, val) {
+  const ms = rows.map(r => String(r[campo]).slice(0,7)).filter(m => /^\d{4}-\d{2}$/.test(m)).sort(), out = [];
+  if (!ms.length) return out;
+  let [y, m] = ms[0].split('-').map(Number); const fin = ms[ms.length - 1];
+  for (;;) { const k = ym(y, m); out.push({ c: m - 1, k, on: !S.mesObra || S.mesObra === k, l: MESES[m - 1].slice(0,3) + ' ' + String(y).slice(2), t: MESES[m - 1] + ' ' + y, v: sum(rows.filter(r => String(r[campo]).slice(0,7) === k), val) }); if (k === fin) break; if (++m > 12) { m = 1; y++; } }
+  return out;
+}
+/* cambio contra el mes anterior: sube = verde si subir es bueno */
+function delta(act, ant, mesAnt) {
+  if (!ant) return '';
+  const p = Math.round((act - ant) / Math.abs(ant) * 100), bien = p >= 0;
+  return `<div class="delta"><span class="${p === 0 ? '' : bien ? 'up' : 'dn'}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}%</span> vs ${esc(mesAnt)}</div>`;
+}
+const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${ic}</span><div><div class="lbl">${l}</div><div class="mid ${cls || ''}">${v}</div>${extra || ''}</div></div>`;
+
+/* ---------- pantallas ---------- */
+// Lote: portada liviana (foto del 3D) y el modelo 3D solo cuando se toca "Ver en 3D", en pantalla completa.
+// En el iPhone el 3D gasta mucha memoria: así nunca carga solo (ni al abrir la app, ni después de que Safari recargue la página).
+const L3D = 'https://apps-jb.github.io/lumina/lote/?v=34';
+const lote = () => `<div id="lote-fr" style="position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100dvh - 300px);min-height:230px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#0d0a18">
+    <img src="${BASE_L}portada.jpg?v=3" alt="Casas gemelas vistas desde arriba" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">
+    <div style="position:absolute;left:0;right:0;bottom:0;padding:28px 12px 12px;background:linear-gradient(rgba(13,10,24,0),rgba(13,10,24,.86));display:flex;align-items:flex-end;gap:10px">
+      <div style="flex:1;min-width:0;color:#fff"><div style="font-weight:700;font-size:15px">Casas gemelas</div><div style="font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Modelo 3D · lote, guadual y riachuelo</div></div>
+      <button type="button" class="btn" onclick="ampliar3D()" style="flex:none">🧊 Ver en 3D</button></div></div>
+  <div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px">📄</span>
+    <div style="flex:1;min-width:140px"><div class="lbl">Planos 2D</div><div class="s">Plantas, fachadas, estructura, aguas y luz (PDF)</div></div>
+    <button type="button" class="btn ghost" onclick="verPlanos()">👁 Ver</button>
+    <button type="button" class="btn" onclick="compartirPlanos(this)">📤 Compartir</button></div>
+  ${tarjetaPresupuesto()}
+  <p class="s" style="text-align:center;margin:6px 0 0">El 3D y los planos necesitan internet</p>`;
+const BASE_L = 'https://apps-jb.github.io/lumina/lote/';
+const PLANOS = BASE_L + 'Planos_Casas_Gemelas.pdf?v=15';
+function pausar3D(si) {
+  const f = document.getElementById('lote-fr'); if (!f || f.tagName !== 'IFRAME') return;
+  if (si) { if (!f.dataset.src) { f.dataset.src = f.getAttribute('src'); f.setAttribute('src', 'about:blank'); } }
+  else if (f.dataset.src) { f.setAttribute('src', f.dataset.src); delete f.dataset.src; }
+}
+function quitarOv() { const o = document.getElementById('ov-l'); if (o) { o.querySelectorAll('iframe').forEach(i => i.src = 'about:blank'); o.remove(); } }
+function cerrarOv() { quitarOv(); document.body.style.overflow = ''; pausar3D(false); }
+function abrirOv(titulo, cuerpo, extra) {
+  quitarOv(); pausar3D(true); document.body.style.overflow = 'hidden';
+  const o = document.createElement('div'); o.id = 'ov-l';
+  o.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column';
+  o.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px);padding-top:max(10px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line)">
+    <button type="button" class="btn" onclick="cerrarOv()" style="min-height:40px">✕ Cerrar</button><b style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${titulo}</b>${extra || ''}</div>${cuerpo}`;
+  document.body.appendChild(o);
+}
+function ampliar3D() {
+  abrirOv('Casas gemelas 3D', `<iframe src="${L3D}" title="3D ampliado" allow="fullscreen; accelerometer; gyroscope" style="flex:1;width:100%;border:0;background:#0d0a18"></iframe>`);
+}
+// Planos: una lámina a la vez (con 9 láminas abiertas juntas el iPhone se quedaba sin memoria)
+const LAMINAS = ['Implantación general', 'Planta primer piso', 'Planta segundo piso', 'Fachada frontal', 'Fachadas laterales exteriores',
+  'Fachadas laterales del patio', 'Fachada posterior', 'Estructura metálica', 'Aguas y electricidad'];
+let zp = 100, lam = 1;
+function zoomPlanos(d) { zp = Math.max(100, Math.min(300, zp + d)); const i = document.getElementById('pl-img'); if (i) i.style.width = zp + '%'; }
+function irLamina(d) {
+  lam = Math.min(LAMINAS.length, Math.max(1, lam + d)); zp = 100;
+  const i = document.getElementById('pl-img'), sc = document.getElementById('pl-sc'); if (!i) return;
+  i.style.width = '100%'; i.style.opacity = '.35'; i.alt = 'Lámina ' + lam;
+  i.src = `${BASE_L}planos/${lam}.jpg?v=15`; if (sc) { sc.scrollTop = 0; sc.scrollLeft = 0; }
+  document.getElementById('pl-n').textContent = `${lam}/${LAMINAS.length} · ${LAMINAS[lam - 1]}`;
+  document.getElementById('pl-a').disabled = lam === 1; document.getElementById('pl-s').disabled = lam === LAMINAS.length;
+}
+function verPlanos() {
+  zp = 100; lam = 1;
+  abrirOv('Planos 2D', `<div id="pl-sc" style="flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#e9e7f0;padding:8px;display:flex;align-items:flex-start">
+      <img id="pl-img" src="${BASE_L}planos/1.jpg?v=15" alt="Lámina 1" width="1800" height="1276" decoding="async" onload="this.style.opacity=1"
+        style="width:100%;max-width:none;height:auto;flex:none;display:block;margin:auto 0;background:#fff;border-radius:6px;transition:opacity .2s"></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)">
+      <button type="button" id="pl-a" class="btn ghost" onclick="irLamina(-1)" style="min-height:38px;padding:0 12px" disabled>‹</button>
+      <span id="pl-n" class="s" style="flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">1/${LAMINAS.length} · ${LAMINAS[0]}</span>
+      <button type="button" id="pl-s" class="btn ghost" onclick="irLamina(1)" style="min-height:38px;padding:0 12px">›</button></div>`,
+    `<button type="button" class="btn ghost" onclick="zoomPlanos(-50)" style="min-height:40px;padding:0 12px">−</button><button type="button" class="btn ghost" onclick="zoomPlanos(50)" style="min-height:40px;padding:0 12px">＋</button><button type="button" class="btn" onclick="compartirPlanos(this)" style="min-height:40px">📤</button>`);
+  // deslizar a los lados cambia de lámina (solo sin zoom, para no pelear con el desplazamiento)
+  const sc = document.getElementById('pl-sc'); let x0 = null, y0 = 0;
+  sc.addEventListener('touchstart', e => { if (zp === 100 && e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
+  sc.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) irLamina(dx < 0 ? 1 : -1); }, { passive: true });
+}
+async function compartirPlanos(btn) {
+  const t = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Preparando…';
+  try {
+    const r = await fetch(PLANOS), b = await r.blob(), file = new File([b], 'Planos Casas Gemelas.pdf', { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Planos Casas Gemelas' });
+    else if (navigator.share) await navigator.share({ title: 'Planos Casas Gemelas', url: PLANOS });
+    else { await navigator.clipboard.writeText(PLANOS); toast('Link de los planos copiado'); }
+  } catch (e) { if (!e || e.name !== 'AbortError') { try { await navigator.clipboard.writeText(PLANOS); toast('Link de los planos copiado'); } catch (x) { toast('No se pudo compartir; usa 👁 Ver'); } } }
+  btn.disabled = false; btn.textContent = t;
+}
+const TABS = [['inicio','📊','Arriendos'],['arriendos','🏠','Registros'],['obra','🏗','Obra'],['cuentas','💳','Cuentas'],['lote','🏡','Lote']];
+const ABAJO = ['inicio', 'arriendos', 'cuentas', 'lote'];   // la obra va en el menú lateral ☰
+const verTab = k => !S.yo || S.yo.ve.includes(k);
+function render() {
+  if (S.login) { $('#nav').innerHTML = ''; listo(); return pantallaLogin(S.login); }
+  $('#nav').innerHTML = TABS.filter(([k]) => ABAJO.includes(k) && verTab(k)).map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><b>${i}</b>${n}</button>`).join('');
+  if (!S.d) { $('#app').innerHTML = '<div class="empty">Cargando…</div>'; return; }
+  pintarCampana();
+  if (S.tab === 'lote' && $('#lote-fr')) return listo();   // el modelo 3D no se recarga con cada actualización de datos
+  $('#app').innerHTML = ({ inicio, obra, arriendos: () => tabla('arriendos', ['PagosArriendos','Gastos','Apartamentos','Inquilinos']), cuentas, lote, usuarios })[S.tab]();
+  if (S.tab === 'obra') cargarMiniaturas();
+  listo();
+}
+/* avisa a la página de GitHub que ya hay algo que ver: hasta ese momento ella muestra la última copia guardada */
+function listo() { if (window.__OFF || listo.ya) return; listo.ya = true; arriba({ lumina: 'ready' }); }
+
+/* ---------- sin saltos al actualizar ----------
+   Mientras carga, la página de GitHub muestra la copia guardada encima. Cuando la app real está lista, le pasa
+   lo que tienes abierto en la copia (pestaña, filtros, scroll, registro o menú) y solo entonces quita la copia. */
+const TABS_OK = ['inicio', 'arriendos', 'obra', 'cuentas', 'lote', 'usuarios'];
+const txt = x => typeof x === 'string' ? x.slice(0, 200) : '';
+window.__vista = () => {
+  const hoja = $('#sheet').style.display === 'flex';
+  return { tab: S.tab, anio: S.anio, mes: S.mes, sub: S.sub, q: S.q, chip: S.chip, subchip: S.subchip, mesObra: S.mesObra || '', vista: S.vista || '',
+    filtros: S.filtros, y: Math.round(scrollY),
+    form: hoja && $('#frm') && S.form && F[S.form.t] && S.form.id ? [S.form.t, S.form.id] : null,
+    avisos: !!(hoja && !$('#frm') && $('#sheet-in h2') && $('#sheet-in h2').textContent === 'Avisos'),
+    menu: !$('#drawer').hidden, pres: !!(document.getElementById('ov-l') && document.getElementById('ov-l').dataset.pl) };
+};
+function ponerVista(v) {
+  if (!v || typeof v !== 'object' || !S.d || S.login) return;
+  if (TABS_OK.includes(v.tab) && (v.tab === 'usuarios' ? S.yo && S.yo.admin : verTab(v.tab))) S.tab = v.tab;
+  S.anio = txt(v.anio); S.mes = txt(v.mes); S.q = txt(v.q); S.chip = txt(v.chip); S.subchip = txt(v.subchip); S.mesObra = txt(v.mesObra); S.vista = txt(v.vista);
+  if (v.sub && typeof v.sub === 'object') Object.keys(v.sub).forEach(k => { if (TABS_OK.includes(k) && T[v.sub[k]]) S.sub[k] = v.sub[k]; });
+  if (v.filtros && typeof v.filtros === 'object') Object.keys(v.filtros).forEach(k => { const f = v.filtros[k];
+    if (TABS_OK.includes(k) && f && typeof f === 'object') S.filtros[k] = { anio: txt(f.anio), mes: txt(f.mes) }; });
+  cerrar(); $('#drawer').hidden = true; globo(null);
+  render(); scrollTo(0, +v.y || 0);
+  if (Array.isArray(v.form) && F[v.form[0]] && S.d[v.form[0]] && S.d[v.form[0]].some(r => ID(r) === v.form[1])) form(v.form[0], v.form[1]);
+  else if (v.avisos === true) abrirAvisos();
+  if (v.menu === true) abrirMenu();
+  if (v.pres === true && verTab('lote')) abrirPresupuesto();
+}
+addEventListener('message', e => {
+  if (window.__OFF || e.origin !== 'https://apps-jb.github.io' || !e.data || e.data.lumina !== 'vista') return;
+  try { ponerVista(e.data.v); } catch (x) {}
+  try { e.source.postMessage({ lumina: 'vista-ok', n: e.data.n }, e.origin); } catch (x) {}
+});
+
+/* ---------- menú lateral, entrada y usuarios ---------- */
+function abrirMenu() {
+  const it = (attr, ic, n, on) => `<button class="dr-it ${on ? 'on' : ''}" ${attr}><b>${ic}</b>${n}</button>`;
+  $('#drawer-in').innerHTML = `<div class="dr-top"><b>Lumina</b><div>${esc(S.yo && !S.yo.abierto ? (S.yo.nombre || S.yo.correo) : 'Sin usuarios todavía')}</div></div>
+    ${TABS.filter(([k]) => !ABAJO.includes(k) && verTab(k)).map(([k, i, n]) => it(`data-tab="${k}"`, i, n, S.tab === k)).join('')}
+    ${S.yo && S.yo.admin ? it('data-tab="usuarios"', '👥', 'Usuarios y permisos', S.tab === 'usuarios') : ''}
+    <hr class="dr-sep">${it('data-tema', document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙', document.documentElement.dataset.theme === 'dark' ? 'Modo claro' : 'Modo oscuro')}
+    ${S.yo && !S.yo.abierto ? it('data-salir', '🚪', 'Cerrar sesión') : ''}`;
+  $('#drawer').hidden = false;
+}
+function guardarCred(u, k) {
+  K = { u, k }; ls.set('lumina-cred', JSON.stringify(K));
+  try { window.top.postMessage({ lumina: 'cred', u, k }, 'https://apps-jb.github.io'); } catch (e) {}
+}
+function salir() {
+  K = { u: '', k: '' }; ls.set('lumina-cred', ''); ls.set('lumina-d', ''); S.d = S.yo = S.us = null; S.login = ' ';
+  try { window.top.postMessage({ lumina: 'salir' }, 'https://apps-jb.github.io'); } catch (e) {}
+  render();
+}
+function pantallaLogin(msg) {
+  $('#app').innerHTML = `<form id="login" class="card" style="max-width:380px;margin:40px auto"><div class="lbl">🔐 Entrar</div>
+    <p class="s" style="white-space:normal">Escribe tu correo y tu clave. Si no las tienes, pídeselas al administrador.</p>
+    <input name="u" type="email" autocapitalize="off" autocomplete="username" placeholder="Correo" value="${esc(K.u)}" style="width:100%">
+    <input name="k" type="password" autocomplete="current-password" placeholder="Clave" style="width:100%;margin-top:8px">
+    <div class="s" id="lg-m" style="color:var(--out);min-height:22px;margin:6px 0">${esc(msg.trim())}</div><button class="btn" style="width:100%">Entrar</button></form>`;
+}
+async function entrar(e) {
+  e.preventDefault(); const f = e.target;
+  K = { u: f.u.value.trim().toLowerCase(), k: f.k.value.trim() };
+  if (!K.u || !K.k) return $('#lg-m').textContent = 'Escribe correo y clave';
+  $('#lg-m').textContent = 'Verificando…'; await load();
+}
+
+const SECS = [['inicio', '📊 Arriendos'], ['arriendos', '🏠 Registros'], ['obra', '🏗 Obra'], ['cuentas', '💳 Cuentas y cierres'], ['lote', '🏡 Lote']];
+const ACC = [['ve', 'Ver'], ['crea', 'Crear'], ['edita', 'Editar'], ['borra', 'Borrar']];
+const WA = 'https://wa.me/?text=';   // fuera de las comillas invertidas: Google corta lo que sigue a // dentro de ellas
+const linkDe = u => 'https://apps-jb.github.io/lumina/?u=' + encodeURIComponent(u.correo) + '&k=' + encodeURIComponent(u.clave);
+const msgDe = u => `Hola${u.nombre ? ' ' + u.nombre : ''}, este es tu acceso a Lumina:\n${linkDe(u)}\nEn iPhone: abre el link, toca Compartir y luego "Agregar a pantalla de inicio".`;
+function usuarios() {
+  if (!S.yo || !S.yo.admin) return '<div class="empty">Solo un administrador ve esta pantalla</div>';
+  if (!S.us) { call('listarUsuarios').then(u => { S.us = u; if (S.tab === 'usuarios') render(); }).catch(e => toast('No se pudo: ' + (e.message || e))); return '<div class="empty">Cargando…</div>'; }
+  const resumen = u => u.admin ? '👑 Administrador' : (SECS.filter(([s]) => u.ve.includes(s)).map(([, n]) => n.split(' ')[1]).join(', ') || 'Sin acceso') + (u.crea.length + u.edita.length + u.borra.length ? ' · puede cambiar' : ' · solo ve');
+  return `${S.yo.abierto ? '<div class="note">Todavía no hay usuarios: cualquiera con el link entra como administrador. Crea primero TU usuario; al guardarlo se activa la entrada con correo y clave.</div>' : ''}
+  <div class="bar"><b class="sp" style="font-size:18px">👥 Usuarios</b><button class="btn" data-us="">+ Nuevo usuario</button></div>
+  ${S.us.map(u => `<div class="card gasto tap" data-us="${esc(u.correo)}"><span class="thumb vacia" style="opacity:1">${u.admin ? '👑' : '👤'}</span>
+    <div class="t"><div>${esc(u.nombre || u.correo)}</div><div class="s">${esc(u.correo)}</div><div class="s">${esc(resumen(u))}</div></div><span style="font-size:20px;color:var(--muted)">›</span></div>`).join('') || '<div class="card empty">Sin usuarios</div>'}`;
+}
+function formUsuario(correo) {
+  const u = (S.us || []).find(x => x.correo === correo) || { correo: '', nombre: '', clave: '', admin: !!S.yo.abierto, ve: SECS.map(s => s[0]), crea: [], edita: [], borra: [] };
+  S.form = { t: '_us', id: correo };
+  abrir(`<form id="frm"><h2>${correo ? esc(u.nombre || u.correo) : 'Nuevo usuario'}</h2>
+    <label for="u-n">Nombre</label><input id="u-n" name="nombre" value="${esc(u.nombre)}">
+    <label for="u-c">Correo</label><input id="u-c" name="correo" type="email" autocapitalize="off" value="${esc(u.correo)}">
+    <label for="u-k">Clave</label><div class="bar" style="margin:0"><input id="u-k" name="clave" autocapitalize="off" value="${esc(u.clave)}" placeholder="Mínimo 4" style="flex:1"><button type="button" class="btn ghost" id="u-gen">🎲 Generar</button></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" name="admin" ${u.admin ? 'checked' : ''} ${S.yo.abierto ? 'disabled' : ''}> 👑 Administrador: puede todo y maneja usuarios</label>
+    <div id="u-perm" ${u.admin ? 'hidden' : ''}><label>Qué puede hacer</label>
+      <table class="perm"><tr><th></th>${ACC.map(([, n]) => `<th>${n}</th>`).join('')}</tr>
+      ${SECS.map(([s, n]) => `<tr><td>${n}</td>${ACC.map(([a, an]) => `<td><input type="checkbox" data-p="${a}:${s}" ${u[a].includes(s) ? 'checked' : ''} aria-label="${an} ${esc(n)}"></td>`).join('')}</tr>`).join('')}</table>
+      <p class="s" style="white-space:normal">Lo que no marques no lo puede hacer. Sin "Ver", la sección no le aparece. "Editar" en Cuentas deja cerrar y reabrir meses.</p></div>
+    ${correo ? `<div class="card" style="margin-top:14px"><div class="lbl">🔗 Link personal</div>
+      <p class="s" style="white-space:normal">Envíaselo a esta persona: al abrirlo entra sola, sin escribir nada. En iPhone: Compartir → Agregar a pantalla de inicio.</p>
+      <input id="u-link" readonly value="${esc(linkDe(u))}" style="width:100%">
+      <div class="bar" style="margin-top:8px"><button type="button" class="btn ghost" id="u-copy">📋 Copiar link</button>
+      <a class="btn" style="text-decoration:none;background:#1f9d55" target="_blank" rel="noopener" href="${WA + encodeURIComponent(msgDe(u))}">💬 WhatsApp</a></div></div>` : ''}
+    <div class="bar" style="margin-top:16px">${correo ? '<button type="button" class="btn red" id="u-del">🗑 Borrar</button>' : ''}<span class="sp"></span>
+      <button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">✓ Guardar</button></div></form>`);
+}
+async function guardarUs(ev) {
+  ev.preventDefault();
+  const f = $('#frm'), u = { nombre: f.nombre.value.trim(), correo: f.correo.value.trim().toLowerCase(), clave: f.clave.value.trim(), admin: f.admin.checked || !!S.yo.abierto };
+  ACC.forEach(([a]) => { u[a] = SECS.map(s => s[0]).filter(s => { const c = f.querySelector(`[data-p="${a}:${s}"]`); return c && c.checked; }); });
+  ['crea', 'edita', 'borra'].forEach(a => { u[a] = u[a].filter(s => u.ve.includes(s)); });   // sin ver no puede cambiar
+  if (!u.correo || u.clave.length < 4) return toast('Escribe el correo y una clave de mínimo 4 letras');
+  const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    await call('guardarUsuario', u, S.form.id || '');
+    if (S.yo.abierto || K.u === S.form.id || K.u === u.correo) guardarCred(u.correo, u.clave);   // es mi propio usuario
+    S.us = await call('listarUsuarios'); toast('Usuario guardado ✓'); await load(); formUsuario(u.correo);
+  } catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '✓ Guardar'; }
+}
+function copiar(inp, btn) {
+  const ok = () => { btn.textContent = 'Copiado ✓'; setTimeout(() => btn.textContent = '📋 Copiar link', 2000); };
+  inp.select(); inp.setSelectionRange(0, 9999);
+  (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(ok, () => { try { document.execCommand('copy'); ok(); } catch (e) { toast('Mantén presionado el link para copiarlo'); } });
+}
+
+/* ---------- facturas de la obra: miniaturas (se piden poco a poco y se guardan en el aparato) y visor ---------- */
+const thumb = ruta => ruta ? `<button type="button" class="thumb" data-ver="${esc(ruta)}" aria-label="Ver factura">${S.thumbs[ruta] ? `<img alt="" src="${S.thumbs[ruta]}">` : '🧾'}</button>`
+  : '<span class="thumb vacia" title="Sin factura">📄</span>';
+async function cargarMiniaturas() {
+  if (cargarMiniaturas.va) return;
+  const faltan = [...new Set(S.d.GastosConstruccion.map(r => r.factura).filter(f => f && !(f in S.thumbs)))];
+  if (!faltan.length) return;
+  cargarMiniaturas.va = 1;
+  try {
+    for (let i = 0; i < faltan.length; i += 20) {
+      Object.assign(S.thumbs, await call('miniaturas', faltan.slice(i, i + 20)));
+      document.querySelectorAll('.thumb[data-ver]').forEach(b => { const u = S.thumbs[b.dataset.ver]; if (u && !b.querySelector('img')) b.innerHTML = `<img alt="" src="${u}">`; });
+    }
+    try { ls.set('lumina-thumbs', JSON.stringify(S.thumbs)); } catch (e) {}
+  } catch (e) {}
+  cargarMiniaturas.va = 0;
+}
+async function verFoto(ruta) {
+  const g = S.d.GastosConstruccion.find(r => r.factura === ruta) || {};
+  abrir(`<h2>🧾 ${esc(g.Observaciones || g.concepto || 'Factura')}</h2>
+    <div class="s" style="margin:-6px 0 10px">${esc([fecha(g.Fecha), g.Subconcepto, money(g.valor)].filter(Boolean).join(' · '))}</div>
+    <img id="foto" alt="Factura" src="${S.thumbs[ruta] || ''}" style="width:100%;border-radius:12px;background:var(--bg);min-height:120px">
+    <div class="s" id="foto-st">Cargando la foto completa…</div>`);
+  try { const u = await call('fotoFactura', ruta); const im = $('#foto'); if (im) { im.src = u; $('#foto-st').textContent = ''; } }
+  catch (e) { const st = $('#foto-st'); if (st) st.textContent = 'No se pudo cargar: ' + (e.message || e); }
+}
+
+function filtro() {
+  const ys = [...new Set([...S.d.PagosArriendos.map(r => String(r.Periodo).slice(0,4)), ...S.d.GastosConstruccion.map(r => String(r.Fecha).slice(0,4)), hoy().slice(0,4)])].filter(y => /^\d{4}$/.test(y)).sort();
+  return `<div class="filt"><select id="f-anio" aria-label="Año"><option value="">Todos los años</option>${ys.map(y => `<option ${S.anio === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+    <select id="f-mes" aria-label="Mes" ${S.anio ? '' : 'disabled'}><option value="">Todo el año</option>${MESES.map((m, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}" ${S.mes === v ? 'selected' : ''}>${m}</option>`; }).join('')}</select></div>`;
+}
+
+function saldos(hasta) {
+  const m = {};
+  S.d.Cuenta.filter(r => !hasta || hasta(r.Fecha)).forEach(r => { m[r.Entidad] = (m[r.Entidad] || 0) + (r.Tipo === 'Egreso' ? -1 : 1) * (+r.Valor || 0); });
+  return m;
+}
+
+/* Dashboard de arriendos + cierre de mes */
+function inicio() {
+  const d = S.d, sal = saldos(), total = Object.values(sal).reduce((a, b) => a + b, 0);
+  const pagos = d.PagosArriendos.filter(p => enFiltro(p.Periodo)), gastos = d.Gastos.filter(g => enFiltro(g.Fecha));
+  const fondoF = sum(d.FondoEmergencias.filter(f => enFiltro(f.Periodo)), f => f.ValorApartado);
+  const ing = sum(pagos, p => p.ValorPagado), gas = sum(gastos, g => g.valor);
+  const porApt = {}; pagos.forEach(p => { const k = apt(p.Apartamento); porApt[k] = (porApt[k] || 0) + (+p.ValorPagado || 0); });
+  const periodo = S.mes ? mesTxt(ym(S.anio, S.mes)) : S.anio ? 'Año ' + S.anio : 'Todo';
+  let dIng = '', dUti = '';
+  if (mesSel()) { let [y, m] = mesSel().split('-').map(Number); if (--m < 1) { m = 12; y--; } const ant = ym(y, m), en = f => String(f).slice(0,7) === ant;
+    const iA = sum(d.PagosArriendos.filter(p => en(p.Periodo)), p => p.ValorPagado), gA = sum(d.Gastos.filter(g => en(g.Fecha)), g => g.valor), mt = MESES[m - 1].slice(0,3).toLowerCase();
+    dIng = delta(ing, iA, mt); dUti = delta(ing - gas, iA - gA, mt); }
+  return `${filtro()}
+  <div class="card hero"><div class="lbl">Dinero en cuentas hoy</div><div class="big">${money(total)}</div>
+    <div style="opacity:.85;font-size:13px">${Object.entries(sal).map(([e, v]) => esc(ent(e)) + ' ' + money(v)).join(' · ')}</div></div>
+  <div class="grid">${kpi('💰', 'Ingresos', money(ing), 'pos', dIng)}${kpi('🧾', 'Gastos', money(gas), 'neg')}${kpi('📈', 'Utilidad', money(ing - gas), '', dUti)}${kpi('🐷', 'Al fondo', money(fondoF))}
+    ${kpi('🛟', 'Fondo acumulado', money(sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado)))}</div>
+  <div class="two">
+    <div class="card"><div class="lbl" data-mesbar="" role="button" tabindex="0">Ingresos por mes · ${S.mes ? esc(mesTxt(ym(S.anio, S.mes))) + ' ✕' : esc(S.anio || hoy().slice(0,4))}</div>${pista(S.mes ? 'Toca otra barra para cambiar de mes, o la misma para ver todo el año.' : 'Toca una barra para ver solo ese mes, quién pagó y su cierre.')}${columnas(porMes(d.PagosArriendos, 'Periodo', p => p.ValorPagado), { nombre: 'Ingresos por mes' })}</div>
+    <div class="card"><div class="lbl">Ingresos por apartamento · ${esc(periodo)}</div>${hbars(porApt)}</div>
+  </div>
+  ${mesSel() ? estadoMes() + cierre() : '<div class="note" style="margin-top:12px">Toca un mes en el gráfico (o elígelo arriba) para ver solo ese mes, quién pagó y hacer el cierre.</div>'}`;
+}
+
+function estadoMes() {
+  const mes = mesSel(), pagos = S.d.PagosArriendos.filter(p => String(p.Periodo).slice(0,7) === mes);
+  const apts = S.d.Apartamentos.filter(a => trim(a.Estado) === 'Ocupado' || pagos.some(p => p.Apartamento === a.ID));
+  const esp = sum(apts, a => a.Canon), cob = sum(pagos, p => p.ValorPagado), al = apts.filter(a => sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado) >= (+a.Canon || 0)).length;
+  return `<div class="card" style="margin-top:12px"><div class="lbl">Arriendos de ${mesTxt(mes)}</div>
+    ${esp ? `<div class="meter"><div class="hd"><span><b>${money(cob)}</b> de ${money(esp)}</span><span>${al} de ${apts.length} al día</span></div>
+      <div class="tr" role="img" aria-label="Cobrado ${Math.round(cob / esp * 100)}%"><i style="width:${Math.min(100, cob / esp * 100).toFixed(1)}%"></i></div></div>` : ''}
+    ${apts.length ? `<div class="aptos">${apts.map(a => { const pag = sum(pagos.filter(p => p.Apartamento === a.ID), p => p.ValorPagado), can = +a.Canon || 0, ok = pag >= can, c = colorDe(apt(a.ID));
+      const pc = can ? Math.min(100, pag / can * 100) : 0, ul = pagos.filter(p => p.Apartamento === a.ID).sort((x, y) => String(y.FechaPago).localeCompare(String(x.FechaPago)))[0];
+      return `<div class="apto" style="--ac:var(--c${c})"><div class="apto-hd"><span class="apto-ic">🏠</span><div class="t"><div class="apto-n">Apto ${esc(trim(a.Apartamento))}</div><div class="s">${esc(inq((S.d.Inquilinos.find(i => i.Apartamento === a.ID && isTrue(i.Activo)) || {}).ID) || 'Sin inquilino')}</div></div>
+        <span class="badge ${ok ? '' : 'w'}">${ok ? '✓ Pagado' : pag ? 'Parcial' : 'Pendiente'}</span></div>
+        <div class="apto-v"><b>${money(pag)}</b><span>de ${money(can)}</span></div>
+        <div class="tr"><i style="width:${pc.toFixed(1)}%"></i></div>
+        <div class="apto-ft"><span>${ul ? 'Pagó ' + esc(fecha(ul.FechaPago)) : 'Sin pagos este mes'}</span><span>${ok ? '' : 'Falta ' + money(can - pag)}</span></div></div>`; }).join('')}</div>` : '<div class="empty">Sin apartamentos ocupados</div>'}</div>`;
+}
+
+function cierre() {
+  const mes = mesSel(), c = calcDistribucion(S.d, mes, 10), hecho = c.yaHecho;
+  const fondo = sum(S.d.FondoEmergencias.filter(f => String(f.Periodo).slice(0,7) === mes), f => f.ValorApartado);
+  const dist = S.d.DistribucionesSocios.filter(x => String(x.Periodo).slice(0,7) === mes);
+  const rep = hecho ? c.utilidad - fondo : c.utilidad - c.fondo, fon = hecho ? fondo : c.fondo;
+  const COL = ['var(--viz-s1)', 'var(--viz-s2)'];
+  const socs = c.socios.map((s, i) => ({ s, i, pag: sum(dist.filter(x => x.Socio === s.ID), x => x.Valor) })).map(o => Object.assign(o, { deb: hecho ? o.pag : Math.round(rep * o.s.pct) }));
+  const k = col => `<span class="key" style="background:${col}"></span>`;
+  return `<div class="card"><div class="bar"><div class="lbl sp">Cierre de ${mesTxt(mes)}</div><span class="badge ${hecho ? '' : 'w'}">${hecho ? '🔒 Cerrado' : 'Abierto'}</span></div>
+    ${c.ingresos > 0 ? `<div class="s" style="margin:2px 0 6px">Así se reparte lo que entró${hecho ? '' : ' (sugerido)'}</div>` + partida([{ n: 'Gastos', v: c.gastos, c: 'var(--viz-gastos)' }, { n: 'Fondo', v: fon, c: 'var(--viz-fondo)', osc: 1 },
+      ...socs.map(o => ({ n: socio(o.s.ID), v: o.deb, c: COL[o.i % 2] }))], c.ingresos) : ''}
+    <div class="row"><div class="t"><b>Ingresos</b></div><span class="amt pos">${money(c.ingresos)}</span></div>
+    <div class="row">${k('var(--viz-gastos)')}<div class="t">Gastos</div><span class="amt neg">${money(-c.gastos)}</span></div>
+    <div class="row">${k('var(--viz-fondo)')}<div class="t">Fondo de emergencias${hecho ? '' : ' (10% sugerido)'}</div><span class="amt">${money(fon)}</span></div>
+    ${socs.map(o => `<div class="row">${k(COL[o.i % 2])}<div class="t">${esc(socio(o.s.ID))} (${Math.round(o.s.pct * 100)}%)</div><span class="amt">${money(o.deb)}</span><span class="badge ${o.pag ? '' : 'w'}">${o.pag ? '✓ Pagado' : 'Pendiente'}</span></div>`).join('')}
+    <div class="bar" style="margin:10px 0 0">${hecho ? '<button class="btn ghost" data-pdf>📄 PDF del cierre</button><span class="sp"></span>' + (puede('edita', 'cuentas') ? '<button class="btn red" data-reabrir>🔓 Reabrir mes</button>' : '')
+      : c.utilidad > 0 && puede('edita', 'cuentas') ? '<button class="btn" data-dist>🔒 Cerrar mes</button>' : ''}</div></div>`;
+}
+
+/* Cuentas: saldos por banco, fondo de emergencias y repartos a socios (estos dos se llenan solos al cerrar un mes) */
+function cuentas() {
+  const d = S.d, sal = saldos(hastaFiltro), total = Object.values(sal).reduce((a, b) => a + b, 0);
+  const dist = d.DistribucionesSocios.filter(x => enFiltro(x.Periodo)), fon = d.FondoEmergencias.filter(f => enFiltro(f.Periodo));
+  const graf = (rows, val) => S.anio ? porMes(rows, 'Periodo', val) : porRango(rows, 'Periodo', val);
+  const periodo = S.mes ? mesTxt(ym(S.anio, S.mes)) : S.anio ? 'Año ' + S.anio : 'Todo';
+  const porSocio = {}; dist.forEach(x => { const n = socio(x.Socio); porSocio[n] = (porSocio[n] || 0) + (+x.Valor || 0); });
+  const ult = dist.slice().sort((a, b) => String(b.Periodo).localeCompare(String(a.Periodo)));
+  const fondoTot = sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado);
+  return `${filtro()}<div class="card hero"><div class="lbl">Dinero en cuentas${S.anio ? ' al final de ' + esc(periodo.toLowerCase()) : ''}</div><div class="big">${money(total)}</div></div>
+  <div class="card"><div class="lbl">Saldo por cuenta</div>
+    ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
+  <div class="two">
+    <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div><div class="s">acumulado · ${money(sum(fon, f => f.ValorApartado))} apartado en ${esc(periodo.toLowerCase())}</div>
+      <div class="lbl" style="margin:14px 0 8px">Apartado por mes</div>${pista(S.mes ? 'Toca la misma barra otra vez para ver todo el año.' : 'Toca una barra para ver solo ese mes.')}${columnas(graf(d.FondoEmergencias, f => f.ValorApartado), { nombre: 'Fondo apartado por mes' })}</div>
+    <div class="card"><div class="lbl">👥 Repartido a socios · ${esc(periodo)}</div><div class="big">${money(sum(dist, x => x.Valor))}</div>
+      <div class="lbl" style="margin:14px 0 4px">Total por socio</div>${hbars(porSocio)}
+      <div class="lbl" style="margin:14px 0 8px">Reparto por mes</div>${pista(S.mes ? 'Toca la misma barra otra vez para ver todo el año.' : 'Toca una barra para ver solo ese mes.')}${columnas(graf(d.DistribucionesSocios, x => x.Valor), { nombre: 'Reparto a socios por mes' })}</div>
+  </div>
+  <div class="card"><div class="lbl">Repartos · ${esc(periodo)}</div>
+    ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
+  <div class="note">El fondo y los repartos se anotan solos cuando cierras un mes en la pestaña Arriendos.</div>`;
+}
+
+/* Dashboard de la obra */
+function obra() {
+  const rows = S.d.GastosConstruccion, por = {}, sub = {};
+  const vis = S.mesObra ? rows.filter(r => String(r.Fecha).slice(0,7) === S.mesObra) : rows;   // tocar una barra del gráfico filtra por ese mes
+  vis.forEach(r => { const k = trim(r.concepto) || 'Sin concepto'; por[k] = (por[k] || 0) + (+r.valor || 0); });
+  const lst = S.chip ? vis.filter(r => (trim(r.concepto) || 'Sin concepto') === S.chip) : vis;
+  lst.forEach(r => { const s = trim(r.Subconcepto) || 'Otro'; sub[s] = (sub[s] || 0) + (+r.valor || 0); });
+  const lst2 = S.subchip ? lst.filter(r => (trim(r.Subconcepto) || 'Otro') === S.subchip) : lst, obs = {};   // tocar un subconcepto lo desglosa por observaciones
+  lst2.forEach(r => { const o = trim(r.Observaciones) || 'Sin observación'; obs[o] = (obs[o] || 0) + (+r.valor || 0); });
+  const cols = (obj, sel) => Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, l: k, t: k, v, c: colorDe(k), on: !sel || sel === k }));
+  const fact = vis.filter(r => r.factura).length;
+  const gastado = sum(rows, r => r.valor), din = dineroObra(), base = din.pres || din.total;   // la barra mide contra el presupuesto (o contra el total si aún no hay presupuesto)
+  const usado = base ? Math.min(100, gastado / base * 100) : 0;
+  const saldo = v => v == null ? '<small>Por definir</small>' : `<small class="${v - gastado < 0 ? 'dn' : 'up'}">${v - gastado < 0 ? 'Pasado por ' + money(gastado - v) : 'Saldo ' + money(v - gastado)}</small>`;
+  return `<div class="card hero oh"><div class="oh-top"><div><div class="lbl">Gastos de la obra${S.mesObra ? ' · ' + esc(mesTxt(S.mesObra)) : ''}</div><div class="big">${money(sum(vis, r => r.valor))}</div>
+      <div class="oh-sub">${vis.length} ${vis.length === 1 ? "gasto" : "gastos"} · ${fact} con factura</div></div><span class="oh-ic">🏗</span></div>
+    <div class="oh-bar" role="img" aria-label="Usado ${Math.round(usado)}% ${din.pres ? 'del presupuesto' : 'de lo que contábamos'}"><i style="width:${usado.toFixed(1)}%"></i></div>
+    <div class="oh-pct"><span>${Math.round(usado)}% ${din.pres ? 'del presupuesto' : 'usado'}</span><span>${Math.round(100 - usado)}% disponible</span></div>
+    <div class="oh-hd"><span>💰 Dinero de la obra</span>${S.yo && S.yo.admin ? '<button class="hd-btn" data-dinero>✏️ Editar</button>' : ''}</div>
+    <div class="oh-tiles"><div><span>Contábamos con</span><b>${money(din.total)}</b>${saldo(din.total)}</div><div><span>Presupuestado</span><b>${din.pres == null ? '—' : money(din.pres)}</b>${saldo(din.pres)}</div></div></div>
+  ${proyeccion(gastado, din)}
+  <div class="two">
+    <div class="card"><div class="lbl">Por concepto</div>${pista(S.chip ? 'Toca el mismo concepto otra vez para ver todos.' : 'Toca un concepto para ver sus subconceptos y sus gastos.')}${columnas(cols(por, S.chip), { nombre: 'Gasto de obra por concepto', toque: 'chip' })}</div>
+    ${S.chip ? `<div class="card"><div class="lbl" data-chip="${esc(S.chip)}" role="button" tabindex="0">Subconceptos · ${esc(S.chip)} ✕</div>${pista(S.subchip ? 'Toca el mismo subconcepto otra vez para ver todos.' : 'Toca un subconcepto para verlo por observaciones.')}${columnas(cols(sub, S.subchip), { nombre: 'Subconceptos de ' + S.chip, toque: 'subchip' })}</div>`
+      : `<div class="card"><div class="lbl">Por tipo de gasto</div>${hbars(sub)}</div>`}
+    ${S.subchip ? `<div class="card"><div class="lbl" data-subchip="${esc(S.subchip)}" role="button" tabindex="0">Observaciones · ${esc(S.subchip)} ✕</div>${columnas(cols(obs), { nombre: 'Observaciones de ' + S.subchip, toque: '' })}</div>` : ''}
+  </div>
+  <div id="lst-obra" class="bar" style="margin-top:12px"><b class="sp">${S.chip ? esc(S.chip) + (S.subchip ? ' › ' + esc(S.subchip) : '') + ' · ' + money(sum(lst2, r => r.valor)) : 'Todos los gastos'}</b>${S.chip ? '<button class="chip on" data-chip="">✕ Quitar filtro</button>' : ''}</div>
+  <div class="bar"><div class="seg"><button data-vista="lista" class="${S.vista !== 'fotos' ? 'on' : ''}">📋 Gastos</button><button data-vista="fotos" class="${S.vista === 'fotos' ? 'on' : ''}">🧾 Facturas (${lst2.filter(r => r.factura).length})</button></div></div>
+  ${S.vista === 'fotos' ? galeria(lst2) : lista('GastosConstruccion', lst2, true)}`;
+}
+/* Proyección: lo que ya se gastó + lo que falta por gastar en Colombia, contra el presupuesto y contra lo que contábamos */
+function proyeccion(gastado, din) {
+  const adm = !!(S.yo && S.yo.admin), fal = din.faltan.slice().sort((a, b) => (+b.valor || 0) - (+a.valor || 0)), falta = sum(fal, r => r.valor), fin = gastado + falta;
+  const tope = Math.max(fin, din.total || 0, din.pres || 0) || 1, pc = v => Math.min(100, v / tope * 100).toFixed(2) + '%';
+  const contra = (ic, titulo, v) => `<div class="reg fija"><span class="reg-ic">${ic}</span><div class="t"><div>${titulo}</div><div class="s">${v == null ? 'Por definir' : money(v)}</div></div>
+    ${v == null ? '' : `<div class="reg-r"><span class="amt ${v - fin < 0 ? 'neg' : 'pos'}">${money(Math.abs(v - fin))}</span><span class="s">${v - fin < 0 ? 'faltarían' : 'sobrarían'}</span></div>`}</div>`;
+  // ritmo: lo gastado en los últimos 90 días (o desde el primer gasto, si es más reciente), llevado a 30 días
+  const d90 = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), fechas = S.d.GastosConstruccion.map(r => String(r.Fecha)).filter(f => /^\d{4}-\d{2}-\d{2}/.test(f)).sort();
+  const desde = fechas.length ? (fechas[0] > d90 ? fechas[0] : d90) : '', dias = desde ? Math.max(30, (new Date(hoy()) - new Date(desde)) / 864e5 + 1) : 0;
+  const ritmo = dias ? sum(S.d.GastosConstruccion.filter(r => String(r.Fecha) >= desde), r => r.valor) / dias * 30 : 0, meses = ritmo && falta ? falta / ritmo : 0;
+  const cuando = meses < 1 ? 'menos de un mes' : 'unos ' + Math.round(meses) + (Math.round(meses) === 1 ? ' mes' : ' meses');
+  return `<div class="card"><div class="lbl">📈 Proyección de la obra</div>
+    <div class="pj-big"><span class="s">Costo final proyectado</span><b>${money(fin)}</b></div>
+    <div class="pj-tr" role="img" aria-label="Gastado ${money(gastado)}, falta ${money(falta)}"><i class="g" style="width:${pc(gastado)}"></i><i class="f" style="width:${pc(falta)}"></i></div>
+    <div class="pj-ley"><span><i style="background:var(--viz-bar)"></i>Gastado ${money(gastado)}</span><span><i style="background:var(--viz-fondo)"></i>Falta ${money(falta)}</span></div>
+    ${contra('🎯', 'Presupuesto', din.pres)}${contra('💰', 'Contábamos con', din.total)}
+    ${meses ? `<div class="pj-ritmo">⏱ Al ritmo de los últimos meses (≈${money(ritmo)} al mes), lo que falta se gastaría en ${cuando}.</div>` : ''}</div>
+  <div class="card"><div class="lbl">🧱 Lo que falta por pagar en Colombia</div>
+    <div class="bar" style="margin:0 0 4px"><span class="sp s" style="color:var(--muted);font-size:13px">${fal.length} ${fal.length === 1 ? 'pago' : 'pagos'} · <b style="color:var(--ink)">${money(falta)}</b></span>${adm ? `<button class="btn" data-new="${OP}">+ Nuevo</button>` : ''}</div>
+    ${fal.length ? fal.map(r => `<div class="reg${adm ? ' tap' : ' fija'}" ${adm ? `data-open="${OP}:${esc(ID(r))}"` : ''} style="--ac:var(--c${colorDe(trim(r.concepto) || 'Sin concepto')})"><span class="reg-ic">🧱</span>
+        <div class="t"><div>${esc(r.Descripcion || 'Sin descripción')}</div><div class="s">${esc(trim(r.concepto) || 'Sin concepto')}</div></div><div class="reg-r"><span class="amt">${money(r.valor)}</span></div></div>`).join('')
+      : `<div class="empty">${adm ? 'Toca + Nuevo y anota lo que falta por pagar (materiales, mano de obra…) para ver la proyección.' : 'Todavía no hay pagos por venir anotados.'}</div>`}</div>`;
+}
+
+function formDinero() {
+  if (!(S.yo && S.yo.admin)) return;
+  const din = dineroObra();
+  S.form = { t: '_dinero' };
+  abrir(`<form id="frm"><h2>💰 Dinero de la obra</h2>
+    <label for="f-total">Dinero con el que contábamos (total)</label>${campoPesos('f-total', 'total', din.total)}
+    <label for="f-pres">Dinero presupuestado</label>${campoPesos('f-pres', 'pres', din.pres == null ? '' : din.pres, 'placeholder="Escribe el presupuesto"')}
+    <div class="note">Solo tú puedes cambiar estos valores. Los demás los ven.</div>
+    <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">✓ Guardar</button></div></form>`);
+}
+function guardarDinero(ev) {
+  ev.preventDefault();
+  const tot = aNum($('#f-total').value), pres = aNum($('#f-pres').value);
+  if (tot === '') return toast('Falta: dinero con el que contábamos');
+  if (tot < 0 || (pres !== '' && pres < 0)) return toast('Los valores no pueden ser negativos');
+  const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
+  enviar(['dineroObra', tot, pres], () => {
+    const rows = S.d[OP] = (S.d[OP] || []).filter(r => r.id !== 'total' && r.id !== 'presupuesto');
+    rows.push({ id: 'total', Tipo: 'Total', valor: tot }, { id: 'presupuesto', Tipo: 'Presupuesto', valor: pres });
+  }, 'Guardado ✓');
+}
+
+function galeria(rows) {
+  rows = rows.filter(r => r.factura).sort((a, b) => String(b.Fecha).localeCompare(String(a.Fecha)));
+  return `<div class="card">${rows.length ? `<div class="galeria">${rows.map(r => `<figure>${thumb(r.factura)}<figcaption>${esc(money(r.valor))}</figcaption><figcaption>${esc(fecha(r.Fecha) || r.concepto)}</figcaption></figure>`).join('')}</div>` : '<div class="empty">Aún no hay facturas</div>'}</div>`;
+}
+
+function tabla(tab, tablas) {
+  const t = S.sub[tab];
+  const rows = S.d[t];
+  return `<div class="bar"><div class="seg">${tablas.map(n => `<button data-sub="${tab}:${n}" class="${t === n ? 'on' : ''}">${T[n].label}</button>`).join('')}</div></div>
+  ${T[t].campo ? filtro() : ''}
+  ${lista(t, rows)}`;
+}
+
+/* Registros: resumen arriba y cada lista con el estilo de las tarjetas (color de cada apartamento, meses agrupados) */
+const iniciales = n => trim(n).split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase() || '?';
+const acAp = id => `--ac:var(--c${colorDe(apt(id))})`;
+function registros(t, rows, tot) {
+  const d = S.d, per = S.mes ? mesTxt(ym(S.anio, S.mes)) : S.anio ? 'Año ' + S.anio : 'Todos los años';
+  const resumen = (titulo, big, meta, extra) => `<div class="card reg-top"><div class="lbl">${titulo}</div><div class="reg-big">${big}</div><div class="s">${meta}</div>${extra || ''}</div>`;
+  const vacio = txt => `<div class="card empty">${txt}</div>`;
+  const porMesGrupos = (campo, fila, val) => { const g = {}; rows.forEach(r => { const k = String(r[campo] || '').slice(0, 7) || 'sin'; (g[k] = g[k] || []).push(r); });
+    return Object.keys(g).sort().reverse().map(k => `<div class="card reg-grp"><div class="lbl"><span>${k === 'sin' ? 'Sin fecha' : esc(mesTxt(k))}</span><span class="reg-tot">${money(sum(g[k], val))}</span></div>${g[k].map(fila).join('')}</div>`).join(''); };
+
+  if (t === 'PagosArriendos') {
+    const esp = sum(rows, r => r.ValorEsperado || by('Apartamentos', r.Apartamento).Canon), pc = esp ? Math.min(100, tot / esp * 100) : 0, parc = rows.filter(r => trim(r.Estado) && trim(r.Estado) !== 'Pagado').length;
+    const fila = r => { const b = trim(r.Estado), falta = (+r.ValorEsperado || 0) - (+r.ValorPagado || 0);
+      return `<div class="reg tap" data-open="${t}:${esc(ID(r))}" style="${acAp(r.Apartamento)}"><span class="reg-ic">🏠</span>
+        <div class="t"><div>${esc(apt(r.Apartamento))}</div><div class="s">${esc(inq(r.Inquilino))} · pagó ${esc(fecha(r.FechaPago))} · ${esc(ent(r.MetodoPago))}</div></div>
+        <div class="reg-r"><span class="amt">${money(r.ValorPagado)}</span>${b ? `<span class="badge ${b === 'Pagado' ? '' : 'w'}">${b === 'Pagado' ? '✓ ' : ''}${esc(b)}${b !== 'Pagado' && falta > 0 ? ' · falta ' + money(falta) : ''}</span>` : ''}</div></div>`; };
+    return resumen('💵 Pagos recibidos · ' + esc(per), money(tot), `${rows.length} pago${rows.length === 1 ? '' : 's'}${parc ? ` · <b class="warn">${parc} parcial${parc === 1 ? '' : 'es'}</b>` : ''}${esp ? ' · de ' + money(esp) + ' esperado' : ''}`,
+      esp ? `<div class="tr reg-tr"><i style="width:${pc.toFixed(1)}%"></i></div>` : '') + (rows.length ? porMesGrupos('Periodo', fila, r => r.ValorPagado) : vacio('No hay pagos en este periodo'));
+  }
+  if (t === 'Gastos') {
+    const fila = r => `<div class="reg tap" data-open="${t}:${esc(ID(r))}"><span class="reg-ic gas">🧾</span>
+      <div class="t"><div>${esc(r.concepto || 'Sin concepto')}</div><div class="s">${esc(fecha(r.Fecha))} · ${esc(ent(r.Entidad))}${r.Observaciones ? ' · ' + esc(r.Observaciones) : ''}</div></div>
+      <div class="reg-r"><span class="amt neg">${money(-r.valor)}</span></div></div>`;
+    return resumen('🧾 Gastos de arriendos · ' + esc(per), `<span class="neg">${money(tot)}</span>`, `${rows.length} gasto${rows.length === 1 ? '' : 's'}`) +
+      (rows.length ? porMesGrupos('Fecha', fila, r => -r.valor) : vacio('No hay gastos en este periodo'));
+  }
+  if (t === 'Apartamentos') {
+    const ocup = rows.filter(a => trim(a.Estado) === 'Ocupado');
+    return resumen('🏢 Apartamentos', `${ocup.length} <small>de ${rows.length} ocupados</small>`, `Canon mensual de los ocupados: <b>${money(sum(ocup, a => a.Canon))}</b>`) +
+      (rows.length ? `<div class="aptos reg-aptos">${rows.slice().sort((a, b) => String(a.Apartamento).localeCompare(String(b.Apartamento), 'es', { numeric: true })).map(a => {
+        const ok = trim(a.Estado) === 'Ocupado', quien = d.Inquilinos.filter(i => i.Apartamento === a.ID && isTrue(i.Activo)).map(i => i.Nombre).join(' y ');
+        return `<div class="apto tap${ok ? '' : ' libre'}" data-open="Apartamentos:${esc(ID(a))}" style="${acAp(a.ID)}"><div class="apto-hd"><span class="apto-ic">🏠</span>
+          <div class="t"><div class="apto-n">${esc(apt(a.ID))}</div><div class="s">${esc(quien || (ok ? 'Sin inquilino registrado' : 'Nadie vive aquí'))}</div></div>
+          <span class="badge ${ok ? '' : 'w'}">${esc(trim(a.Estado) || 'Sin estado')}</span></div>
+          <div class="apto-v"><b>${money(a.Canon)}</b><span>al mes</span></div></div>`; }).join('')}</div>` : vacio('Aún no hay apartamentos'));
+  }
+  if (t === 'Inquilinos') {
+    const act = rows.filter(i => isTrue(i.Activo)), ord = rows.slice().sort((a, b) => (isTrue(b.Activo) - isTrue(a.Activo)) || String(a.Nombre).localeCompare(String(b.Nombre), 'es'));
+    const fila = i => { const on = isTrue(i.Activo);
+      return `<div class="reg tap${on ? '' : ' off'}" data-open="Inquilinos:${esc(ID(i))}" style="${acAp(i.Apartamento)}"><span class="reg-ic ini">${esc(iniciales(i.Nombre))}</span>
+        <div class="t"><div>${esc(i.Nombre)}</div><div class="s">${esc(apt(i.Apartamento) || 'Sin apartamento')}${i.Telefono ? ' · 📞 ' + esc(i.Telefono) : ''}</div></div>
+        <span class="badge ${on ? '' : 'w'}">${on ? 'Vive aquí' : 'Ya no vive'}</span></div>`; };
+    return resumen('👥 Inquilinos', `${act.length} <small>viven hoy</small>`, rows.length - act.length ? `${rows.length - act.length} ya no vive${rows.length - act.length === 1 ? '' : 'n'} aquí` : 'Todos viven aquí') +
+      (rows.length ? `<div class="card reg-grp">${ord.map(fila).join('')}</div>` : vacio('Aún no hay inquilinos'));
+  }
+  return '';
+}
+
+function lista(t, rows, yaFiltrado) {
+  const c = T[t], q = S.q.toLowerCase();
+  if (c.campo && !yaFiltrado) rows = rows.filter(r => enFiltro(r[c.campo]));
+  rows = rows.filter(r => !q || JSON.stringify(r).toLowerCase().includes(q) || (c.title(r) + c.sub(r)).toLowerCase().includes(q));
+  if (c.campo) rows = rows.slice().sort((a, b) => String(b[c.campo]).localeCompare(String(a[c.campo])));
+  const tot = c.amt ? sum(rows, r => (c.sign(r) || 1) * c.amt(r)) : 0;
+  return `<div class="bar"><input class="search" id="q" placeholder="Buscar…" value="${esc(S.q)}">${c.ro || !puedeT('crea', t) ? '' : `<button class="btn" data-new="${t}">+ Nuevo</button>`}</div>
+  ${t !== 'GastosConstruccion' ? registros(t, rows, tot) : c.amt && c.campo ? `<div class="s" style="margin:-4px 2px 8px">${rows.length} registros · total <b>${money(tot)}</b></div>` : ''}
+  ${t === 'GastosConstruccion' ? rows.map(r => { const id = esc(t + ':' + ID(r));
+    return `<div class="card gasto">${thumb(r.factura)}<div class="t tap" data-open="${id}"><div>${esc(c.title(r))}</div><div class="s">${esc(c.sub(r))}</div><span class="amt neg">${money(-c.amt(r))}</span></div>
+      ${puede('edita', 'obra') || puede('borra', 'obra') ? `<div class="acc">${puede('edita', 'obra') ? `<button class="ico" data-open="${id}" aria-label="Editar">✏️</button>` : ''}${puede('borra', 'obra') ? `<button class="ico" data-borrar="${id}" aria-label="Borrar">🗑</button>` : ''}</div>` : ''}</div>`; }).join('') || '<div class="card empty">Nada aquí</div>' : ''}`;
+}
+
+/* ---------- formulario ---------- */
+function abrir(html) { $('#sheet-in').innerHTML = '<button type="button" class="back" data-close aria-label="Volver">← Volver</button>' + html; $('#sheet').style.display = 'flex'; }
+function cerrar() { $('#sheet').style.display = 'none'; }
+const mesAbierto = () => { const c = cerrados(); let [y, m] = hoy().slice(0,7).split('-').map(Number); while (c.has(ym(y, m))) { m++; if (m > 12) { m = 1; y++; } } return ym(y, m) + '-01'; };
+
+function campo([k, tipo], v) {
+  const opts = (list, cur) => '<option value=""></option>' + list.map(([id, n]) => `<option value="${esc(id)}" ${trim(cur) === trim(id) ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const lab = `<label for="f-${k}">${esc(LBL[k] || k)}</label>`;
+  if (tipo === 'apt') return lab + `<select id="f-${k}" name="${k}">${opts(S.d.Apartamentos.map(a => [a.ID, 'Apto ' + trim(a.Apartamento)]), v)}</select>`;
+  if (tipo === 'inq') return lab + `<select id="f-${k}" name="${k}">${opts(S.d.Inquilinos.map(i => [i.ID, i.Nombre]), v)}</select>`;
+  if (tipo === 'ent') return lab + `<select id="f-${k}" name="${k}">${opts(S.d.Entidades.map(e => [e.ID, e.Bancos]), v)}</select>`;
+  if (tipo.startsWith('sel:')) return lab + `<select id="f-${k}" name="${k}">${opts(tipo.slice(4).split('|').map(o => [o, o]), v)}</select>`;
+  if (tipo === 'bool') return lab + `<select id="f-${k}" name="${k}">${opts([['TRUE','Sí'],['FALSE','No']], v === '' ? 'TRUE' : String(v).toUpperCase())}</select>`;
+  if (tipo === 'num') return lab + campoPesos('f-' + k, k, v);
+  if (tipo === 'date') return lab + `<input id="f-${k}" name="${k}" type="date" value="${esc(v)}">`;
+  if (tipo === 'periodo') { const y = +String(v).slice(0,4) || +hoy().slice(0,4), m = String(v).slice(5,7), c = cerrados();
+    return lab + `<div class="filt" style="margin:0"><select id="f-${k}" name="${k}_m">${MESES.map((n, i) => { const mm = String(i + 1).padStart(2, '0'); return `<option value="${mm}" ${mm === m ? 'selected' : ''}>${n}${c.has(y + '-' + mm) ? ' 🔒' : ''}</option>`; }).join('')}</select>
+      <select name="${k}_y" aria-label="Año">${[y - 1, y, y + 1].map(a => `<option ${a === y ? 'selected' : ''}>${a}</option>`).join('')}</select></div>`; }
+  if (tipo === 'tel') return lab + `<input id="f-${k}" name="${k}" type="tel" value="${esc(v)}">`;
+  if (tipo === 'list') {   // lista con lo que ya se ha escrito + opción de escribir uno nuevo
+    const de = S.form.t === OP ? [...S.d[OP], ...S.d.GastosConstruccion] : S.d[S.form.t];
+    const vals = [...new Set(de.map(r => trim(r[k])).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')), cur = trim(v), nuevo = cur && !vals.includes(cur);
+    return lab + `<select id="f-${k}" data-lista="${k}"><option value=""></option>${vals.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}<option value="__nuevo" ${nuevo ? 'selected' : ''}>➕ Escribir uno nuevo…</option></select>
+      <input name="${k}" id="n-${k}" value="${esc(cur)}" placeholder="Escribe el nuevo" ${nuevo ? '' : 'hidden'} style="margin-top:6px">`; }
+  if (tipo === 'foto') return lab + (v ? `<button type="button" class="btn ghost" data-ver="${esc(v)}">🧾 Ver factura</button> ` : '') +
+    (!S.form.ro ? `<input id="f-${k}" name="_foto" type="file" accept="image/&#42;" style="margin-top:6px">` : '');
+  return lab + `<input id="f-${k}" name="${k}" value="${esc(v)}">`;
+}
+
+function form(t, id) {
+  const r = id ? S.d[t].find(x => ID(x) === id) : null, c = T[t];
+  const permiso = puedeT(r ? 'edita' : 'crea', t);
+  S.form = { t, id, ro: !permiso || c.ro };
+  const nuevo = { Fecha: hoy(), Periodo: mesAbierto(), Activo: 'TRUE', Tipo: 'Egreso', MetodoPago: 'CTA01', Entidad: t === 'GastosConstruccion' ? 'Davivienda' : 'CTA01' };
+  if (t === 'GastosConstruccion' && S.tab === 'obra') {   // si estás viendo un concepto o subconcepto, el gasto nuevo ya lo trae
+    if (S.chip && S.chip !== 'Sin concepto') nuevo.concepto = S.chip;
+    if (S.subchip && S.subchip !== 'Otro') nuevo.Subconcepto = S.subchip; }
+  const v = k => r ? (r[k] ?? '') : (nuevo[k] ?? '');
+  const mesCerrado = r && c.cierre && cerrados().has(String(r[c.campo]).slice(0,7));
+  const porLink = t === 'Cuenta' && r && c.locked(r);
+  const ro = S.form.ro = !permiso || c.ro || mesCerrado || porLink;
+  const aviso = !permiso ? '' : mesCerrado ? 'Este mes está cerrado 🔒. Reábrelo desde el cierre para cambiarlo.' : porLink ? 'Este movimiento lo creó un pago, gasto o cierre: cámbialo allí.' : c.ro ? 'Para corregirlo, reabre el mes desde el cierre.' : '';
+  abrir(`<form id="frm" class="${ro ? 'ro' : ''}"><h2>${r ? esc(c.title(r)) : 'Nuevo · ' + c.label}</h2>
+    ${aviso ? `<div class="note">${aviso}</div>` : ''}
+    ${r && c.amt ? `<p class="s">${esc(c.sub(r))} · <b>${money(c.amt(r))}</b></p>` : ''}
+    ${F[t] ? F[t].map(f => campo(f, v(f[0]))).join('') : ''}
+    <div class="bar" style="margin-top:16px">${r && !c.ro && !mesCerrado && !porLink && puedeT('borra', t) ? '<button type="button" class="btn red" id="del">🗑 Borrar</button>' : ''}<span class="sp"></span>
+      <button type="button" class="btn ghost" id="cancel">${ro ? 'Cerrar' : 'Cancelar'}</button>${ro ? '' : '<button class="btn" id="save">✓ Guardar</button>'}</div></form>`);
+}
+
+/* al elegir apartamento en un pago: pone canon e inquilino activo */
+function autollenar(e) {
+  if (!S.form || S.form.t !== 'PagosArriendos' || e.target.name !== 'Apartamento') return;
+  const a = by('Apartamentos', e.target.value), i = S.d.Inquilinos.find(x => x.Apartamento === a.ID && isTrue(x.Activo));
+  const f = $('#frm');
+  if (i) f.Inquilino.value = i.ID;
+  f.ValorEsperado.value = pesosTxt(a.Canon);
+  if (!f.ValorPagado.value) f.ValorPagado.value = pesosTxt(a.Canon);
+}
+
+function fotoADataUrl(file) {   // achica la foto para que suba rápido
+  return new Promise((ok, ko) => { const img = new Image(); img.onload = () => {
+    const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    ok(c.toDataURL('image/jpeg', .8)); URL.revokeObjectURL(img.src); }; img.onerror = ko; img.src = URL.createObjectURL(file); });
+}
+
+async function guardar(ev) {
+  ev.preventDefault();
+  const { t, id } = S.form, f = $('#frm'), o = {};
+  F[t].forEach(([k, tipo]) => { if (tipo === 'foto') return;
+    if (tipo === 'periodo') { o[k] = f[k + '_y'].value + '-' + f[k + '_m'].value + '-01'; return; }
+    let x = f[k].value.trim(); if (tipo === 'num') x = aNum(x); if (tipo === 'bool') x = x === 'TRUE'; o[k] = x; });
+  const req = { PagosArriendos: ['Apartamento','ValorPagado','MetodoPago'], GastosConstruccion: ['concepto','valor'], Gastos: ['Fecha','concepto','valor','Entidad'],
+    Cuenta: ['Fecha','Tipo','Concepto','Valor','Entidad'], Apartamentos: ['Apartamento'], Inquilinos: ['Nombre'], ObraPresupuesto: ['Descripcion','valor'] }[t] || [];
+  const falta = req.find(k => o[k] === '' || o[k] == null);
+  if (falta) return toast('Falta: ' + (LBL[falta] || falta));
+  const campoMes = T[t].cierre && T[t].campo; if (campoMes && cerrados().has(String(o[campoMes]).slice(0,7))) return toast(mesTxt(o[campoMes]) + ' está cerrado 🔒. Elige otro mes.');
+  if (t === 'PagosArriendos') { if (!id) o.FechaPago = hoy(); o.Saldo = (+o.ValorEsperado || 0) - (+o.ValorPagado || 0); o.Estado = o.Saldo > 0 ? 'Parcial' : 'Pagado'; }
+  if (t === OP) o.Tipo = 'Falta';
+  if (id) o[idKey(t)] = id;
+  const file = f._foto && f._foto.files[0];
+  const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
+  try { if (file) o._foto = await fotoADataUrl(file); }
+  catch (e) { toast('No se pudo leer la foto'); b.disabled = false; b.textContent = '✓ Guardar'; return; }
+  enviar(['guardar', t, o], () => {   // se ve al instante; el servidor guarda por detrás
+    const loc = Object.assign({}, o); delete loc._foto;
+    const r = id && S.d[t].find(x => ID(x) === id);
+    if (r) Object.assign(r, loc); else (S.d[t] = S.d[t] || []).unshift(Object.assign(loc, { [idKey(t)]: 'tmp' + Date.now() }));
+  }, 'Guardado ✓');
+}
+
+/* rapidez (como VMA): el cambio se ve de una vez y se guarda en la hoja por detrás; si falla, se avisa y se vuelve a lo que hay en la hoja */
+let pend = 0;
+const estado = () => { $('#st').textContent = pend ? 'guardando…' : ''; };
+function enviar(args, local, okTxt) {
+  local(); cerrar(); render(); toast(okTxt); pend++; estado();
+  call(...args).then(() => { pend--; estado(); if (!pend) load(); },
+    e => { pend--; estado(); toast('⚠️ No se guardó: ' + (e.message || e)); load(); });
+}
+function borrarRapido(btn, t, id) {
+  if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.textContent = '¿Seguro? Toca otra vez'; return; }
+  enviar(['borrar', t, id], () => { S.d[t] = S.d[t].filter(r => ID(r) !== id); }, 'Borrado');
+}
+async function confirmar(btn, fn, okTxt) {   // primer toque pide confirmar, el segundo ejecuta
+  if (!btn.dataset.ok) { btn.dataset.ok = 1; btn.dataset.txt = btn.textContent; btn.textContent = '¿Seguro? Toca otra vez'; return; }
+  btn.disabled = true; btn.textContent = 'Un momento…';
+  try { await fn(); cerrar(); toast(okTxt); await load(); }
+  catch (e) { toast('No se pudo: ' + (e.message || e)); btn.disabled = false; btn.textContent = btn.dataset.txt; delete btn.dataset.ok; }
+}
+
+function formCierre() {
+  const mes = mesSel(), c = calcDistribucion(S.d, mes, 10);
+  S.form = { t: '_dist' };
+  abrir(`<form id="frm"><h2>Cerrar ${mesTxt(mes)}</h2>
+    <div class="row"><div class="t">Utilidad del mes</div><span class="amt">${money(c.utilidad)}</span></div>
+    <label for="f-fondo">1. Traslado al fondo de emergencias (obligatorio, 10% sugerido)</label>${campoPesos('f-fondo', 'fondo', c.fondo)}
+    <label for="f-ent">Sale de la cuenta (entra al Bolsillo Nu)</label><select id="f-ent" name="ent">${S.d.Entidades.map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)}</option>`).join('')}</select>
+    <label>2. Reparto a socios</label><div id="rep"></div>
+    <div class="note">Al cerrar, el mes queda bloqueado 🔒.</div>
+    <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">🔒 Cerrar mes</button></div></form>`);
+  const pinta = () => { const fondo = +aNum($('#f-fondo').value) || 0, rep = c.utilidad - fondo;
+    $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join(''); };
+  $('#f-fondo').oninput = pinta; pinta();
+}
+async function cerrarMes(ev) {
+  ev.preventDefault();
+  const fondo = +aNum($('#f-fondo').value) || 0;
+  if (fondo <= 0) return toast('El traslado al fondo es obligatorio');
+  const b = $('#save'); b.disabled = true; b.textContent = 'Cerrando…';
+  try { await call('distribuir', mesSel(), fondo, $('#f-ent').value); cerrar(); toast('Mes cerrado 🔒'); await load(); }
+  catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '🔒 Cerrar mes'; }
+}
+
+/* PDF del cierre: la página de inicio (GitHub) muestra el botón Compartir, que en el celular abre WhatsApp y demás.
+   Si la app se abrió sin esa página, se ofrece aquí mismo compartir o descargar. */
+async function pdf(mes) {
+  const tit = 'PDF del cierre · ' + mesTxt(mes);
+  abrir(`<h2>${esc(tit)}</h2><div class="empty">Preparando…</div>`);
+  try {
+    const r = await call('pdfCierre', mes);
+    try { window.top.postMessage({ lumina: 'pdf', nombre: r.nombre, b64: r.b64, html: r.html }, 'https://apps-jb.github.io'); } catch (e) {}
+    const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const file = new File([u8], r.nombre, { type: 'application/pdf' });
+    abrir(`<h2>${esc(tit)}</h2>
+      <div class="bar"><button class="btn ghost" id="ver">👁 Ver</button>${navigator.canShare && navigator.canShare({ files: [file] }) ? '<button class="btn" id="share">📤 Compartir</button>' : ''}<span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cerrar</button></div>
+      <iframe id="vista" sandbox title="Vista del cierre" hidden style="width:100%;height:60vh;border:1px solid var(--line);border-radius:12px;background:#fff" srcdoc="${esc(r.html)}"></iframe>`);
+    $('#ver').onclick = () => { $('#vista').hidden = !$('#vista').hidden; };
+    const b = $('#share'); if (b) b.onclick = () => navigator.share({ files: [file] }).catch(() => {});
+  } catch (e) { abrir(`<h2>${esc(tit)}</h2><div class="note">No se pudo: ${esc(e.message || e)}</div>`); }
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click', e => {
+  if (e.target.id === 'drawer') { $('#drawer').hidden = true; return; }
+  const x = e.target.closest('button,[data-open],[data-chip],[data-subchip],[data-us],[data-mesbar]'); if (!x) return;
+  if (x.closest('#drawer')) $('#drawer').hidden = true;
+  const d = x.dataset;
+  if (d.tab) { S.filtros[S.tab] = { anio: S.anio, mes: S.mes }; S.tab = d.tab;
+    Object.assign(S, S.filtros[S.tab] || { anio: hoy().slice(0,4), mes: S.tab === 'cuentas' || S.tab === 'inicio' ? '' : hoy().slice(5,7) }); if (S.tab === 'inicio') { S.anio = hoy().slice(0,4); S.mes = hoy().slice(5,7); } S.q = ''; S.chip = ''; S.subchip = ''; S.mesObra = ''; render(); scrollTo(0, 0); }
+  else if (d.mesbar !== undefined) { const k = d.mesbar;   // barra de un mes: filtra; tocarla otra vez (o el título) quita el filtro
+    if (S.tab === 'obra') S.mesObra = !k || S.mesObra === k ? '' : k;
+    else if (!k || (S.mes && ym(S.anio, S.mes) === k)) S.mes = '';
+    else { S.anio = k.slice(0,4); S.mes = k.slice(5,7); }
+    globo(null); render(); }
+  else if (d.sub) { const [tab, t] = d.sub.split(':'); S.sub[tab] = t; S.q = ''; render(); }
+  else if (d.subchip !== undefined) { const y = scrollY; S.subchip = S.subchip === d.subchip ? '' : d.subchip; globo(null); render(); scrollTo(0, y); }   // sin saltos: la pantalla se queda donde estaba
+  else if (d.chip !== undefined) { const y = scrollY; S.chip = S.chip === d.chip ? '' : d.chip; S.subchip = ''; globo(null); render(); scrollTo(0, y); }
+  else if (d.new) form(d.new);
+  else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
+  else if (d.dist !== undefined) formCierre();
+  else if (d.dinero !== undefined) formDinero();
+  else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
+  else if (d.pdf !== undefined) pdf(mesSel());
+  else if (d.ver) verFoto(d.ver);
+  else if (x.id === 'menu') abrirMenu();
+  else if (d.salir !== undefined) salir();
+  else if (d.us !== undefined) formUsuario(d.us);
+  else if (x.id === 'u-gen') $('#frm').clave.value = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  else if (x.id === 'u-copy') copiar($('#u-link'), x);
+  else if (x.id === 'u-del') confirmar(x, () => call('borrarUsuario', S.form.id).then(() => { S.us = null; }), 'Usuario borrado');
+  else if (d.vista) { S.vista = d.vista; render(); }
+  else if (d.borrar) { const i = d.borrar.indexOf(':'); borrarRapido(x, d.borrar.slice(0, i), d.borrar.slice(i + 1)); }
+  else if (x.id === 'cancel' || d.close !== undefined) cerrar();
+  else if (x.id === 'del') borrarRapido(x, S.form.t, S.form.id);
+  else if (x.id === 'reload') load();
+  else if (x.id === 'tema' || d.tema !== undefined) ponerTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  else if (x.id === 'bell') abrirAvisos();
+});
+document.addEventListener('submit', e => e.target.id === 'login' ? entrar(e) : S.form.t === '_dist' ? cerrarMes(e) : S.form.t === '_dinero' ? guardarDinero(e) : S.form.t === '_us' ? guardarUs(e) : guardar(e));
+document.addEventListener('change', e => {
+  if (e.target.id === 'f-anio') { S.anio = e.target.value; if (!S.anio) S.mes = ''; render(); }
+  else if (e.target.id === 'f-mes') { S.mes = e.target.value; render(); }
+  else if (e.target.dataset.lista) { const n = $('#n-' + e.target.dataset.lista), nv = e.target.value === '__nuevo';
+    n.hidden = !nv; n.value = nv ? '' : e.target.value; if (nv) n.focus(); }
+  else if (e.target.name === 'admin' && $('#u-perm')) $('#u-perm').hidden = e.target.checked;
+  else autollenar(e);
+});
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.pesos !== undefined) formatoPesos(e.target, e); }, true);
+document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(p, p); } });
+/* globo con el valor al pasar el dedo o el mouse por una barra */
+function globo(el) { const t = $('#tt'); if (!el) { t.classList.remove('on'); return; }
+  t.textContent = el.dataset.tt; const r = el.getBoundingClientRect(), w = t.offsetWidth, bar = el.querySelector('i'), top = (bar || el).getBoundingClientRect().top;
+  t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = Math.max(8, top - t.offsetHeight - 8) + 'px'; t.classList.add('on'); }
+document.addEventListener('pointerover', e => globo(e.target.closest && e.target.closest('[data-tt]')));
+document.addEventListener('focusin', e => globo(e.target.closest && e.target.closest('[data-tt]')));
+addEventListener('scroll', () => globo(null), { passive: true });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.mesbar !== undefined) e.target.click(); });
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') cerrar(); });
+
+function ponerTema(t, guardar) {   // queda como lo escojas (en este aparato y en la página de GitHub), no según la hora
+  document.documentElement.dataset.theme = t; $('#tema').textContent = t === 'dark' ? '☀️' : '🌙';
+  if (guardar) { ls.set('lumina-tema', t); try { window.top.postMessage({ lumina: 'tema', t }, 'https://apps-jb.github.io'); } catch (e) {} }
+}
+ponerTema(ls.get('lumina-tema') || TEMA || 'light');
+/* sin internet (como VMA): la página de GitHub guarda esta pantalla y los datos; sin conexión la muestra en modo solo ver */
+function arriba(m) { try { window.top.postMessage(m, 'https://apps-jb.github.io'); } catch (e) {} }
+if (window.__OFF) {
+  S.d = __OFF.d; S.logos = __OFF.logos;
+  S.yo = Object.assign({}, S.d._yo, { crea: [], edita: [], borra: [], admin: false });
+  render(); $('#st').textContent = __OFF.cargando ? 'actualizando…' : '📴 sin internet · solo ver';
+} else {
+  arriba({ lumina: 'html', html: '<!DOCTYPE html>' + document.documentElement.outerHTML });
+  render(); load();
+}
+</script>
+</body>
+</html>
