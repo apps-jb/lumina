@@ -19,9 +19,12 @@ button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
 .pl-hd .amt{font-size:13.5px}.pl-hd .amt.no{color:var(--muted);font-weight:600}
 .pl-d{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
 .pl-hd .amt.rf{color:var(--muted)}
-.pl-hero .oh-tiles b{font-size:clamp(13px,4vw,15px)}
 .pl-rf{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.3}.pl-rf b{font-weight:600;white-space:nowrap}.pl-rf .up{color:var(--warn)}.pl-rf .dn{color:var(--in)}
-.pl-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:12px}.pl-cmp>div{display:flex;flex-direction:column;gap:2px;min-width:0}.pl-cmp span{opacity:.8}.pl-cmp b{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pl-tt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pl-tt>div{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border-radius:12px;padding:10px 9px;min-width:0}
+.pl-tt span{display:block;font-size:11.5px;opacity:.8;margin-bottom:3px}.pl-tt b{display:block;font-size:clamp(14px,4.5vw,20px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-tl{font-size:12px;opacity:.9;margin-top:8px;line-height:1.35}.pl-tl b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-ca{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.pl-ca small{font-size:11px;color:var(--muted);font-weight:600}
+.pl-card .pl-v2{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--muted)}.pl-card .pl-v2 b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
 .pl-ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pl-cal{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--brand);font:600 11.5px system-ui;cursor:pointer;white-space:nowrap}
 .pl-cal[aria-expanded="true"]{background:var(--brand-soft);border-color:transparent}.pl-cal.del{color:var(--warn)}.pl-cal.del.ok{background:var(--warn-soft);border-color:transparent}
@@ -512,17 +515,17 @@ function plFilas() {
   out.push({ id: '_v', Grupo: '_v', Concepto: '', Tipo: 'Version', Material: 'Versión de la lista', Unidad: '', Cantidad: PL_VER, Precio: '', Detalle: '', Orden: ++o });
   return out;
 }
-const plPU = i => i.p !== '' ? i.p : (i.r ?? '');   // tu precio; si no lo has puesto, el de referencia
-const plSubI = i => (+i.q || 0) * (+plPU(i) || 0);
-const plSubR = i => (+i.q || 0) * (+i.r || 0);
+const plSubI = i => i.p === '' ? 0 : (+i.q || 0) * (+i.p || 0);   // con tu precio
+const plSubR = i => i.r === '' || i.r == null ? 0 : (+i.q || 0) * (+i.r || 0);   // con el de referencia
 const plMat = c => c.it.reduce((s, i) => s + plSubI(i), 0);
 const plRefC = c => c.it.reduce((s, i) => s + plSubR(i), 0);
 const plSubC = c => plMat(c) + (+c.mo || 0);
-function plTot(cs) {
-  let mat = 0, ref = 0, mo = 0, con = 0, n = 0, tuyo = 0, nm = 0;
-  cs.forEach(c => { mat += plMat(c); ref += plRefC(c); mo += +c.mo || 0; n += c.it.length + 1; nm += c.it.length; tuyo += c.it.filter(i => i.p !== '').length;
-    con += c.it.filter(i => plPU(i) !== '').length + (c.mo !== '' ? 1 : 0); });
-  return { mat, ref, mo, tot: mat + mo, rtot: ref + mo, con, n, tuyo, nm };
+const plSubCR = c => plRefC(c) + (+c.mo || 0);
+function plTot(cs) {   // dos totales: con tus precios (solo lo que pusiste) y de referencia (tiendas); la mano de obra va en los dos
+  let mat = 0, ref = 0, mo = 0, tuyo = 0, nm = 0, cp = 0, cr = 0, nc = 0;
+  cs.forEach(c => { mat += plMat(c); ref += plRefC(c); mo += +c.mo || 0; nm += c.it.length;
+    c.it.forEach(i => { if (i.p === '') return; tuyo++; if (i.r !== '' && i.r != null) { nc++; cp += plSubI(i); cr += plSubR(i); } }); });
+  return { mat, ref, mo, tot: mat + mo, rtot: ref + mo, tuyo, nm, cp, cr, nc };
 }
 const plCantTxt = q => q === '' ? '' : (+q).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 function plCant(t) {   // '5.250' → 5250 · '2,5' o '2.5' → 2.5
@@ -543,8 +546,8 @@ function tarjetaPresupuesto() {
   if (!plS || !plCambios) plCargar();
   const t = plTot(plS);
   return `<div class="card pl-card" id="pl-card" style="margin-top:10px"><span style="font-size:22px">💰</span>
-    <div class="t"><div class="lbl">Presupuesto de la obra</div>${t.tot ? `<div class="pl-v">${money(t.tot)}</div><div class="s">Referencia ${money(t.rtot)} · ${t.tuyo} de ${t.nm} con tu precio${plCambios ? ' · sin guardar' : ''}</div>`
-      : `<div class="s">${t.n - plS.length} materiales sacados de los planos · faltan los precios</div>`}</div>
+    <div class="t"><div class="lbl">Presupuesto de la obra</div>${t.rtot || t.tot ? `<div class="pl-v2"><span>🏷️ Referencia <b>${money(t.rtot)}</b></span><span>💵 Tus precios <b>${money(t.tot)}</b></span></div><div class="s">${t.tuyo} de ${t.nm} materiales con tu precio${plCambios ? ' · sin guardar' : ''}</div>`
+      : `<div class="s">${t.nm} materiales sacados de los planos · faltan los precios</div>`}</div>
     <button type="button" class="btn ghost" onclick="abrirPresupuesto()">👁 Ver</button></div>`;
 }
 function plTarjeta() { const c = document.getElementById('pl-card'); if (c) c.outerHTML = tarjetaPresupuesto(); }
@@ -562,32 +565,40 @@ function abrirPresupuesto() {
 function plPintar() {
   const w = document.getElementById('pl-w'); if (!w) return;
   w.innerHTML = plResumen() + `<div class="note">📐 Cantidades para <b>una casa</b>, sacadas de los planos. Lo que sirve a las dos (pozo séptico, agua lluvia, BBQ, piscina, jardín y sendero) va completo y dice 🤝 Compartido. Toca 🧮 para ver la cuenta y revísalas con el maestro antes de comprar.</div>
-    <div class="note">🏷️ <b>Referencia</b>: precio de tiendas de Armenia. Escribe <b>tu precio</b> en cada material; donde no lo pongas se usa la referencia.</div>`
+    <div class="note">🏷️ <b>Referencia</b>: precio de tiendas de Armenia. 💵 <b>Tu precio</b>: el que consigas; escríbelo en cada material y se suma en el total con tus precios.</div>`
     + plS.map(plConcepto).join('');
 }
 const plPct = t => t.nm ? Math.round(t.tuyo / t.nm * 100) : 0;
-const plDifTxt = (a, b) => { if (!b) return ''; const d = a - b, pc = Math.round(d / b * 100); return (d > 0 ? '+' : d < 0 ? '−' : '') + money(Math.abs(d)) + (pc ? ` (${pc > 0 ? '+' : '−'}${Math.abs(pc)} %)` : ''); };
+function plCmpTxt(t) {   // compara solo los materiales que ya tienen tu precio y referencia
+  if (!t.nc) return 'Pon tu precio en un material para compararlo con la referencia';
+  return `En ${t.nc === 1 ? 'el material' : `los ${t.nc} materiales`} con tu precio: ${money(t.cp)} contra ${money(t.cr)} de referencia${t.cr ? ` <b>${plDifPc(t.cp, t.cr)}</b>` : ''}`;
+}
+const plDifPc = (a, b) => { const pc = Math.round((a - b) / b * 100); return pc > 0 ? `+${pc} %` : pc < 0 ? `−${-pc} %` : 'igual'; };
 function plResumen() {
   const t = plTot(plS), pc = plPct(t);
-  return `<div class="card hero pl-hero"><div class="lbl">Tu presupuesto de la obra</div><div class="big" id="pl-tot">${money(t.tot)}</div>
-    <div class="oh-tiles"><div><span>🧱 Materiales</span><b id="pl-mat">${money(t.mat)}</b></div><div><span>👷 Mano de obra</span><b id="pl-mo">${money(t.mo)}</b></div></div>
-    <div class="pl-cmp"><div><span>🏷️ Presupuesto de referencia</span><b id="pl-rtot">${money(t.rtot)}</b></div><div><span>↕️ Diferencia</span><b id="pl-dif">${plDifTxt(t.tot, t.rtot) || '—'}</b></div></div>
+  return `<div class="card hero pl-hero"><div class="lbl">Totales de la obra</div>
+    <div class="pl-tt"><div><span>🏷️ Total de referencia</span><b id="pl-rtot">${money(t.rtot)}</b></div><div><span>💵 Total con tus precios</span><b id="pl-tot">${money(t.tot)}</b></div></div>
+    <div class="pl-tl">👷 Mano de obra <b id="pl-mo">${money(t.mo)}</b>, sumada en los dos</div>
+    <div class="pl-tl" id="pl-cmp">${plCmpTxt(t)}</div>
     <div class="oh-bar"><i id="pl-bar" style="width:${pc}%"></i></div>
-    <div class="oh-pct"><span id="pl-con">${t.tuyo} de ${t.nm} materiales con tu precio</span><span id="pl-pc">${pc}%</span></div></div>`;
+    <div class="oh-pct"><span id="pl-con">${plConTxt(t)}</span><span id="pl-pc">${pc}%</span></div></div>`;
 }
-const plCuenta = c => { const sin = c.it.filter(i => plPU(i) === '').length, tu = c.it.filter(i => i.p !== '').length;
+const plConTxt = t => `${t.tuyo} de ${t.nm} materiales con tu precio${t.nm - t.tuyo ? ` · faltan ${t.nm - t.tuyo}` : ''}`;
+const plCuenta = c => { const sin = c.it.filter(i => i.p === '' && (i.r === '' || i.r == null)).length, tu = c.it.filter(i => i.p !== '').length;
   return `${c.it.length && c.it.every(plComp) ? '🤝 Compartido · ' : ''}${c.it.length} ${c.it.length === 1 ? 'material' : 'materiales'} · ${tu} con tu precio${sin ? ` · ${sin} sin precio` : ''}`; };
-const plAmt = i => plPU(i) === '' ? ['sin precio', ' no'] : [money(plSubI(i)), i.p === '' ? ' rf' : ''];
+const plAmt = i => i.p !== '' ? [money(plSubI(i)), ''] : i.r !== '' && i.r != null ? ['ref ' + money(plSubR(i)), ' rf'] : ['sin precio', ' no'];
+const plCsr = c => plRefC(c) ? 'ref ' + money(plSubCR(c)) : 'sin referencia';
+const plCs = c => plMat(c) || c.mo !== '' ? money(plSubC(c)) : '—';
 function plRefTxt(i) {   // referencia del material y cuánto se aleja tu precio
   if (i.r === '' || i.r == null) return '';
   const d = i.p === '' || !+i.r ? '' : Math.round((i.p - i.r) / i.r * 100);
-  return `🏷️ Referencia ${money(i.r)} / ${esc(i.u)}${d === '' ? (i.p === '' ? ' · se usa esta' : '') : ` · <b class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">tu precio ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} %</b>`}`;
+  return `🏷️ Referencia ${money(i.r)} / ${esc(i.u)}${d === '' ? '' : ` · <b class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">tu precio ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} %</b>`}`;
 }
 function plConcepto(c) {
   const on = plAb.has(c.id);
   return `<div class="card pl-c${on ? ' on' : ''}" id="pl-c-${c.id}"><button type="button" class="pl-ch" onclick="plAbrir('${c.id}')" aria-expanded="${on}">
       <span class="reg-ic">${c.ic}</span><span class="t"><b>${esc(c.n)}</b><span class="s" id="pl-cn-${c.id}">${plCuenta(c)}</span></span>
-      <span class="amt" id="pl-cs-${c.id}">${money(plSubC(c))}</span><span class="pl-chev" aria-hidden="true">›</span></button>
+      <span class="amt pl-ca"><b id="pl-cs-${c.id}">${plCs(c)}</b><small id="pl-csr-${c.id}">${plCsr(c)}</small></span><span class="pl-chev" aria-hidden="true">›</span></button>
     <div class="pl-cb" id="pl-cb-${c.id}">${on ? plCuerpo(c) : ''}</div></div>`;
 }
 function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (pantalla liviana)
@@ -607,7 +618,7 @@ function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (panta
       <div class="pl-rf" id="pl-r-${i.id}"${i.r === '' || i.r == null ? ' hidden' : ''}>${plRefTxt(i)}</div></div>`;
   }).join('') + `<div class="pl-mo"><div class="pl-hd"><span class="pl-n">👷 Mano de obra</span><b class="amt${c.mo === '' ? ' no' : ''}" id="pl-ms-${c.id}">${c.mo === '' ? 'sin valor' : money(c.mo)}</b></div>
       ${campoPesos('pl-mo-' + c.id, 'mo', c.mo, `placeholder="${adm ? 'Valor de la mano de obra' : 'Sin valor'}" oninput="plMo(this,'${c.id}')" aria-label="Mano de obra de ${esc(c.n)}"${dis}`)}</div>
-    <div class="pl-cf"><span>Materiales <b id="pl-cm-${c.id}">${money(plMat(c))}</b> · Ref. <b id="pl-cr-${c.id}">${money(plRefC(c))}</b></span><span class="sp"></span>${adm ? `<button type="button" class="btn" onclick="plHoja('${c.id}')">+ Nuevo</button>` : ''}</div>`;
+    <div class="pl-cf"><span>Materiales: tus precios <b id="pl-cm-${c.id}">${money(plMat(c))}</b> · ref. <b id="pl-cr-${c.id}">${money(plRefC(c))}</b></span><span class="sp"></span>${adm ? `<button type="button" class="btn" onclick="plHoja('${c.id}')">+ Nuevo</button>` : ''}</div>`;
 }
 function plAbrir(cid) {
   const c = plS.find(x => x.id === cid), el = document.getElementById('pl-c-' + cid); if (!c || !el) return;
@@ -630,10 +641,10 @@ function plVer(c, i) {   // actualiza sumas sin volver a pintar (el cursor no sa
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
   if (i) { const e = document.getElementById('pl-s-' + i.id), [at, ac] = plAmt(i); if (e) { e.textContent = at; e.classList.toggle('no', ac === ' no'); e.classList.toggle('rf', ac === ' rf'); }
     const r = document.getElementById('pl-r-' + i.id); if (r) r.innerHTML = plRefTxt(i); }
-  set('pl-cs-' + c.id, money(plSubC(c))); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cr-' + c.id, money(plRefC(c))); set('pl-cn-' + c.id, plCuenta(c));
+  set('pl-cs-' + c.id, plCs(c)); set('pl-csr-' + c.id, plCsr(c)); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cr-' + c.id, money(plRefC(c))); set('pl-cn-' + c.id, plCuenta(c));
   const t = plTot(plS), pc = plPct(t);
-  set('pl-tot', money(t.tot)); set('pl-mat', money(t.mat)); set('pl-mo', money(t.mo)); set('pl-rtot', money(t.rtot)); set('pl-dif', plDifTxt(t.tot, t.rtot) || '—');
-  set('pl-con', `${t.tuyo} de ${t.nm} materiales con tu precio`); set('pl-pc', pc + '%');
+  set('pl-tot', money(t.tot)); set('pl-mo', money(t.mo)); set('pl-rtot', money(t.rtot)); set('pl-con', plConTxt(t)); set('pl-pc', pc + '%');
+  const k = document.getElementById('pl-cmp'); if (k) k.innerHTML = plCmpTxt(t);
   const b = document.getElementById('pl-bar'); if (b) b.style.width = pc + '%';
   plMarcar();
 }
