@@ -4,7 +4,7 @@
 window.google={script:{get run(){return mk()}}};})();
 addEventListener('load',function(){var v=location.hash.slice(1);setTimeout(function(){var b=document.createElement('button');b.dataset.tab='lote';document.body.appendChild(b);b.click();b.remove();
  if(v==='pres'||v==='abierto'){abrirPresupuesto();if(v==='abierto'){plAbrir('mam');plCalc('mam','mam-1');plCalc('mam','mam-2');document.getElementById('pl-kb-mam-1').closest('.pl-it').scrollIntoView();}}
- if(v==='hoja'){abrirPresupuesto();plHoja('cim','cim-1');}if(v==='ref'){abrirPresupuesto();plS[1].it[0].p=35000;plS[1].it[2].p=110000;plPintar();plAbrir('cim');}
+ if(v==='hoja'){abrirPresupuesto();plHoja('cim','cim-1');}if(v==='ref'){abrirPresupuesto();plS[1].it[0].p=35000;plS[1].it[2].p=110000;plPintar();plAbrir('cim');if(location.search){document.getElementById('pl-r-cim-1').closest('.pl-it').scrollIntoView();}}
 },300)});</script>
 <base target="_top">
 <meta charset="utf-8">
