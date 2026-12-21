@@ -240,6 +240,7 @@ button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
 .pl-hd .amt{font-size:13.5px}.pl-hd .amt.no{color:var(--muted);font-weight:600}
 .pl-d{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
 .pl-hd .amt.rf{color:var(--muted)}
+.pl-hero .oh-tiles b{font-size:clamp(13px,4vw,15px)}
 .pl-rf{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.3}.pl-rf b{font-weight:600}.pl-rf .up{color:var(--warn)}.pl-rf .dn{color:var(--in)}
 .pl-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:12px}.pl-cmp>div{display:flex;flex-direction:column;gap:2px;min-width:0}.pl-cmp span{opacity:.8}.pl-cmp b{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pl-ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -781,7 +782,7 @@ function abrirPresupuesto() {
 function plPintar() {
   const w = document.getElementById('pl-w'); if (!w) return;
   w.innerHTML = plResumen() + `<div class="note">📐 Cantidades para <b>una casa</b>, sacadas de los planos. Lo que sirve a las dos (pozo séptico, agua lluvia, BBQ, piscina, jardín y sendero) va completo y dice 🤝 Compartido. Toca 🧮 para ver la cuenta y revísalas con el maestro antes de comprar.</div>
-    <div class="note">🏷️ La <b>referencia</b> es el precio que encontré en tiendas de Armenia. Escribe en cada material <b>tu precio</b> (el que consigas): donde no lo pongas, el presupuesto usa la referencia.</div>`
+    <div class="note">🏷️ <b>Referencia</b>: precio de tiendas de Armenia. Escribe <b>tu precio</b> en cada material; donde no lo pongas se usa la referencia.</div>`
     + plS.map(plConcepto).join('');
 }
 const plPct = t => t.nm ? Math.round(t.tuyo / t.nm * 100) : 0;
