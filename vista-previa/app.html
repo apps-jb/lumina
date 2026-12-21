@@ -241,8 +241,8 @@ button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
 .pl-d{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
 .pl-hd .amt.rf{color:var(--muted)}
 .pl-rf{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.3}.pl-rf b{font-weight:600;white-space:nowrap}.pl-rf .up{color:var(--warn)}.pl-rf .dn{color:var(--in)}
-.pl-tt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pl-tt>div{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border-radius:12px;padding:10px;min-width:0}
-.pl-tt span{display:block;font-size:11.5px;opacity:.8;margin-bottom:3px}.pl-tt b{display:block;font-size:clamp(16px,5.4vw,22px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-tt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pl-tt>div{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);border-radius:12px;padding:10px 9px;min-width:0}
+.pl-tt span{display:block;font-size:11.5px;opacity:.8;margin-bottom:3px}.pl-tt b{display:block;font-size:clamp(14px,4.5vw,20px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-tl{font-size:12px;opacity:.9;margin-top:8px;line-height:1.35}.pl-tl b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pl-ca{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.pl-ca small{font-size:11px;color:var(--muted);font-weight:600}
 .pl-card .pl-v2{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--muted)}.pl-card .pl-v2 b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
@@ -808,6 +808,7 @@ const plConTxt = t => `${t.tuyo} de ${t.nm} materiales con tu precio${t.nm - t.t
 const plCuenta = c => { const sin = c.it.filter(i => i.p === '' && (i.r === '' || i.r == null)).length, tu = c.it.filter(i => i.p !== '').length;
   return `${c.it.length && c.it.every(plComp) ? '🤝 Compartido · ' : ''}${c.it.length} ${c.it.length === 1 ? 'material' : 'materiales'} · ${tu} con tu precio${sin ? ` · ${sin} sin precio` : ''}`; };
 const plAmt = i => i.p !== '' ? [money(plSubI(i)), ''] : i.r !== '' && i.r != null ? ['ref ' + money(plSubR(i)), ' rf'] : ['sin precio', ' no'];
+const plCsr = c => plRefC(c) ? 'ref ' + money(plSubCR(c)) : 'sin referencia';
 const plCs = c => plMat(c) || c.mo !== '' ? money(plSubC(c)) : '—';
 function plRefTxt(i) {   // referencia del material y cuánto se aleja tu precio
   if (i.r === '' || i.r == null) return '';
@@ -818,7 +819,7 @@ function plConcepto(c) {
   const on = plAb.has(c.id);
   return `<div class="card pl-c${on ? ' on' : ''}" id="pl-c-${c.id}"><button type="button" class="pl-ch" onclick="plAbrir('${c.id}')" aria-expanded="${on}">
       <span class="reg-ic">${c.ic}</span><span class="t"><b>${esc(c.n)}</b><span class="s" id="pl-cn-${c.id}">${plCuenta(c)}</span></span>
-      <span class="amt pl-ca"><b id="pl-cs-${c.id}">${plCs(c)}</b><small id="pl-csr-${c.id}">ref ${money(plSubCR(c))}</small></span><span class="pl-chev" aria-hidden="true">›</span></button>
+      <span class="amt pl-ca"><b id="pl-cs-${c.id}">${plCs(c)}</b><small id="pl-csr-${c.id}">${plCsr(c)}</small></span><span class="pl-chev" aria-hidden="true">›</span></button>
     <div class="pl-cb" id="pl-cb-${c.id}">${on ? plCuerpo(c) : ''}</div></div>`;
 }
 function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (pantalla liviana)
@@ -861,7 +862,7 @@ function plVer(c, i) {   // actualiza sumas sin volver a pintar (el cursor no sa
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
   if (i) { const e = document.getElementById('pl-s-' + i.id), [at, ac] = plAmt(i); if (e) { e.textContent = at; e.classList.toggle('no', ac === ' no'); e.classList.toggle('rf', ac === ' rf'); }
     const r = document.getElementById('pl-r-' + i.id); if (r) r.innerHTML = plRefTxt(i); }
-  set('pl-cs-' + c.id, plCs(c)); set('pl-csr-' + c.id, 'ref ' + money(plSubCR(c))); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cr-' + c.id, money(plRefC(c))); set('pl-cn-' + c.id, plCuenta(c));
+  set('pl-cs-' + c.id, plCs(c)); set('pl-csr-' + c.id, plCsr(c)); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cr-' + c.id, money(plRefC(c))); set('pl-cn-' + c.id, plCuenta(c));
   const t = plTot(plS), pc = plPct(t);
   set('pl-tot', money(t.tot)); set('pl-mo', money(t.mo)); set('pl-rtot', money(t.rtot)); set('pl-con', plConTxt(t)); set('pl-pc', pc + '%');
   const k = document.getElementById('pl-cmp'); if (k) k.innerHTML = plCmpTxt(t);
