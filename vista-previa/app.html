@@ -3,7 +3,7 @@
 <head><script>try{localStorage.clear()}catch(e){};window.top.postMessage=function(){};(function(){var D={"Apartamentos":[],"Inquilinos":[],"PagosArriendos":[],"Gastos":[],"Cuenta":[],"Entidades":[],"Socios":[],"DistribucionesSocios":[],"FondoEmergencias":[],"GastosConstruccion":[],"ObraPresupuesto":[],"PresupuestoLote":[],"_yo":{"correo":"demo","admin":true,"ve":["inicio","arriendos","obra","cuentas","lote"],"crea":["inicio","arriendos","obra","cuentas","lote"],"edita":["inicio","arriendos","obra","cuentas","lote"],"borra":["inicio","arriendos","obra","cuentas","lote"]}};var px;function mk(){var ok;var api={withSuccessHandler:function(f){ok=f;return px},withFailureHandler:function(){return px}};px=new Proxy(api,{get:function(t,p){return t[p]||function(){var f=ok;setTimeout(function(){f&&f(p==='getData'?JSON.parse(JSON.stringify(D)):p==='logos'?{}:true)},0)}}});return px}
 window.google={script:{get run(){return mk()}}};})();
 addEventListener('load',function(){var v=location.hash.slice(1);setTimeout(function(){var b=document.createElement('button');b.dataset.tab='lote';document.body.appendChild(b);b.click();b.remove();
- if(v==='pres'||v==='abierto'){abrirPresupuesto();if(v==='abierto'){plAbrir('mam');plCalc('mam','mam-1');plCalc('mam','mam-2');document.getElementById('pl-c-mam').scrollIntoView();}}
+ if(v==='pres'||v==='abierto'){abrirPresupuesto();if(v==='abierto'){plAbrir('mam');plCalc('mam','mam-1');plCalc('mam','mam-2');document.getElementById('pl-kb-mam-1').closest('.pl-it').scrollIntoView();}}
  if(v==='hoja'){abrirPresupuesto();plAbrir('mam');plHoja('pla');}
 },300)});</script>
 <base target="_top">
