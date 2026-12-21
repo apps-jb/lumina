@@ -4,7 +4,7 @@
 window.google={script:{get run(){return mk()}}};})();
 addEventListener('load',function(){var v=location.hash.slice(1);setTimeout(function(){var b=document.createElement('button');b.dataset.tab='lote';document.body.appendChild(b);b.click();b.remove();
  if(v==='pres'||v==='abierto'){abrirPresupuesto();if(v==='abierto'){plAbrir('mam');plCalc('mam','mam-1');plCalc('mam','mam-2');document.getElementById('pl-kb-mam-1').closest('.pl-it').scrollIntoView();}}
- if(v==='hoja'){abrirPresupuesto();plAbrir('mam');plHoja('pla');}
+ if(v==='hoja'){abrirPresupuesto();plHoja('cim','cim-1');}if(v==='ref'){abrirPresupuesto();plS[1].it[0].p=35000;plS[1].it[2].p=110000;plPintar();plAbrir('cim');}
 },300)});</script>
 <base target="_top">
 <meta charset="utf-8">
@@ -239,6 +239,9 @@ button.pl-hd{cursor:pointer}button.pl-hd:hover .pl-n{color:var(--brand)}
 .pl-n{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:1.3}.pl-n i{font-style:normal;font-size:11px;opacity:.55;margin-left:4px}
 .pl-hd .amt{font-size:13.5px}.pl-hd .amt.no{color:var(--muted);font-weight:600}
 .pl-d{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
+.pl-hd .amt.rf{color:var(--muted)}
+.pl-rf{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.3}.pl-rf b{font-weight:600}.pl-rf .up{color:var(--warn)}.pl-rf .dn{color:var(--in)}
+.pl-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:12px}.pl-cmp>div{display:flex;flex-direction:column;gap:2px;min-width:0}.pl-cmp span{opacity:.8}.pl-cmp b{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pl-ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pl-cal{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--brand);font:600 11.5px system-ui;cursor:pointer;white-space:nowrap}
 .pl-cal[aria-expanded="true"]{background:var(--brand-soft);border-color:transparent}.pl-cal.del{color:var(--warn)}.pl-cal.del.ok{background:var(--warn-soft);border-color:transparent}
@@ -284,8 +287,9 @@ const PL_SECC = [   // cantidades para UNA casa; lo que sirve a las dos (c = 1, 
     ["Retroexcavadora para lo compartido", "h", 14, "Pozo séptico, zanjas, tanque de agua lluvia y piscina", ["Pozo 8 + zanjas 8 + tanque 20 + piscina 35 = 71 m³", "71 ÷ 5 m³ por hora", "= 14 h"], 1],
     ["Volqueta para lo compartido", "viaje", 10, "", ["71 m³ × 1,3 = 92 m³ ÷ 7 = 13 viajes", "− lo que se usa de relleno", "= 10 viajes"], 1]]],
   ["cim", "Cimentación", "⛏️", [
-    ["Concreto 3.000 psi", "m³", 9.5, "Vigas de amarre de 0,30 × 0,40 m (≈ 66 m) y 2 dados para las columnas del parqueadero", ["Vigas: perímetro 42 m + ejes por dentro 24 m = 66 m", "66 m × 0,30 × 0,40 = 7,9 m³", "Dados: 2 × 0,8 × 0,8 × 0,6 = 0,8 m³", "+ 5 % de desperdicio", "= 9,5 m³"]],
-    ["Concreto pobre (solado)", "m³", 1.2, "5 cm bajo las vigas y los dados", ["(66 m × 0,30 + 2 dados × 0,64 m²) × 0,05 m", "= 1,2 m³"]],
+    ["Cemento gris 50 kg (concreto de las vigas)", "bulto", 72, "Concreto hecho en obra: 9,5 m³ de 3.000 psi para las vigas de amarre (≈ 66 m de 0,30 × 0,40) y 2 dados, y 1,2 m³ de solado", ["Vigas: 66 m × 0,30 × 0,40 = 7,9 m³", "Dados: 2 × 0,8 × 0,8 × 0,6 = 0,8 m³", "+ 5 % = 9,5 m³ × 7 bultos = 66,5", "Solado de 5 cm: 1,2 m³ × 4 bultos = 4,8", "= 72 bultos"]],
+    ["Arena para concreto", "m³", 6, "Para las vigas, los dados y el solado", ["Vigas y dados: 9,5 m³ × 0,56 = 5,3", "Solado: 1,2 m³ × 0,5 = 0,6", "= 6 m³"]],
+    ["Grava 3/4\" para concreto", "m³", 9, "", ["Vigas y dados: 9,5 m³ × 0,84 = 8", "Solado: 1,2 m³ × 0,9 = 1,1", "= 9 m³"], 0, "cim-g"],
     ["Varilla corrugada 1/2\" × 6 m", "und", 51, "4 varillas corridas por viga y parrillas de los dados", ["4 varillas × 66 m = 264 m", "+ 10 % de traslapos + dados = 303 m", "303 ÷ 6 m", "= 51 varillas"]],
     ["Varilla 3/8\" × 6 m (flejes)", "und", 88, "Estribos cada 15 cm en las vigas de amarre", ["66 m ÷ 0,15 m = 440 estribos", "440 × 1,2 m = 528 m", "528 ÷ 6 m", "= 88 varillas"]],
     ["Alambre negro", "kg", 20, "", ["Acero de la cimentación ≈ 600 kg", "× 3 %", "= 20 kg"]]]],
@@ -293,7 +297,9 @@ const PL_SECC = [   // cantidades para UNA casa; lo que sirve a las dos (c = 1, 
     ["Recebo compactado (base)", "m³", 28, "20 cm bajo la placa de 8 × 17 m", ["Placa 8 × 17 m = 136 m²", "136 × 0,20 m", "= 28 m³"]],
     ["Plástico negro (contra la humedad)", "m²", 145, "", ["136 m² + 5 % de traslapo", "= 145 m²"]],
     ["Malla electrosoldada 6 × 2,35 m", "und", 11, "", ["136 m² ÷ 14,1 m² por malla = 9,6", "+ 10 % de traslapo", "= 11 mallas"]],
-    ["Concreto 3.000 psi", "m³", 21, "Placa de 15 cm de 8 × 17 m (sobresale 1 m)", ["136 m² × 0,15 m = 20,4", "= 21 m³"]],
+    ["Cemento gris 50 kg (concreto de la placa)", "bulto", 147, "Concreto hecho en obra: 21 m³ de 3.000 psi para la placa de 15 cm de 8 × 17 m (sobresale 1 m)", ["136 m² × 0,15 m = 20,4 ≈ 21 m³", "21 m³ × 7 bultos por m³", "= 147 bultos"]],
+    ["Arena para concreto", "m³", 12, "", ["21 m³ × 0,56", "= 12 m³"], 0, "pla-a"],
+    ["Grava 3/4\" para concreto", "m³", 18, "", ["21 m³ × 0,84", "= 18 m³"], 0, "pla-g"],
     ["Formaleta de borde (alquiler)", "ml", 50, "Borde de la placa", ["2 × (8 + 17) m", "= 50 m"]]]],
   ["est", "Estructura metálica", "🏗️", [
     ["Tubo estructural 150 × 150 mm × 6 m (columnas)", "und", 13, "13 columnas de la casa y 2 del techo del parqueadero", ["Columnas de la casa = 62 m", "Parqueadero: 2 × 2,8 m = 5,6 m", "67,6 ÷ 6 m + 10 %", "= 13 tubos"]],
@@ -308,7 +314,9 @@ const PL_SECC = [   // cantidades para UNA casa; lo que sirve a las dos (c = 1, 
     ["Perfil C 150 mm × 6 m (viguetas)", "und", 5, "", ["Viguetas cada 1,5 m ≈ 30 m", "30 ÷ 6 m", "= 5 perfiles"]],
     ["Conectores de cortante", "und", 60, "", ["2 por metro de viga × 30 m", "= 60"]],
     ["Malla electrosoldada 6 × 2,35 m", "und", 4, "", ["44,4 m² ÷ 14,1 m² por malla = 3,2", "= 4 mallas"]],
-    ["Concreto 3.000 psi", "m³", 6, "Losa de 10 cm y núcleo de la escalera", ["Losa: 44,4 m² × 0,10 m = 4,4 m³", "Escalera ≈ 1,5 m³", "= 6 m³"]],
+    ["Cemento gris 50 kg (concreto del entrepiso)", "bulto", 42, "Concreto hecho en obra: 6 m³ de 3.000 psi para la losa de 10 cm y el núcleo de la escalera", ["Losa: 44,4 m² × 0,10 m = 4,4 m³", "Escalera ≈ 1,5 m³ → 6 m³", "6 m³ × 7 bultos", "= 42 bultos"]],
+    ["Arena para concreto", "m³", 3.5, "", ["6 m³ × 0,56 = 3,4", "= 3,5 m³"], 0, "ent-a"],
+    ["Grava 3/4\" para concreto", "m³", 5, "", ["6 m³ × 0,84", "= 5 m³"], 0, "ent-g"],
     ["Varilla 1/2\" × 6 m (escalera)", "und", 20, "", ["Rampa, peldaños y núcleo de la escalera", "= 20 varillas"]],
     ["Pasamanos de escalera", "ml", 5, "", ["Una escalera", "= 5 m"]],
     ["Baranda del balcón (vidrio o metálica)", "ml", 9, "Frente de 6 m y 2 lados de 1,4 m", ["6 m + 2 × 1,4 m = 8,8 m", "= 9 m"]]]],
@@ -414,7 +422,9 @@ const PL_SECC = [   // cantidades para UNA casa; lo que sirve a las dos (c = 1, 
     ["Cable #8 AWG", "m", 25, "≈ 8 m del tablero al cargador, 3 hilos", ["8,2 m × 3 hilos", "= 25 m"]],
     ["Tubo conduit 3/4\" × 3 m", "und", 3, "", ["8,2 m ÷ 3 m", "= 3 tubos"]]]],
   ["psc", "Piscina", "🏊", [
-    ["Concreto 3.000 psi (vaso)", "m³", 9, "Laguna de ≈ 12 × 2,6 m y 1,2 m de fondo promedio", ["Fondo 24,5 m² + paredes 32 m² = 56,5 m²", "× 0,15 m de espesor", "= 9 m³"], 1],
+    ["Cemento gris 50 kg (concreto de la piscina)", "bulto", 63, "Concreto hecho en obra: 9 m³ de 3.000 psi para el vaso de la laguna (≈ 12 × 2,6 m, 1,2 m de fondo promedio)", ["Fondo 24,5 m² + paredes 32 m² = 56,5 m²", "× 0,15 m = 9 m³", "9 m³ × 7 bultos", "= 63 bultos"], 1],
+    ["Arena para concreto", "m³", 5, "", ["9 m³ × 0,56", "= 5 m³"], 1, "psc-a"],
+    ["Grava 3/4\" para concreto", "m³", 7.5, "", ["9 m³ × 0,84", "= 7,5 m³"], 1, "psc-g"],
     ["Varilla 3/8\" × 6 m", "und", 125, "", ["Malla cada 15 cm en las 2 direcciones ≈ 753 m", "753 ÷ 6 m", "= 125 varillas"], 1],
     ["Impermeabilizante para piscina", "cuñete", 6, "", ["56,5 m² × 2 manos", "÷ 20 m² por cuñete", "= 6 cuñetes"], 1],
     ["Piedra de río y lajas para los bordes", "m²", 14, "", ["Borde ≈ 27 m × 0,5 m", "= 14 m²"], 1],
@@ -429,7 +439,9 @@ const PL_SECC = [   // cantidades para UNA casa; lo que sirve a las dos (c = 1, 
     ["Mesón de BBQ en concreto", "ml", 5, "", ["Mesón de 4,6 m (lámina 9)", "= 5 m"], 1],
     ["Parrilla", "und", 1, "", ["= 1"], 1],
     ["Recebo compactado (base del BBQ)", "m³", 7, "", ["Placa del BBQ 6,3 × 5,2 m = 33 m²", "33 × 0,20 m", "= 7 m³"], 1],
-    ["Concreto 3.000 psi (placa y dados del BBQ)", "m³", 4.5, "Placa de 10 cm y 2 dados para las columnas", ["Placa: 33 m² × 0,10 m = 3,3 m³", "Dados: 2 × 0,8 × 0,8 × 0,6 = 0,8 m³", "+ 5 %", "= 4,5 m³"], 1],
+    ["Cemento gris 50 kg (concreto del BBQ)", "bulto", 32, "Concreto hecho en obra: 4,5 m³ de 3.000 psi para la placa de 10 cm y 2 dados de las columnas", ["Placa: 33 m² × 0,10 m = 3,3 m³", "Dados: 2 × 0,8 × 0,8 × 0,6 = 0,8 m³", "+ 5 % = 4,5 m³ × 7 bultos", "= 32 bultos"], 1],
+    ["Arena para concreto (BBQ)", "m³", 2.5, "", ["4,5 m³ × 0,56", "= 2,5 m³"], 1, "dec-a"],
+    ["Grava 3/4\" para concreto (BBQ)", "m³", 4, "", ["4,5 m³ × 0,84 = 3,8", "= 4 m³"], 1, "dec-g"],
     ["Malla electrosoldada (placa del BBQ)", "und", 3, "", ["33 m² ÷ 14,1 m² por malla + 10 %", "= 3 mallas"], 1],
     ["Tubo estructural 150 × 150 mm × 6 m (columnas del BBQ)", "und", 1, "", ["2 columnas × 3 m = 6 m", "= 1 tubo"], 1],
     ["Perfiles para las vigas del techo del BBQ × 6 m", "und", 5, "", ["Vigas ≈ 23 m ÷ 6 m + 10 %", "= 5 perfiles"], 1],
@@ -455,7 +467,9 @@ const PL_SECC = [   // cantidades para UNA casa; lo que sirve a las dos (c = 1, 
     ["Esterilla de guadua", "m²", 38, "", ["29,5 m × 1,2 m = 35 m²", "+ 7 %", "= 38 m²"], 1],
     ["Inmunizante", "galón", 4, "", ["1 galón por cada 8 varas", "= 4 galones"], 1],
     ["Pernos y varilla roscada", "global", 1, "", ["Según las uniones", "= 1"], 1],
-    ["Concreto para dados", "m³", 1, "", ["15 dados de 0,4 × 0,4 × 0,4 m", "= 1 m³"], 1]]],
+    ["Cemento gris 50 kg (concreto de los dados)", "bulto", 7, "Concreto hecho en obra: 1 m³ para 15 dados del sendero", ["15 dados de 0,4 × 0,4 × 0,4 m ≈ 1 m³", "1 m³ × 7 bultos", "= 7 bultos"], 1],
+    ["Arena para concreto", "m³", 0.6, "", ["1 m³ × 0,56", "= 0,6 m³"], 1, "sen-a"],
+    ["Grava 3/4\" para concreto", "m³", 0.9, "", ["1 m³ × 0,84", "= 0,9 m³"], 1, "sen-g"]]],
 ];
 const PL_NUEVOS = ["pre-4", "pre-5", "ele-17", "dec-6", "dec-7", "dec-8", "dec-9", "dec-10", "dec-11", "dec-12", "dec-13", "dec-14", "dec-15"];   // materiales que llegaron en la versión 2 (se agregan a lo ya guardado)
 const PL_VIEJOS = [   // [nombre, cantidad] como salían antes (2 casas, zapatas, ladrillo común) → material de hoy; solo cambia si seguía igual
@@ -497,14 +511,7 @@ const PL_VIEJOS = [   // [nombre, cantidad] como salían antes (2 casas, zapatas
   ["Clips y tornillería del deck", 1, "dec-3"],
   ["Closets", 10, "coc-4"],
   ["Cocina integral (muebles bajos y altos)", 14, "coc-1"],
-  ["Concreto 3.000 psi", 12, "ent-5"],
-  ["Concreto 3.000 psi", 19, "cim-1"],
-  ["Concreto 3.000 psi", 21, "cim-1"],
-  ["Concreto 3.000 psi", 44, "pla-4"],
-  ["Concreto 3.000 psi (vaso)", 9, "psc-1"],
   ["Concreto para dados", 1, "sen-5"],
-  ["Concreto pobre (solado)", 2.5, "cim-2"],
-  ["Concreto pobre (solado)", 3, "cim-2"],
   ["Conectores de cortante", 120, "ent-3"],
   ["Césped", 120, "ext-7"],
   ["Deck en madera plástica", 70, "dec-1"],
@@ -616,7 +623,7 @@ const PL_JUNTOS = ['ent', 'mam', 'cie', 'pin', 'pis', 'hid', 'llu', 'dec'];
 const PL_BASE = (() => {
   const out = [], junta = { id: 'mam', n: 'Mampostería', ic: '🧱', it: [] };
   PL_SECC.forEach(([id, n, ic, its]) => {
-    const j = PL_JUNTOS.includes(id), it = its.map(([m, u, q, d, t, c], k) => ({ id: id + '-' + (k + 1), m, u, q, d, s: j ? n : '', t, c: !!c }));
+    let k = 0; const j = PL_JUNTOS.includes(id), it = its.map(([m, u, q, d, t, c, x]) => ({ id: x || id + '-' + (++k), m, u, q, d, s: j ? n : '', t, c: !!c }));   // x: id fijo de los que llegaron después (no corre los demás)
     if (!j) return out.push({ id, n, ic, it });
     if (!junta.it.length) out.push(junta);
     junta.it.push(...it);
@@ -624,7 +631,10 @@ const PL_BASE = (() => {
   return out;
 })();
 const plSecc = id => PL_SECC.find(x => x[0] === id);
-const PL_VER = 2;   // versión de la lista: 2 = una casa, ladrillo farol, BBQ en Deck y zona BBQ. Se guarda en la hoja (fila _v) para no repetir los cambios
+const PL_VER = 3;   // versión de la lista: 2 = una casa, ladrillo farol, BBQ en Deck y zona BBQ; 3 = concreto hecho en obra (cemento en bultos, arena y grava). Se guarda en la hoja (fila _v) para no repetir los cambios
+const PL_CONCRETO = [   // versión 3: [nombre viejo en m³, material de hoy, arena, grava]. El precio se queda si ya era de un bulto (menos de $200.000)
+  ["Concreto 3.000 psi", "cim-1", "cim-2", "cim-g"], ["Concreto 3.000 psi", "pla-4", "pla-a", "pla-g"], ["Concreto 3.000 psi", "ent-5", "ent-a", "ent-g"],
+  ["Concreto 3.000 psi (vaso)", "psc-1", "psc-a", "psc-g"], ["Concreto 3.000 psi (placa y dados del BBQ)", "dec-7", "dec-a", "dec-g"], ["Concreto para dados", "sen-5", "sen-a", "sen-g"]];
 const PL_EXTRA = {   // materiales de presupuestos viejos que ya no están en la lista (cemento de pega y de pañete por separado)
   '!pega': { q: 24, d: 'Para pegar el farol', t: ['Pega: 200 m² de muro × 0,12', '= 24 bultos'] },
   '!panete': { q: 80, d: '≈ 400 m² de pañete por dentro y por fuera', t: ['Pañete: 400 m² × 0,2', '= 80 bultos'] } };
@@ -652,7 +662,26 @@ function plAlDia(cs) {   // lo guardado antes de la versión 2: cantidades que s
     const b = plTodos().find(x => x.id === id), cb = PL_BASE.find(x => x.it.includes(b)); if (!b || cs.some(c => c.it.some(x => x.id === id || x.m === b.m))) return;
     const c = cs.find(x => x.id === cb.id); if (!c || (b.s && !c.it.some(x => x.s === b.s))) return;   // si borraste toda esa parte, no vuelve
     let k = -1; c.it.forEach((x, j) => { if (b.s ? x.s === b.s : true) k = j; });
-    c.it.splice(k < 0 ? c.it.length : k + 1, 0, { id: b.id, m: b.m, u: b.u, q: b.q, p: '', d: b.d, s: b.s });
+    c.it.splice(k < 0 ? c.it.length : k + 1, 0, { id: b.id, m: b.m, u: b.u, q: b.q, p: '', r: '', d: b.d, s: b.s });
+  });
+  return cs;
+}
+const PL_PUSE = { 'cim-3': 23450, 'cim-4': 13550, 'cim-5': 6700, 'pla-2': 2370, 'pla-3': 79400, 'est-4': 18545, 'est-5': 80900, 'est-6': 122900, 'est-7': 2390, 'ent-1': 45330, 'ent-2': 94900, 'ent-4': 79400, 'ent-5': 547500, 'ent-6': 23450, 'mur-2': 30900, 'mur-4': 13550, 'cie-1': 46800, 'cie-2': 6800, 'cie-3': 35000, 'cie-4': 56900, 'cie-5': 10600, 'pin-4': 379900, 'pin-5': 518900, 'pis-2': 54900, 'pis-3': 15700, 'pis-5': 10790, 'hid-1': 15970, 'hid-2': 22000, 'hid-3': 54900, 'hid-4': 137900, 'hid-6': 70900, 'hid-7': 13200, 'hid-10': 549900, 'hid-11': 244900, 'hid-12': 229900, 'hid-13': 79900, 'hid-14': 289900, 'hid-15': 220150, 'hid-16': 6500, 'llu-1': 18670, 'llu-2': 97900, 'llu-3': 101500, 'llu-5': 16214900, 'llu-6': 524900, 'llu-7': 15970, 'llu-8': 3900, 'llu-9': 118500, 'dec-7': 547500, 'dec-8': 79400, 'dec-12': 38230, 'dec-13': 70150, 'dec-14': 289900, 'cub-1': 38230, 'cub-2': 15220, 'cub-3': 70150, 'cub-4': 1223, 'cub-6': 42900, 'ven-2': 2209900, 'ven-3': 799900, 'ven-4': 209900, 'ven-5': 72900, 'ven-6': 299900, 'coc-1': 476400, 'coc-5': 269900, 'sep-1': 2918900, 'sep-5': 133500, 'sep-6': 3690, 'ele-3': 109900, 'ele-4': 16500, 'ele-5': 72500, 'ele-6': 206900, 'ele-7': 161900, 'ele-8': 3500, 'ele-9': 2900, 'ele-10': 11900, 'ele-11': 13900, 'ele-13': 13900, 'ele-14': 69900, 'ele-15': 4400, 'ele-16': 3650, 'car-2': 72500, 'car-3': 6610, 'car-4': 4400, 'psc-1': 547500, 'psc-2': 13550, 'psc-3': 353900, 'ext-1': 65000, 'ext-2': 118500, 'sen-1': 38500, 'sen-3': 69900, 'sen-5': 547500 };   // los 91 precios que buscó Claude el 21 dic (Homecenter Armenia, Almacén Canaima, Concretos SAS, guadua de Alcalá): en la versión 3 pasan de Precio a Referencia
+const PL_REF = { 'cim-3': 23450, 'cim-4': 13550, 'cim-5': 6700, 'pla-2': 2370, 'pla-3': 79400, 'est-4': 18545, 'est-5': 80900, 'est-6': 122900, 'est-7': 2390, 'ent-1': 45330, 'ent-2': 94900, 'ent-4': 79400, 'ent-5': 30900, 'ent-6': 23450, 'mur-2': 30900, 'mur-4': 13550, 'cie-1': 46800, 'cie-2': 6800, 'cie-3': 35000, 'cie-4': 56900, 'cie-5': 10600, 'pin-4': 379900, 'pin-5': 518900, 'pis-2': 54900, 'pis-3': 15700, 'pis-5': 10790, 'hid-1': 15970, 'hid-2': 22000, 'hid-3': 54900, 'hid-4': 137900, 'hid-6': 70900, 'hid-7': 13200, 'hid-10': 549900, 'hid-11': 244900, 'hid-12': 229900, 'hid-13': 79900, 'hid-14': 289900, 'hid-15': 220150, 'hid-16': 6500, 'llu-1': 18670, 'llu-2': 97900, 'llu-3': 101500, 'llu-5': 16214900, 'llu-6': 524900, 'llu-7': 15970, 'llu-8': 3900, 'llu-9': 118500, 'dec-7': 30900, 'dec-8': 79400, 'dec-12': 38230, 'dec-13': 70150, 'dec-14': 289900, 'cub-1': 38230, 'cub-2': 15220, 'cub-3': 70150, 'cub-4': 1223, 'cub-6': 42900, 'ven-2': 2209900, 'ven-3': 799900, 'ven-4': 209900, 'ven-5': 72900, 'ven-6': 299900, 'coc-1': 476400, 'coc-5': 269900, 'sep-1': 2918900, 'sep-5': 133500, 'sep-6': 3690, 'ele-3': 109900, 'ele-4': 16500, 'ele-5': 72500, 'ele-6': 206900, 'ele-7': 161900, 'ele-8': 3500, 'ele-9': 2900, 'ele-10': 11900, 'ele-11': 13900, 'ele-13': 13900, 'ele-14': 69900, 'ele-15': 4400, 'ele-16': 3650, 'car-2': 72500, 'car-3': 6610, 'car-4': 4400, 'psc-1': 30900, 'psc-2': 13550, 'psc-3': 353900, 'ext-1': 65000, 'ext-2': 118500, 'sen-1': 38500, 'sen-3': 69900, 'sen-5': 30900, 'cim-1': 30900, 'pla-4': 30900, 'pin-1': 30900, 'cim-2': 118500, 'pla-a': 118500, 'ent-a': 118500, 'dec-a': 118500, 'psc-a': 118500, 'sen-a': 118500, 'cim-g': 133500, 'pla-g': 133500, 'ent-g': 133500, 'dec-g': 133500, 'psc-g': 133500, 'sen-g': 133500 };   // precio de referencia de cada material en la versión 3 (cemento gris 50 kg $30.900 en Homecenter; arena $118.500 y grava 3/4" $133.500 por m³ en Canaima)
+function plAl3(cs) {   // lo guardado antes de la versión 3: el concreto en m³ pasa a bultos de cemento, con su arena y su grava al lado
+  const b = id => plTodos().find(x => x.id === id), nuevo = (x, p) => ({ id: x.id, m: x.m, u: x.u, q: x.q, p: p, r: '', d: x.d, s: x.s });
+  cs.forEach(c => c.it.forEach(i => { if (i.r == null) i.r = ''; if (i.p !== '' && PL_PUSE[i.id] === +i.p) i.p = ''; }));   // los precios que puso Claude pasan a ser de referencia; los tuyos se quedan
+  cs.forEach(c => {
+    if (c.id === 'cim') { const k = c.it.findIndex(i => i.m === 'Concreto pobre (solado)' && i.u === 'm³'); if (k >= 0) c.it.splice(k, 1); }   // el solado queda en el cemento, la arena y la grava de las vigas
+    PL_CONCRETO.forEach(([viejo, id, ar, gr]) => {
+      const ce = b(id); if (!ce || !PL_BASE.find(x => x.id === c.id && x.it.includes(ce))) return;
+      let k = c.it.findIndex(i => i.m === viejo && i.u === 'm³' && (i.id === id || !c.it.some(x => x.id === id && x !== i)));
+      if (k >= 0) { const i = c.it[k]; Object.assign(i, { m: ce.m, u: ce.u, q: ce.q, d: ce.d, p: i.p !== '' && +i.p < 200000 ? i.p : '' }); if (ce.s) i.s = ce.s; }
+      else k = c.it.findIndex(i => i.id === id && i.m === ce.m); if (k < 0) return;
+      const add = [ar, gr].map(b).filter(x => x && !c.it.some(y => y.id === x.id));
+      c.it.splice(k + 1, 0, ...add.map(x => nuevo(x, '')));
+    });
+    c.it.forEach(i => { if (i.r === '' && PL_REF[i.id] && (!plBaseDe(i) || plBaseDe(i).id === i.id)) i.r = PL_REF[i.id]; });
   });
   return cs;
 }
@@ -664,14 +693,14 @@ const plAdm = () => !!(S.yo && S.yo.admin) && !window.__OFF;
 const plNum = v => v === '' || v == null || !isFinite(+v) ? '' : +v;
 const plSafe = s => String(s ?? '').replace(/[^\w-]/g, '');
 function plDesdeFilas(rows) {   // filas de la hoja → conceptos; sin filas, la lista sacada de los planos (sin precios)
-  if (!Array.isArray(rows) || !rows.length) return PL_BASE.map(c => ({ id: c.id, n: c.n, ic: c.ic, mo: '', it: c.it.map(i => Object.assign({}, i, { p: '' })) }));
+  if (!Array.isArray(rows) || !rows.length) return PL_BASE.map(c => ({ id: c.id, n: c.n, ic: c.ic, mo: '', it: c.it.map(i => Object.assign({}, i, { p: '', r: PL_REF[i.id] || '' })) }));
   const cs = [], por = {};
   rows.slice().sort((a, b) => (+a.Orden || 0) - (+b.Orden || 0)).forEach(r => {
     if (r.Tipo === 'Version') return;
     const g = plSafe(r.Grupo) || 'otros'; let c = por[g];
     if (!c) { const b = PL_BASE.find(x => x.id === g), v = plSecc(g); c = por[g] = { id: g, n: trim(r.Concepto) || (b ? b.n : v ? v[1] : 'Otros'), ic: b ? b.ic : v ? v[2] : '🧱', mo: '', it: [] }; cs.push(c); }
     if (r.Tipo === 'ManoObra') c.mo = plNum(r.Precio);
-    else c.it.push({ id: plSafe(r.id) || 'n' + Math.random().toString(36).slice(2, 9), m: String(r.Material ?? ''), u: String(r.Unidad ?? ''), q: plNum(r.Cantidad), p: plNum(r.Precio), d: String(r.Detalle ?? ''), s: String(r.Seccion ?? '') });
+    else c.it.push({ id: plSafe(r.id) || 'n' + Math.random().toString(36).slice(2, 9), m: String(r.Material ?? ''), u: String(r.Unidad ?? ''), q: plNum(r.Cantidad), p: plNum(r.Precio), r: plNum(r.PrecioRef), d: String(r.Detalle ?? ''), s: String(r.Seccion ?? '') });
   });
   return cs;
 }
@@ -697,19 +726,23 @@ function plJuntar(cs) {   // los conceptos de PL_JUNTOS guardados por separado p
 function plFilas() {
   const out = []; let o = 0;
   plS.forEach(c => {
-    c.it.forEach(i => out.push({ id: i.id, Grupo: c.id, Concepto: c.n, Tipo: 'Material', Material: i.m, Unidad: i.u, Cantidad: i.q, Precio: i.p, Detalle: i.d, Seccion: i.s || '', Orden: ++o }));
+    c.it.forEach(i => out.push({ id: i.id, Grupo: c.id, Concepto: c.n, Tipo: 'Material', Material: i.m, Unidad: i.u, Cantidad: i.q, Precio: i.p, PrecioRef: i.r ?? '', Detalle: i.d, Seccion: i.s || '', Orden: ++o }));
     out.push({ id: c.id + '-mo', Grupo: c.id, Concepto: c.n, Tipo: 'ManoObra', Material: 'Mano de obra', Unidad: 'global', Cantidad: 1, Precio: c.mo, Detalle: '', Orden: ++o });
   });
   out.push({ id: '_v', Grupo: '_v', Concepto: '', Tipo: 'Version', Material: 'Versión de la lista', Unidad: '', Cantidad: PL_VER, Precio: '', Detalle: '', Orden: ++o });
   return out;
 }
-const plSubI = i => (+i.q || 0) * (+i.p || 0);
+const plPU = i => i.p !== '' ? i.p : (i.r ?? '');   // tu precio; si no lo has puesto, el de referencia
+const plSubI = i => (+i.q || 0) * (+plPU(i) || 0);
+const plSubR = i => (+i.q || 0) * (+i.r || 0);
 const plMat = c => c.it.reduce((s, i) => s + plSubI(i), 0);
+const plRefC = c => c.it.reduce((s, i) => s + plSubR(i), 0);
 const plSubC = c => plMat(c) + (+c.mo || 0);
 function plTot(cs) {
-  let mat = 0, mo = 0, con = 0, n = 0;
-  cs.forEach(c => { mat += plMat(c); mo += +c.mo || 0; n += c.it.length + 1; con += c.it.filter(i => i.p !== '').length + (c.mo !== '' ? 1 : 0); });
-  return { mat, mo, tot: mat + mo, con, n };
+  let mat = 0, ref = 0, mo = 0, con = 0, n = 0, tuyo = 0, nm = 0;
+  cs.forEach(c => { mat += plMat(c); ref += plRefC(c); mo += +c.mo || 0; n += c.it.length + 1; nm += c.it.length; tuyo += c.it.filter(i => i.p !== '').length;
+    con += c.it.filter(i => plPU(i) !== '').length + (c.mo !== '' ? 1 : 0); });
+  return { mat, ref, mo, tot: mat + mo, rtot: ref + mo, con, n, tuyo, nm };
 }
 const plCantTxt = q => q === '' ? '' : (+q).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 function plCant(t) {   // '5.250' → 5250 · '2,5' o '2.5' → 2.5
@@ -719,7 +752,7 @@ function plCant(t) {   // '5.250' → 5250 · '2,5' o '2.5' → 2.5
 }
 function plCargar() {   // el borrador del aparato (si quedó algo sin guardar) o lo que hay en la hoja
   let b = null; try { b = JSON.parse(ls.get(PL_LS)); } catch (e) {}
-  const dia = (cs, v) => v >= PL_VER ? cs : plAlDia(cs);   // la versión 2 (una casa, farol) se aplica una sola vez a lo guardado
+  const dia = (cs, v) => v >= PL_VER ? cs : plAl3(v < 2 ? plAlDia(cs) : cs);   // la versión 2 (una casa, farol) y la 3 (concreto en bultos) se aplican una sola vez a lo guardado
   if (plAdm() && b && b.u === S.yo.correo && Array.isArray(b.cs)) { plS = dia(plMigrar(b.cs), +b.v || 1); plCambios = true; }
   else { const rows = S.d && S.d[PL_HOJA], v = Array.isArray(rows) && rows.length ? +((rows.find(r => r.Tipo === 'Version') || {}).Cantidad) || 1 : PL_VER;
     plS = dia(plMigrar(plDesdeFilas(rows)), v); plCambios = false; }
@@ -730,7 +763,7 @@ function tarjetaPresupuesto() {
   if (!plS || !plCambios) plCargar();
   const t = plTot(plS);
   return `<div class="card pl-card" id="pl-card" style="margin-top:10px"><span style="font-size:22px">💰</span>
-    <div class="t"><div class="lbl">Presupuesto de la obra</div>${t.tot ? `<div class="pl-v">${money(t.tot)}</div><div class="s">${t.con} de ${t.n} valores puestos${plCambios ? ' · sin guardar' : ''}</div>`
+    <div class="t"><div class="lbl">Presupuesto de la obra</div>${t.tot ? `<div class="pl-v">${money(t.tot)}</div><div class="s">Referencia ${money(t.rtot)} · ${t.tuyo} de ${t.nm} con tu precio${plCambios ? ' · sin guardar' : ''}</div>`
       : `<div class="s">${t.n - plS.length} materiales sacados de los planos · faltan los precios</div>`}</div>
     <button type="button" class="btn ghost" onclick="abrirPresupuesto()">👁 Ver</button></div>`;
 }
@@ -747,17 +780,28 @@ function abrirPresupuesto() {
 }
 function plPintar() {
   const w = document.getElementById('pl-w'); if (!w) return;
-  w.innerHTML = plResumen() + `<div class="note">📐 Cantidades para <b>una casa</b>, sacadas de los planos. Lo que sirve a las dos (pozo séptico, agua lluvia, BBQ, piscina, jardín y sendero) va completo y dice 🤝 Compartido. Toca 🧮 para ver la cuenta y revísalas con el maestro antes de comprar.</div>`
+  w.innerHTML = plResumen() + `<div class="note">📐 Cantidades para <b>una casa</b>, sacadas de los planos. Lo que sirve a las dos (pozo séptico, agua lluvia, BBQ, piscina, jardín y sendero) va completo y dice 🤝 Compartido. Toca 🧮 para ver la cuenta y revísalas con el maestro antes de comprar.</div>
+    <div class="note">🏷️ La <b>referencia</b> es el precio que encontré en tiendas de Armenia. Escribe en cada material <b>tu precio</b> (el que consigas): donde no lo pongas, el presupuesto usa la referencia.</div>`
     + plS.map(plConcepto).join('');
 }
+const plPct = t => t.nm ? Math.round(t.tuyo / t.nm * 100) : 0;
+const plDifTxt = (a, b) => { if (!b) return ''; const d = a - b, pc = Math.round(d / b * 100); return (d > 0 ? '+' : d < 0 ? '−' : '') + money(Math.abs(d)) + (pc ? ` (${pc > 0 ? '+' : '−'}${Math.abs(pc)} %)` : ''); };
 function plResumen() {
-  const t = plTot(plS), pc = t.n ? Math.round(t.con / t.n * 100) : 0;
-  return `<div class="card hero pl-hero"><div class="lbl">Costo estimado de la obra</div><div class="big" id="pl-tot">${money(t.tot)}</div>
+  const t = plTot(plS), pc = plPct(t);
+  return `<div class="card hero pl-hero"><div class="lbl">Tu presupuesto de la obra</div><div class="big" id="pl-tot">${money(t.tot)}</div>
     <div class="oh-tiles"><div><span>🧱 Materiales</span><b id="pl-mat">${money(t.mat)}</b></div><div><span>👷 Mano de obra</span><b id="pl-mo">${money(t.mo)}</b></div></div>
+    <div class="pl-cmp"><div><span>🏷️ Presupuesto de referencia</span><b id="pl-rtot">${money(t.rtot)}</b></div><div><span>↕️ Diferencia</span><b id="pl-dif">${plDifTxt(t.tot, t.rtot) || '—'}</b></div></div>
     <div class="oh-bar"><i id="pl-bar" style="width:${pc}%"></i></div>
-    <div class="oh-pct"><span id="pl-con">${t.con} de ${t.n} valores puestos</span><span id="pl-pc">${pc}%</span></div></div>`;
+    <div class="oh-pct"><span id="pl-con">${t.tuyo} de ${t.nm} materiales con tu precio</span><span id="pl-pc">${pc}%</span></div></div>`;
 }
-const plCuenta = c => { const sin = c.it.filter(i => i.p === '').length; return `${c.it.length && c.it.every(plComp) ? '🤝 Compartido · ' : ''}${c.it.length} ${c.it.length === 1 ? 'material' : 'materiales'}${sin ? ` · ${sin} sin precio` : ' · con precios'}`; };
+const plCuenta = c => { const sin = c.it.filter(i => plPU(i) === '').length, tu = c.it.filter(i => i.p !== '').length;
+  return `${c.it.length && c.it.every(plComp) ? '🤝 Compartido · ' : ''}${c.it.length} ${c.it.length === 1 ? 'material' : 'materiales'} · ${tu} con tu precio${sin ? ` · ${sin} sin precio` : ''}`; };
+const plAmt = i => plPU(i) === '' ? ['sin precio', ' no'] : [money(plSubI(i)), i.p === '' ? ' rf' : ''];
+function plRefTxt(i) {   // referencia del material y cuánto se aleja tu precio
+  if (i.r === '' || i.r == null) return '';
+  const d = i.p === '' || !+i.r ? '' : Math.round((i.p - i.r) / i.r * 100);
+  return `🏷️ Referencia ${money(i.r)} / ${esc(i.u)}${d === '' ? (i.p === '' ? ' · se usa mientras no pongas el tuyo' : '') : ` · <b class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">tu precio ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} %</b>`}`;
+}
 function plConcepto(c) {
   const on = plAb.has(c.id);
   return `<div class="card pl-c${on ? ' on' : ''}" id="pl-c-${c.id}"><button type="button" class="pl-ch" onclick="plAbrir('${c.id}')" aria-expanded="${on}">
@@ -769,7 +813,7 @@ function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (panta
   const adm = plAdm(), dis = adm ? '' : ' disabled', partes = c.it.some(i => i.s); let ant = null;
   return c.it.map(i => {
     const sec = partes && i.s !== ant ? `<div class="pl-sec">${esc(i.s || 'Otros')}</div>` : ''; ant = i.s;
-    const hd = `<span class="pl-n">${esc(i.m)}</span><b class="amt${i.p === '' ? ' no' : ''}" id="pl-s-${i.id}">${i.p === '' ? 'sin precio' : money(plSubI(i))}</b>`;
+    const [at, ac] = plAmt(i), hd = `<span class="pl-n">${esc(i.m)}</span><b class="amt${ac}" id="pl-s-${i.id}">${at}</b>`;
     const pr = 12 + Math.ceil(String(i.u).length * 6.6);
     return sec + `<div class="pl-it">${adm ? `<button type="button" class="pl-hd" onclick="plHoja('${c.id}','${i.id}')" aria-label="Editar ${esc(i.m)}">${hd}</button>` : `<div class="pl-hd">${hd}</div>`}
       ${i.d || plComp(i) ? `<div class="pl-d">${plComp(i) ? '<span class="pl-com">🤝 Compartido</span>' : ''}${esc(i.d)}</div>` : ''}
@@ -778,10 +822,11 @@ function plCuerpo(c) {   // solo se arma cuando el concepto está abierto (panta
       <div class="pl-in"><label class="pl-q"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(plCantTxt(i.q))}" style="padding-right:${pr}px"
           oninput="plQ(this,'${c.id}','${i.id}')" aria-label="Cantidad de ${esc(i.m)}"${dis}><span>${esc(i.u)}</span></label>
         <span class="pl-x" aria-hidden="true">×</span>
-        ${campoPesos('pl-p-' + i.id, 'p', i.p, `placeholder="${adm ? 'Precio' : 'Sin precio'}" oninput="plP(this,'${c.id}','${i.id}')" aria-label="Precio por ${esc(i.u)} de ${esc(i.m)}"${dis}`)}</div></div>`;
+        ${campoPesos('pl-p-' + i.id, 'p', i.p, `placeholder="${adm ? 'Tu precio' : 'Sin tu precio'}" oninput="plP(this,'${c.id}','${i.id}')" aria-label="Tu precio por ${esc(i.u)} de ${esc(i.m)}"${dis}`)}</div>
+      <div class="pl-rf" id="pl-r-${i.id}"${i.r === '' || i.r == null ? ' hidden' : ''}>${plRefTxt(i)}</div></div>`;
   }).join('') + `<div class="pl-mo"><div class="pl-hd"><span class="pl-n">👷 Mano de obra</span><b class="amt${c.mo === '' ? ' no' : ''}" id="pl-ms-${c.id}">${c.mo === '' ? 'sin valor' : money(c.mo)}</b></div>
       ${campoPesos('pl-mo-' + c.id, 'mo', c.mo, `placeholder="${adm ? 'Valor de la mano de obra' : 'Sin valor'}" oninput="plMo(this,'${c.id}')" aria-label="Mano de obra de ${esc(c.n)}"${dis}`)}</div>
-    <div class="pl-cf"><span>Materiales <b id="pl-cm-${c.id}">${money(plMat(c))}</b></span><span class="sp"></span>${adm ? `<button type="button" class="btn" onclick="plHoja('${c.id}')">+ Nuevo</button>` : ''}</div>`;
+    <div class="pl-cf"><span>Materiales <b id="pl-cm-${c.id}">${money(plMat(c))}</b> · Ref. <b id="pl-cr-${c.id}">${money(plRefC(c))}</b></span><span class="sp"></span>${adm ? `<button type="button" class="btn" onclick="plHoja('${c.id}')">+ Nuevo</button>` : ''}</div>`;
 }
 function plAbrir(cid) {
   const c = plS.find(x => x.id === cid), el = document.getElementById('pl-c-' + cid); if (!c || !el) return;
@@ -802,10 +847,12 @@ function plMo(el, cid) { if (!plAdm()) return; const c = plS.find(x => x.id === 
   const m = document.getElementById('pl-ms-' + cid); if (m) { m.textContent = c.mo === '' ? 'sin valor' : money(c.mo); m.classList.toggle('no', c.mo === ''); } plVer(c); }
 function plVer(c, i) {   // actualiza sumas sin volver a pintar (el cursor no salta)
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
-  if (i) { const e = document.getElementById('pl-s-' + i.id); if (e) { e.textContent = i.p === '' ? 'sin precio' : money(plSubI(i)); e.classList.toggle('no', i.p === ''); } }
-  set('pl-cs-' + c.id, money(plSubC(c))); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cn-' + c.id, plCuenta(c));
-  const t = plTot(plS), pc = t.n ? Math.round(t.con / t.n * 100) : 0;
-  set('pl-tot', money(t.tot)); set('pl-mat', money(t.mat)); set('pl-mo', money(t.mo)); set('pl-con', `${t.con} de ${t.n} valores puestos`); set('pl-pc', pc + '%');
+  if (i) { const e = document.getElementById('pl-s-' + i.id), [at, ac] = plAmt(i); if (e) { e.textContent = at; e.classList.toggle('no', ac === ' no'); e.classList.toggle('rf', ac === ' rf'); }
+    const r = document.getElementById('pl-r-' + i.id); if (r) r.innerHTML = plRefTxt(i); }
+  set('pl-cs-' + c.id, money(plSubC(c))); set('pl-cm-' + c.id, money(plMat(c))); set('pl-cr-' + c.id, money(plRefC(c))); set('pl-cn-' + c.id, plCuenta(c));
+  const t = plTot(plS), pc = plPct(t);
+  set('pl-tot', money(t.tot)); set('pl-mat', money(t.mat)); set('pl-mo', money(t.mo)); set('pl-rtot', money(t.rtot)); set('pl-dif', plDifTxt(t.tot, t.rtot) || '—');
+  set('pl-con', `${t.tuyo} de ${t.nm} materiales con tu precio`); set('pl-pc', pc + '%');
   const b = document.getElementById('pl-bar'); if (b) b.style.width = pc + '%';
   plMarcar();
 }
@@ -841,7 +888,8 @@ function plHoja(cid, iid) {
     <label for="pl-f-m">Material</label><input id="pl-f-m" maxlength="140" autocomplete="off" value="${esc(i ? i.m : '')}" placeholder="Ej: Cemento gris 50 kg">
     <div class="pl-2"><div><label for="pl-f-q">Cantidad</label><input id="pl-f-q" inputmode="decimal" autocomplete="off" value="${esc(i ? plCantTxt(i.q) : '')}"></div>
       <div><label for="pl-f-u">Unidad</label><input id="pl-f-u" maxlength="16" autocomplete="off" value="${esc(i ? i.u : 'und')}" placeholder="und, m², bulto…"></div></div>
-    <label for="pl-f-p">Precio por unidad</label>${campoPesos('pl-f-p', 'p', i ? i.p : '', 'placeholder="Opcional"')}
+    <div class="pl-2"><div><label for="pl-f-p">Tu precio</label>${campoPesos('pl-f-p', 'p', i ? i.p : '', 'placeholder="Opcional"')}</div>
+      <div><label for="pl-f-r">Referencia</label>${campoPesos('pl-f-r', 'r', i ? i.r : '', 'placeholder="Opcional"')}</div></div>
     ${plPartes(c).length ? `<label for="pl-f-s">Parte</label><select id="pl-f-s">${plPartes(c).map(x => `<option${x === (i ? i.s : plPartes(c).slice(-1)[0]) ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
     <label for="pl-f-d">Detalle</label><input id="pl-f-d" maxlength="200" autocomplete="off" value="${esc(i ? i.d : '')}" placeholder="Opcional">
     <div class="bar" style="margin-top:16px">${i ? `<button type="button" class="btn red" id="pl-f-del" onclick="plBorrar(this,'${c.id}','${i.id}')">🗑 Borrar</button>` : ''}<span class="sp"></span>
@@ -858,14 +906,14 @@ function plRepintarC(c) {
 }
 async function plOk(btn, cid, iid) {
   const v = id => document.getElementById(id).value.trim();
-  const m = v('pl-f-m'), q = plCant(v('pl-f-q')), u = v('pl-f-u'), p = aNum(v('pl-f-p')), d = v('pl-f-d');
+  const m = v('pl-f-m'), q = plCant(v('pl-f-q')), u = v('pl-f-u'), p = aNum(v('pl-f-p')), r = aNum(v('pl-f-r')), d = v('pl-f-d');
   if (!m) return toast('Falta: material'); if (q === '') return toast('Falta: cantidad'); if (!u) return toast('Falta: unidad');
-  if (p !== '' && p < 0) return toast('El precio no puede ser negativo');
+  if ((p !== '' && p < 0) || (r !== '' && r < 0)) return toast('El precio no puede ser negativo');
   const [c, i] = plItem(cid, iid); if (!c) return;
   const sel = document.getElementById('pl-f-s'), sp = sel ? sel.value : '';
   let it = i;
-  if (i) { Object.assign(i, { m, q, u, p, d }); if (sel && i.s !== sp) { c.it = c.it.filter(x => x !== i); i.s = sp; } else it = null; }
-  else it = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), m, q, u, p, d, s: sp };
+  if (i) { Object.assign(i, { m, q, u, p, r, d }); if (sel && i.s !== sp) { c.it = c.it.filter(x => x !== i); i.s = sp; } else it = null; }
+  else it = { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), m, q, u, p, r, d, s: sp };
   if (it) { let k = -1; c.it.forEach((x, j) => { if (x.s === sp) k = j; }); c.it.splice(k < 0 ? c.it.length : k + 1, 0, it); }
   btn.disabled = true; btn.textContent = '⏳ Guardando…'; const del = document.getElementById('pl-f-del'); if (del) del.disabled = true;
   plRepintarC(c);
@@ -1103,7 +1151,7 @@ const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${
 /* ---------- pantallas ---------- */
 // Lote: portada liviana (foto del 3D) y el modelo 3D solo cuando se toca "Ver en 3D", en pantalla completa.
 // En el iPhone el 3D gasta mucha memoria: así nunca carga solo (ni al abrir la app, ni después de que Safari recargue la página).
-const L3D = 'https://apps-jb.github.io/lumina/lote/?v=34';
+const L3D = 'https://apps-jb.github.io/lumina/lote/?v=36';
 const lote = () => `<div id="lote-fr" style="position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100dvh - 300px);min-height:230px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#0d0a18">
     <img src="${BASE_L}portada.jpg?v=3" alt="Casas gemelas vistas desde arriba" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">
     <div style="position:absolute;left:0;right:0;bottom:0;padding:28px 12px 12px;background:linear-gradient(rgba(13,10,24,0),rgba(13,10,24,.86));display:flex;align-items:flex-end;gap:10px">
@@ -1139,7 +1187,16 @@ function ampliar3D() {
 const LAMINAS = ['Implantación general', 'Planta primer piso', 'Planta segundo piso', 'Fachada frontal', 'Fachadas laterales exteriores',
   'Fachadas laterales del patio', 'Fachada posterior', 'Estructura metálica', 'Aguas y electricidad'];
 let zp = 100, lam = 1;
-function zoomPlanos(d) { zp = Math.max(100, Math.min(300, zp + d)); const i = document.getElementById('pl-img'); if (i) i.style.width = zp + '%'; }
+// zoom que se queda en el punto que miras: con ＋/− el centro de la pantalla; con dos dedos, el punto entre los dedos
+function zoomPlanosA(z, cx, cy) {
+  const i = document.getElementById('pl-img'), sc = document.getElementById('pl-sc'); if (!i || !sc) return;
+  const nz = Math.max(100, Math.min(400, z)), k = nz / zp; if (Math.abs(k - 1) < 1e-3) return;
+  const b = sc.getBoundingClientRect(), px = cx == null ? b.width / 2 : cx - b.left, py = cy == null ? b.height / 2 : cy - b.top;
+  const x = sc.scrollLeft + px, y = sc.scrollTop + py;
+  zp = nz; i.style.width = zp + '%';
+  sc.scrollLeft = x * k - px; sc.scrollTop = y * k - py;
+}
+function zoomPlanos(d) { zoomPlanosA(zp + d); }
 function irLamina(d) {
   lam = Math.min(LAMINAS.length, Math.max(1, lam + d)); zp = 100;
   const i = document.getElementById('pl-img'), sc = document.getElementById('pl-sc'); if (!i) return;
@@ -1159,10 +1216,19 @@ function verPlanos() {
       <button type="button" id="pl-s" class="btn ghost" onclick="irLamina(1)" style="min-height:38px;padding:0 12px">›</button></div>`,
     `<button type="button" class="btn ghost" onclick="zoomPlanos(-50)" style="min-height:40px;padding:0 12px">−</button><button type="button" class="btn ghost" onclick="zoomPlanos(50)" style="min-height:40px;padding:0 12px">＋</button><button type="button" class="btn" onclick="compartirPlanos(this)" style="min-height:40px">📤</button>`);
   // deslizar a los lados cambia de lámina (solo sin zoom, para no pelear con el desplazamiento)
-  const sc = document.getElementById('pl-sc'); let x0 = null, y0 = 0;
-  sc.addEventListener('touchstart', e => { if (zp === 100 && e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
-  sc.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) irLamina(dx < 0 ? 1 : -1); }, { passive: true });
+  const sc = document.getElementById('pl-sc'); let x0 = null, y0 = 0, pin = null;
+  sc.style.touchAction = 'pan-x pan-y';   // el pellizco lo maneja la app, para que acerque donde están los dedos
+  const md = (a, b) => [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)];
+  sc.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { const [cx, cy, d] = md(e.touches[0], e.touches[1]); pin = { d, z: zp }; x0 = null; return; }
+    if (zp === 100 && e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
+  sc.addEventListener('touchmove', e => { if (!pin || e.touches.length !== 2) return; e.preventDefault();
+    const [cx, cy, d] = md(e.touches[0], e.touches[1]); zoomPlanosA(pin.z * d / pin.d, cx, cy); }, { passive: false });
+  sc.addEventListener('touchend', e => {
+    if (e.touches.length < 2) pin = null;
+    const t = e.changedTouches[0];
+    if (x0 !== null) { const dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) irLamina(dx < 0 ? 1 : -1); } }, { passive: true });
 }
 async function compartirPlanos(btn) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Preparando…';
