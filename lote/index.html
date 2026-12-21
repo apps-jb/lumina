@@ -1317,19 +1317,30 @@ function updateWalk(dt) {
 }
 
 /* ---------- entrada: puntero, rueda, teclado ---------- */
-const ptrs = new Map(); let lastPinch = 0;
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); hideHint(); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; lastPinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+const ptrs = new Map(); let lastPinch = 0, pinchP = null;
+/* ZOOM HACIA DONDE APUNTAS: el punto bajo los dedos (o el cursor) se queda quieto en la pantalla mientras te acercas,
+   y la vista queda girando alrededor de ese punto. */
+const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _hit = new THREE.Vector3();
+function rayDe(cx, cy) { const b = canvas.getBoundingClientRect(); _ndc.set((cx - b.left) / b.width * 2 - 1, -((cy - b.top) / b.height) * 2 + 1); _ray.setFromCamera(_ndc, camera); return _ray; }
+function sueloEn(cx, cy) { const r = rayDe(cx, cy); return r.ray.intersectPlane(_pl, _hit) && _hit.distanceTo(camera.position) < 400 ? _hit.clone() : null; }
+function zoomHacia(f, P) {
+  const r = Math.max(7, Math.min(110, S.r * f)); f = r / S.r; if (Math.abs(f - 1) < 1e-4) return;
+  if (P) { S.t.sub(P).multiplyScalar(f).add(P); S.t.y = Math.max(-3, S.t.y); }
+  S.r = r; userZoom = true;
+}
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); hideHint();
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; lastPinch = Math.hypot(a.x - b.x, a.y - b.y); pinchP = mode === 'orbit' ? sueloEn((a.x + b.x) / 2, (a.y + b.y) / 2) : null; } });
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (mode === 'walk') { P.yaw -= dx * .005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * .004)); return; }
   if (mode === 'paseo') { paseo.yaw -= dx * .005; paseo.pitch = Math.max(-1, Math.min(1, paseo.pitch - dy * .004)); return; }
   tween = null;
   if (ptrs.size === 1) { S.th -= dx * .006; S.ph = Math.max(.04, Math.min(1.62, S.ph - dy * .005)); }
-  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastPinch) { S.r = Math.max(7, Math.min(110, S.r * lastPinch / d)); userZoom = true; } lastPinch = d; }
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastPinch && d) zoomHacia(lastPinch / d, pinchP); lastPinch = d; }
 });
-const up = e => { ptrs.delete(e.pointerId); lastPinch = 0; };
+const up = e => { ptrs.delete(e.pointerId); lastPinch = 0; if (ptrs.size < 2) pinchP = null; };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-canvas.addEventListener('wheel', e => { if (mode !== 'orbit') return; e.preventDefault(); tween = null; S.r = Math.max(7, Math.min(110, S.r * Math.exp(e.deltaY * .001))); userZoom = true; hideHint(); }, { passive: false });
+canvas.addEventListener('wheel', e => { if (mode !== 'orbit') return; e.preventDefault(); tween = null; zoomHacia(Math.exp(e.deltaY * .001), sueloEn(e.clientX, e.clientY)); hideHint(); }, { passive: false });
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (mode === 'walk' && e.key === 'Escape') goView('frontal'); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 (function joystick() {
@@ -1363,7 +1374,7 @@ setTimeout(hideHint, 7000);
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; if (mode === 'walk') camera.fov = walkFov(); camera.updateProjectionMatrix();
   if (mode === 'orbit' && !userZoom && !tween) S.r = fitR(VIEWS[current] || VIEWS.frontal);
-  if (tween) tween.to.r = fitR(VIEWS[current]);
+  if (tween && !userZoom) tween.to.r = fitR(VIEWS[current]);
 }
 addEventListener('resize', resize); resize(); Object.assign(S, stateOf('frontal')); setActive('frontal');
 

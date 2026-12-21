@@ -420,7 +420,7 @@ const kpi = (ic, l, v, cls, extra) => `<div class="card kpi"><span class="ic">${
 /* ---------- pantallas ---------- */
 // Lote: portada liviana (foto del 3D) y el modelo 3D solo cuando se toca "Ver en 3D", en pantalla completa.
 // En el iPhone el 3D gasta mucha memoria: así nunca carga solo (ni al abrir la app, ni después de que Safari recargue la página).
-const L3D = 'https://apps-jb.github.io/lumina/lote/?v=35';
+const L3D = 'https://apps-jb.github.io/lumina/lote/?v=36';
 const lote = () => `<div id="lote-fr" style="position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100dvh - 300px);min-height:230px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#0d0a18">
     <img src="${BASE_L}portada.jpg?v=3" alt="Casas gemelas vistas desde arriba" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">
     <div style="position:absolute;left:0;right:0;bottom:0;padding:28px 12px 12px;background:linear-gradient(rgba(13,10,24,0),rgba(13,10,24,.86));display:flex;align-items:flex-end;gap:10px">
@@ -456,7 +456,16 @@ function ampliar3D() {
 const LAMINAS = ['Implantación general', 'Planta primer piso', 'Planta segundo piso', 'Fachada frontal', 'Fachadas laterales exteriores',
   'Fachadas laterales del patio', 'Fachada posterior', 'Estructura metálica', 'Aguas y electricidad'];
 let zp = 100, lam = 1;
-function zoomPlanos(d) { zp = Math.max(100, Math.min(300, zp + d)); const i = document.getElementById('pl-img'); if (i) i.style.width = zp + '%'; }
+// zoom que se queda en el punto que miras: con ＋/− el centro de la pantalla; con dos dedos, el punto entre los dedos
+function zoomPlanosA(z, cx, cy) {
+  const i = document.getElementById('pl-img'), sc = document.getElementById('pl-sc'); if (!i || !sc) return;
+  const nz = Math.max(100, Math.min(400, z)), k = nz / zp; if (Math.abs(k - 1) < 1e-3) return;
+  const b = sc.getBoundingClientRect(), px = cx == null ? b.width / 2 : cx - b.left, py = cy == null ? b.height / 2 : cy - b.top;
+  const x = sc.scrollLeft + px, y = sc.scrollTop + py;
+  zp = nz; i.style.width = zp + '%';
+  sc.scrollLeft = x * k - px; sc.scrollTop = y * k - py;
+}
+function zoomPlanos(d) { zoomPlanosA(zp + d); }
 function irLamina(d) {
   lam = Math.min(LAMINAS.length, Math.max(1, lam + d)); zp = 100;
   const i = document.getElementById('pl-img'), sc = document.getElementById('pl-sc'); if (!i) return;
@@ -476,10 +485,19 @@ function verPlanos() {
       <button type="button" id="pl-s" class="btn ghost" onclick="irLamina(1)" style="min-height:38px;padding:0 12px">›</button></div>`,
     `<button type="button" class="btn ghost" onclick="zoomPlanos(-50)" style="min-height:40px;padding:0 12px">−</button><button type="button" class="btn ghost" onclick="zoomPlanos(50)" style="min-height:40px;padding:0 12px">＋</button><button type="button" class="btn" onclick="compartirPlanos(this)" style="min-height:40px">📤</button>`);
   // deslizar a los lados cambia de lámina (solo sin zoom, para no pelear con el desplazamiento)
-  const sc = document.getElementById('pl-sc'); let x0 = null, y0 = 0;
-  sc.addEventListener('touchstart', e => { if (zp === 100 && e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
-  sc.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) irLamina(dx < 0 ? 1 : -1); }, { passive: true });
+  const sc = document.getElementById('pl-sc'); let x0 = null, y0 = 0, pin = null;
+  sc.style.touchAction = 'pan-x pan-y';   // el pellizco lo maneja la app, para que acerque donde están los dedos
+  const md = (a, b) => [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)];
+  sc.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { const [cx, cy, d] = md(e.touches[0], e.touches[1]); pin = { d, z: zp }; x0 = null; return; }
+    if (zp === 100 && e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
+  sc.addEventListener('touchmove', e => { if (!pin || e.touches.length !== 2) return; e.preventDefault();
+    const [cx, cy, d] = md(e.touches[0], e.touches[1]); zoomPlanosA(pin.z * d / pin.d, cx, cy); }, { passive: false });
+  sc.addEventListener('touchend', e => {
+    if (e.touches.length < 2) pin = null;
+    const t = e.changedTouches[0];
+    if (x0 !== null) { const dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) irLamina(dx < 0 ? 1 : -1); } }, { passive: true });
 }
 async function compartirPlanos(btn) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Preparando…';
