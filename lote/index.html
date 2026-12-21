@@ -352,6 +352,7 @@ function buildBack() {
   for (let i = 0; i < 6; i++) { clumps.push([-13 - R(0, 10), 38 + i * 3.4 + R(-1, 1)]); clumps.push([36 + R(0, 10), 38 + i * 3.4 + R(-1, 1)]); }
   for (let i = 0; i < 9; i++) { const x = -20 + i * 7.5 + R(-2, 2); if (Math.abs(x - 3.5) < 4) continue; clumps.push([x, rioZ(x) - 4 - R(0, 3)]); }   // orilla de acá
   for (let i = 0; i < 12; i++) { const x = -24 + i * 6.4 + R(-2, 2); clumps.push([x, rioZ(x) + 5 + R(0, 14)]); }                                   // al otro lado
+  window.__clumps = clumps;
   const per = TEXK < 1 ? 20 : 30, N = clumps.length * per;
   const culm = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.15, 1, 6), sm(0x6c8c34, { roughness: .6 }), N);
   const tuft = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), sm(0x5d8c34, { roughness: 1, flatShading: true }), N * 3);
@@ -805,7 +806,7 @@ function billiard(x, z) {
     window.__guadual = kids.filter(o => o.isInstancedMesh && o.count > 400);   // culmos y follaje del guadual (no el sendero ni las piedras)
   };
   const mg = scene; // referencia mantenida
-  window.__mats = { mLeaf, mDark };
+  window.__mats = { mLeaf, mDark, crown, mesh, trunkMat };
 })();
 
 </script>
@@ -1224,6 +1225,56 @@ for (let i = _n0; i < scene.children.length; i++) scene.children[i].position.y +
 pavilion(); // Casa 1 = izquierda vista desde la calle
 parqueaderoYServicios();
 aguaLluvia();
+frutales();
+
+/* ===== FRUTALES EN EL GUADUAL: dentro de las matas casi no crecen (sombra y raíces), así que van en el borde del guadual
+   (lado del lote), en el claro del sendero y en los claros de la bajada. Especies que se dan en el Quindío y aguantan media sombra.
+   Liviano: una malla de copa y una de tronco por árbol, y TODAS las frutas en una sola malla repetida. ===== */
+function frutales() {
+  const { mLeaf, mDark, crown, mesh, trunkMat } = window.__mats || {};
+  if (!crown) return;
+  const fl = mLeaf.clone(), fd = mDark.clone(), ft = trunkMat.clone();     // materiales propios: el velo los aclara sin tocar los otros árboles
+  const TIPOS = {
+    aguacate:  { tr: 2.6, cy: 4.7, rx: 2.4, ry: 2.2, m: fd, n: 95, s: 1.6, fr: 0x3f5a1e, fs: .1,  fy: 1.35, nf: 16 },
+    guanabana: { tr: 1.8, cy: 3.4, rx: 1.7, ry: 1.5, m: fl, n: 65, s: 1.3, fr: 0x6f9a3a, fs: .15, fy: 1.45, nf: 9 },
+    naranja:   { tr: 1.1, cy: 2.5, rx: 1.55, ry: 1.4, m: fd, n: 65, s: 1.1, fr: 0xf08a1c, fs: .075, fy: 1, nf: 30 },
+    mandarina: { tr: 1.0, cy: 2.2, rx: 1.35, ry: 1.2, m: fd, n: 55, s: 1.0, fr: 0xf2700e, fs: .065, fy: .92, nf: 28 },
+    limon:     { tr: .9,  cy: 2.1, rx: 1.3, ry: 1.15, m: fl, n: 55, s: 1.0, fr: 0xd6d43c, fs: .06, fy: 1.2, nf: 26 },
+    guayaba:   { tr: 1.5, cy: 2.9, rx: 1.65, ry: 1.1, m: fl, n: 60, s: 1.15, fr: 0xdfe07c, fs: .065, fy: 1.1, nf: 22 },
+  };
+  const LUG = [   // [x, z, tipo]  borde del guadual · claro del sendero · claros de la bajada
+    [-8, 32.6, 'aguacate'], [10.5, 32.4, 'naranja'], [23.5, 32.6, 'guanabana'], [30, 32.4, 'mandarina'],
+    [0, 39.5, 'limon'], [7.2, 40.6, 'guayaba'], [.2, 45, 'mandarina'], [8.4, 46.6, 'aguacate'],
+    [14, 42.5, 'guanabana'], [20.5, 43.6, 'naranja'], [27, 42.2, 'aguacate'], [-7, 42.6, 'limon'],
+  ];
+  const cl = window.__clumps || [], borde = new THREE.Group(), claros = new THREE.Group();
+  const frB = [], frC = [], k = CEL ? .7 : 1;
+  for (let [x, z, t] of LUG) {
+    const T_ = TIPOS[t];
+    for (let it = 0; it < 6; it++) {   // si quedó encima de una mata de guadua, se corre hacia el claro más cercano
+      let near = null, dm = 1e9; for (const [cx, cz] of cl) { const d = Math.hypot(x - cx, z - cz); if (d < dm) { dm = d; near = [cx, cz]; } }
+      const need = 2.3 + T_.rx * .8; if (!near || dm >= need) break;
+      const dx = x - near[0], dz = z - near[1], L = Math.hypot(dx, dz) || 1; x += dx / L * (need - dm + .2); z += dz / L * (need - dm + .2);
+    }
+    const g = new THREE.Group(), y0 = terrainY(x, z); g.position.set(x, y0, z); g.rotation.y = R(0, Math.PI * 2);
+    const tr = mesh(new THREE.CylinderGeometry(.08 + T_.tr * .025, .13 + T_.tr * .04, T_.tr + T_.ry * .6, 7, 1), ft); tr.position.y = (T_.tr + T_.ry * .6) / 2; tr.rotation.z = R(-.06, .06); g.add(tr);
+    g.add(mesh(crown(new THREE.Vector3(0, T_.cy, 0), T_.rx, T_.ry, T_.rx, Math.round(T_.n * k), T_.s), T_.m));
+    const frutas = z < 34 ? frB : frC;
+    for (let i = 0; i < T_.nf; i++) {   // frutas colgando en el borde y debajo de la copa
+      const a = rnd() * Math.PI * 2, b = R(.85, 2.4), r = R(.78, .95);
+      frutas.push({ p: new THREE.Vector3(Math.sin(b) * Math.cos(a) * T_.rx * r, T_.cy + Math.cos(b) * T_.ry * r, Math.sin(b) * Math.sin(a) * T_.rx * r).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(g.position), s: T_.fs * R(.85, 1.15), fy: T_.fy, c: T_.fr });
+    }
+    (z < 34 ? borde : claros).add(g);
+  }
+  const fm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55 }), geo = new THREE.IcosahedronGeometry(1, 1), mm = new THREE.Matrix4(), col = new THREE.Color();
+  for (const [lista, grupo] of [[frB, borde], [frC, claros]]) {   // todas las frutas de cada grupo en una sola malla repetida
+    const fi = new THREE.InstancedMesh(geo, fm.clone(), lista.length);
+    lista.forEach((f, i) => { mm.compose(f.p, new THREE.Quaternion(), new THREE.Vector3(f.s, f.s * f.fy, f.s)); fi.setMatrixAt(i, mm); fi.setColorAt(i, col.set(f.c).convertSRGBToLinear()); });
+    fi.instanceMatrix.needsUpdate = true; if (fi.instanceColor) fi.instanceColor.needsUpdate = true; fi.castShadow = false; grupo.add(fi);
+  }
+  scene.add(borde, claros);
+  window.__frutales = { borde, claros, n: LUG.length, frutas: frB.length + frC.length };
+}
 
 /* ---------- cámara orbital con vistas predefinidas ---------- */
 const S = { t: new THREE.Vector3(11.5, 2.6, 12), r: 40, th: Math.PI, ph: 1.5, fov: 36 };
@@ -1236,6 +1287,7 @@ const VIEWS = {
   pozo:      { t: [11.5, -.4, 5.2], th: Math.PI + .55,     ph: .78,  fov: 38, w: 17, h: 15 },
   lluvia:    { t: [14.5, -.8, 23.5], th: Math.PI / 2 + .25,  ph: .74,  fov: 42, w: 24, h: 18 },
   sendero:   { t: [3.5, -4.2, 42], th: Math.PI,           ph: 1.0,  fov: 55, w: 12, h: 12, rmax: 18 },   // por el sendero en guadua hacia el riachuelo
+  frutales:  { t: [11, -3, 40.5], th: Math.PI + .15,      ph: .78,  fov: 50, w: 30, h: 18, rmax: 21 },   // frutales en los claros del guadual
 };
 let mode = 'orbit', current = 'frontal', userZoom = false, tween = null;
 function fitR(v) { const tv = Math.tan(v.fov * Math.PI / 360), asp = camera.aspect; return Math.max((v.w / 2) / (tv * asp), (v.h / 2) / tv, 8); }
@@ -1386,14 +1438,19 @@ const velo = (() => {
     (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => ms.add(x)); });
     for (const x of ms) { x.transparent = true; x.userData.op0 = x.opacity; } return { ms: [...ms], k: 1 }; };
   const guad = prep(window.__guadual || [], false);
+  const fru = window.__frutales || {}, fB = prep(fru.borde ? [fru.borde] : [], false), fC = prep(fru.claros ? [fru.claros] : [], false);   // frutales: materiales propios
   const arb = prep(scene.children.filter(o => o.isGroup && o.position.z > 19 && o.position.z < 30 && o !== window.__sub && o !== window.__lluvia), true);
   const aplica = (G, k) => { if (Math.abs(G.k - k) < .002) return; G.k = k; for (const x of G.ms) { x.opacity = x.userData.op0 * k; x.depthWrite = k > .98; } };
   return function (dt) {
     const c = camera.position, orb = mode === 'orbit';
     const tras = orb && (c.z > GUAD_Z - 2 || (Math.abs(c.x - 11.5) > 22 && c.z > LOT_Z + 2));   // detrás o a los lados del guadual
     const a = 1 - Math.min(1, dt * 5);
-    aplica(guad, tras ? guad.k * a + .14 * (1 - a) : guad.k * a + (1 - a));
+    const verFr = orb && current === 'frutales';   // en la vista Frutales el guadual se aclara para verlos
+    aplica(guad, tras || verFr ? guad.k * a + .14 * (1 - a) : guad.k * a + (1 - a));
     aplica(arb, orb && c.z > LOT_Z - 1 ? arb.k * a + .2 * (1 - a) : arb.k * a + (1 - a));
+    aplica(fB, tras ? fB.k * a + .14 * (1 - a) : fB.k * a + (1 - a));                                      // los del borde, igual que el guadual
+    const trasC = orb && (c.z > 48 || (Math.abs(c.x - 11.5) > 24 && c.z > GUAD_Z));                         // los de los claros, solo si la cámara queda más abajo que ellos
+    aplica(fC, trasC ? fC.k * a + .16 * (1 - a) : fC.k * a + (1 - a));
   };
 })();
 
@@ -1600,6 +1657,8 @@ bar.insertAdjacentHTML('beforeend', chip('lluvia', 'lluvia', 'Agua lluvia'));
 bar.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && b.dataset.id === 'lluvia') { e.stopPropagation(); setLluvia(!verLl); } }, true);
 const _sa4 = setActive; setActive = function (id) { _sa4(id); const b = bar.querySelector('[data-id="lluvia"]'); if (b) b.classList.toggle('on', verLl); };
 window.__api.setLluvia = setLluvia;
+ICON.frutales = '<path d="M12 21v-7"/><circle cx="12" cy="9" r="5.5"/><circle cx="10" cy="10" r=".9"/><circle cx="14.2" cy="8.2" r=".9"/>';
+bar.insertAdjacentHTML('beforeend', chip('frutales', 'frutales', 'Frutales'));
 
 </script>
 </body>
