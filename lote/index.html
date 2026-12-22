@@ -773,7 +773,7 @@ function billiard(x, z) {
     const gq = crown(new THREE.Vector3(0, .45 * s, 0), .7 * s, .5 * s, .7 * s, 26, .8 * s); const me = mesh(gq, mDark); me.position.set(x, 0, z); scene.add(me);
   };
   hedge = function (x0, z0, x1, z1, h = 1.1) {
-    box(x0, 0, z0, x1, h * .55, z1, sm(0x2b4a24, { roughness: 1 }));
+    box(x0, 0, z0, x1, h * .55, z1, mat.hedge2 || mat.hedge);
     const L_ = Math.hypot(x1 - x0, z1 - z0), horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0), n = Math.max(2, Math.round((horiz ? x1 - x0 : z1 - z0) / .55)), quads = [];
     for (let i = 0; i <= n; i++) for (let k = 0; k < 3; k++) { const t = i / n, px = x0 + (x1 - x0) * t + R(-.1, .1), pz = z0 + (z1 - z0) * t + R(-.1, .1); quads.push({ p: new THREE.Vector3(px, h * R(.35, .95), pz), q: rq(), w: .85, h: .85, n: v => new THREE.Vector3(R(-.3, .3), 1, R(-.3, .3)).normalize() }); }
     scene.add(mesh(mergeQuads(quads), mDark));
@@ -797,7 +797,7 @@ function billiard(x, z) {
   buildBack = function () {
     const before = scene.children.length; _buildBack(); const kids = scene.children.slice(before);
     for (const o of kids) {
-      if (o.isInstancedMesh && o.geometry.type === 'CylinderGeometry') o.material = new THREE.MeshStandardMaterial({ map: bambooTex, roughness: .55, envMapIntensity: .8 });
+      if (o.isInstancedMesh && o.geometry.type === 'CylinderGeometry') o.material = new THREE.MeshStandardMaterial({ map: bambooTex, roughness: .55, envMapIntensity: .8, color: new THREE.Color(0xa9b78c).convertSRGBToLinear() });   // guadua menos amarilla, como la real
       if (o.isInstancedMesh && o.geometry.type === 'IcosahedronGeometry') {
         const cl = []; for (let i = 0; i < 9; i++) cl.push({ p: new THREE.Vector3(R(-.8, .8), R(-.3, .5), R(-.8, .8)), q: rq(), w: 2.0, h: 2.0, n: () => new THREE.Vector3(0, 1, 0) });
         o.geometry = mergeQuads(cl); o.material = mBamboo; o.castShadow = true;
@@ -806,6 +806,16 @@ function billiard(x, z) {
     window.__guadual = kids.filter(o => o.isInstancedMesh && o.count > 400);   // culmos y follaje del guadual (no el sendero ni las piedras)
   };
   const mg = scene; // referencia mantenida
+  /* follaje para los setos (cercas vivas): textura de hojas en vez de color plano; usa su propio azar para no mover nada de la escena */
+  { let sd = 91; const r2 = () => (sd = (sd * 16807) % 2147483647) / 2147483647, Q = (a, b) => a + (b - a) * r2();
+    const follaje = tex(256, 256, (g, w, h) => {
+      g.fillStyle = '#1f3a1c'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1500; i++) { const x = r2() * w, y = r2() * h, rr = Q(2.5, 6.5), l = Q(14, 40);
+        g.fillStyle = hsl(Q(92, 122), Q(28, 48), l); g.beginPath(); g.ellipse(x, y, rr, rr * Q(.45, .7), r2() * TAU, 0, TAU); g.fill();
+        if (l > 30) { g.fillStyle = hsl(Q(80, 100), 40, l + 14, .5); g.beginPath(); g.ellipse(x - rr * .25, y - rr * .2, rr * .4, rr * .22, r2() * TAU, 0, TAU); g.fill(); } }
+    });
+    apply(mat.hedge, { map: follaje, bumpMap: follaje, bumpScale: 5, roughness: .95, flatShading: false }); mat.hedge.color.set(0xffffff); mat.hedge.userData.tile = 1.1;
+    mat.hedge2 = mat.hedge; }
   window.__mats = { mLeaf, mDark, crown, mesh, trunkMat };
 })();
 
@@ -1183,7 +1193,7 @@ const CEL = Math.min(screen.width, screen.height) < 600;   // celular: menos mem
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !CEL, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CEL ? 1.5 : 1.75));
 renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 1200);
 
@@ -1192,26 +1202,26 @@ let skyDome;
 (function sky() {
   const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W * TEXK; c.height = H * TEXK; const g = c.getContext('2d'); g.scale(TEXK, TEXK);
   const gr = g.createLinearGradient(0, 0, 0, H);
-  [[0, '#3f5f93'], [.2, '#6f90bd'], [.36, '#b9b9c4'], [.44, '#f1c79b'], [.5, '#f8cf9a'], [.56, '#e9b98e'], [1, '#b99a7e']].forEach(([p, col]) => gr.addColorStop(p, col));
+  [[0, '#2f5d9a'], [.2, '#5d8ac2'], [.36, '#93b6dc'], [.44, '#bcd3e8'], [.5, '#dfe7ec'], [.56, '#c9cdc6'], [1, '#9a907f']].forEach(([p, col]) => gr.addColorStop(p, col));
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // resplandor del sol poniente
-  const sg = g.createRadialGradient(W * .25, H * .47, 0, W * .25, H * .47, W * .22); sg.addColorStop(0, 'rgba(255,214,150,.95)'); sg.addColorStop(.25, 'rgba(255,190,120,.45)'); sg.addColorStop(1, 'rgba(255,170,110,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H);
+  const sg = g.createRadialGradient(W * .25, H * .47, 0, W * .25, H * .47, W * .22); sg.addColorStop(0, 'rgba(255,240,215,.85)'); sg.addColorStop(.25, 'rgba(255,226,190,.35)'); sg.addColorStop(1, 'rgba(255,220,190,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H);
   // nubes alargadas teñidas por el atardecer
   for (let i = 0; i < 90; i++) {
-    const x = rnd() * W, y = H * (.14 + rnd() * .3), r = 50 + rnd() * 170, warm = Math.max(0, 1 - Math.abs(x - W * .25) / (W * .35)), col = `${255 - 30 * (1 - warm)},${200 + 40 * (1 - warm) - 10 * warm},${170 + 70 * (1 - warm)}`;
-    for (let k = 0; k < 6; k++) { const ox = x + (rnd() - .5) * r * 1.8, oy = y + (rnd() - .5) * r * .22, rr = r * (.4 + rnd() * .5), cg = g.createRadialGradient(ox, oy, 0, ox, oy, rr); cg.addColorStop(0, `rgba(${col},${.16 + .1 * rnd()})`); cg.addColorStop(1, `rgba(${col},0)`); g.save(); g.translate(ox, oy); g.scale(2.6, .55); g.translate(-ox, -oy); g.fillStyle = cg; g.fillRect(ox - rr, oy - rr, rr * 2, rr * 2); g.restore(); }
+    const x = rnd() * W, y = H * (.14 + rnd() * .3), r = 50 + rnd() * 170, warm = Math.max(0, 1 - Math.abs(x - W * .25) / (W * .35)), col = `${255 - 8 * (1 - warm)},${246 + 4 * (1 - warm) - 6 * warm},${236 + 16 * (1 - warm) - 14 * warm}`;
+    for (let k = 0; k < 6; k++) { const ox = x + (rnd() - .5) * r * 1.8, oy = y + (rnd() - .5) * r * .22, rr = r * (.4 + rnd() * .5), cg = g.createRadialGradient(ox, oy, 0, ox, oy, rr); cg.addColorStop(0, `rgba(${col},${.08 + .07 * rnd()})`); cg.addColorStop(1, `rgba(${col},0)`); g.save(); g.translate(ox, oy); g.scale(2.6, .55); g.translate(-ox, -oy); g.fillStyle = cg; g.fillRect(ox - rr, oy - rr, rr * 2, rr * 2); g.restore(); }
   }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
   skyDome = new THREE.Mesh(new THREE.SphereGeometry(700, 48, 24), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
-  skyDome.rotation.y = 2.3; scene.add(skyDome); scene.fog = new THREE.Fog(new THREE.Color(0xeccdaa).convertSRGBToLinear(), 120, 520);
+  skyDome.rotation.y = 2.3; scene.add(skyDome); scene.fog = new THREE.Fog(new THREE.Color(0xd3dbe0).convertSRGBToLinear(), 90, 480);
   // mapa de entorno para reflejos y luz ambiental difusa
   const envScene = new THREE.Scene(); const e2 = skyDome.clone(); envScene.add(e2);
-  const sunBall = new THREE.Mesh(new THREE.SphereGeometry(35, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd7a0).convertSRGBToLinear().multiplyScalar(14) }));
+  const sunBall = new THREE.Mesh(new THREE.SphereGeometry(35, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff0dc).convertSRGBToLinear().multiplyScalar(14) }));
   sunBall.position.set(-28, 22, -26).normalize().multiplyScalar(560); envScene.add(sunBall);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(envScene, .02).texture; pm.dispose();
 })();
-scene.add(new THREE.HemisphereLight(new THREE.Color(0xbfd2ea).convertSRGBToLinear(), new THREE.Color(0x8a7a5c).convertSRGBToLinear(), .32));
-const sun = new THREE.DirectionalLight(new THREE.Color(0xffc690).convertSRGBToLinear(), 2.9);
+scene.add(new THREE.HemisphereLight(new THREE.Color(0xc4d6ec).convertSRGBToLinear(), new THREE.Color(0x6f6a52).convertSRGBToLinear(), .38));
+const sun = new THREE.DirectionalLight(new THREE.Color(0xffe4c4).convertSRGBToLinear(), 3.0);
 sun.position.set(-28, 22, -26); sun.target.position.set(11.5, 0, 12); sun.castShadow = true;
 sun.shadow.mapSize.set(CEL ? 1024 : 3072, CEL ? 1024 : 3072); sun.shadow.bias = -.00035; sun.shadow.normalBias = .035;
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
@@ -1226,6 +1236,21 @@ pavilion(); // Casa 1 = izquierda vista desde la calle
 parqueaderoYServicios();
 aguaLluvia();
 frutales();
+/* pasto con variación grande de tono (como en una foto): ruido en el sombreador según la posición, sin texturas nuevas */
+(function pastoNatural() {
+  const img = T.grass && T.grass.image, hechos = new Set();
+  scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || !m.map || m.map.image !== img || hechos.has(m)) return; hechos.add(m);
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      sh.fragmentShader = `varying vec3 vWP;
+        float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+        ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        float pm = vn(vWP.xz * .045) * .6 + vn(vWP.xz * .19 + 7.3) * .3 + vn(vWP.xz * 1.3 + 3.1) * .1;
+        diffuseColor.rgb *= mix(vec3(.62, .70, .62), vec3(1.08, 1.0, .80), pm);`);
+    };
+    m.customProgramCacheKey = () => 'pasto'; m.needsUpdate = true; });
+})();
 
 /* ===== FRUTALES EN EL GUADUAL: dentro de las matas casi no crecen (sombra y raíces), así que van en el borde del guadual
    (lado del lote), en el claro del sendero y en los claros de la bajada. Especies que se dan en el Quindío y aguantan media sombra.
@@ -1454,15 +1479,122 @@ const velo = (() => {
   };
 })();
 
+/* ===== ESTILO REALISTA (sin tocar el modelo): sombras de contacto (oclusión ambiental), suavizado de bordes,
+   color más natural y viñeta suave, en dos pasadas a pantalla completa. En el celular la oclusión va a media
+   resolución con menos muestras (~7 MB más de memoria). Si el equipo no lo soporta, se dibuja como antes. ===== */
+const post = (() => {
+  try {
+    const conTex = renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture');   // sin esto, la profundidad se dibuja aparte (equipos viejos)
+    const NS = CEL ? 8 : 12, aoK = .5;
+    const rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: !conTex });   // con stencil la profundidad es de 24 bits (con 16 se pelean las superficies cercanas)
+    rt.texture.encoding = THREE.sRGBEncoding; rt.texture.generateMipmaps = false;
+    let rtD = null;
+    if (conTex) { rt.depthTexture = new THREE.DepthTexture(1, 1); rt.depthTexture.type = THREE.UnsignedIntType; }
+    else { rtD = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, stencilBuffer: true }); rtD.texture.generateMipmaps = false; }
+    const rtAO = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false });
+    rtAO.texture.generateMipmaps = false;
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+    const comun = `#include <packing>
+      uniform sampler2D tDepth; uniform float near, far; uniform vec2 tanH, resD;
+      float prof(vec2 uv){ return ${conTex ? 'texture2D(tDepth, uv).x' : 'min(1., unpackRGBAToDepth(texture2D(tDepth, uv)))'}; }
+      float vz(vec2 uv){ return perspectiveDepthToViewZ(prof(uv), near, far); }
+      vec3 vpos(vec2 uv){ uv = (floor(uv * resD) + .5) / resD; float z = vz(uv); return vec3((uv * 2. - 1.) * tanH * (-z), z); }   // centro del píxel de profundidad: sin escalones en superficies planas`;
+    const U = { tDepth: { value: conTex ? rt.depthTexture : rtD.texture }, near: { value: .1 }, far: { value: 1200 }, tanH: { value: new THREE.Vector2(1, 1) }, res: { value: new THREE.Vector2(1, 1) }, resD: { value: new THREE.Vector2(1, 1) } };
+    const mAO = new THREE.ShaderMaterial({ uniforms: Object.assign({ radio: { value: 1.6 }, pxM: { value: 1 } }, U), vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: comun + `
+      uniform vec2 res; uniform float radio, pxM; varying vec2 vUv;
+      void main(){
+        if (prof(vUv) >= .99999) { gl_FragColor = vec4(1.); return; }
+        vec2 px = 1. / res, pd0 = 1. / resD; vec3 P = vpos(vUv);
+        vec3 pr = vpos(vUv + vec2(pd0.x, 0.)) - P, pl = P - vpos(vUv - vec2(pd0.x, 0.)), pu = vpos(vUv + vec2(0., pd0.y)) - P, pd = P - vpos(vUv - vec2(0., pd0.y));
+        vec3 N = normalize(cross(abs(pr.z) < abs(pl.z) ? pr : pl, abs(pu.z) < abs(pd.z) ? pu : pd)); if (N.z < 0.) N = -N;
+        float rPx = min(radio * pxM / (-P.z), 90.), ang = 6.2831 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), oc = 0.;
+        for (int i = 0; i < ${NS}; i++) {
+          float t = (float(i) + .5) / ${NS}.0, a = ang + float(i) * 2.39996;
+          vec3 v = vpos(vUv + vec2(cos(a), sin(a)) * rPx * sqrt(t) * px) - P; float vv = dot(v, v);
+          oc += max(0., dot(v, N) * inversesqrt(vv + 1e-4) - .22) * (1. - smoothstep(.0, radio * radio, vv));
+        }
+        oc = oc / ${NS}.0 * (1. - smoothstep(55., 130., -P.z));
+        gl_FragColor = vec4(vec3(1. - clamp(oc * 3.0, 0., .85)), 1.);
+      }` });
+    const mFin = new THREE.ShaderMaterial({ uniforms: Object.assign({ tColor: { value: rt.texture }, tAO: { value: rtAO.texture }, resAO: { value: new THREE.Vector2(1, 1) }, fuerza: { value: 1 } }, U), vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: comun + `
+      uniform sampler2D tColor, tAO; uniform vec2 res, resAO; uniform float fuerza; varying vec2 vUv;
+      vec3 fxaa(vec2 uv, vec2 px){   // suavizado de bordes (FXAA)
+        vec3 L = vec3(.299, .587, .114), M = texture2D(tColor, uv).rgb;
+        float lNW = dot(texture2D(tColor, uv + vec2(-1., -1.) * px).rgb, L), lNE = dot(texture2D(tColor, uv + vec2(1., -1.) * px).rgb, L),
+              lSW = dot(texture2D(tColor, uv + vec2(-1., 1.) * px).rgb, L), lSE = dot(texture2D(tColor, uv + vec2(1., 1.) * px).rgb, L), lM = dot(M, L);
+        float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+        float red = max((lNW + lNE + lSW + lSE) * (.25 / 8.), 1. / 128.), rcp = 1. / (min(abs(dir.x), abs(dir.y)) + red);
+        dir = clamp(dir * rcp, -8., 8.) * px;
+        vec3 A = .5 * (texture2D(tColor, uv + dir * (1. / 3. - .5)).rgb + texture2D(tColor, uv + dir * (2. / 3. - .5)).rgb);
+        vec3 B = A * .5 + .25 * (texture2D(tColor, uv - dir * .5).rgb + texture2D(tColor, uv + dir * .5).rgb);
+        float lB = dot(B, L); return (lB < lMin || lB > lMax) ? A : B;
+      }
+      void main(){
+        vec3 c = fxaa(vUv, 1. / res);
+        float z0 = vz(vUv), ao = 0., w = 0.; vec2 q = 1. / resAO;
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {   // desenfoque que respeta los bordes
+          vec2 o = vec2(float(x), float(y)) * q * 1.5; float wi = 1. / (1e-3 + abs(vz(vUv + o) - z0) / max(.5, -z0 * .02));
+          ao += texture2D(tAO, vUv + o).r * wi; w += wi; }
+        ao = mix(1., ao / w, fuerza);
+        float luz = dot(c, vec3(.2126, .7152, .0722));
+        c *= mix(ao, 1., smoothstep(.65, 1., luz) * .35);                               // la oclusión pesa menos en lo muy iluminado
+        luz = dot(c, vec3(.2126, .7152, .0722));
+        c = mix(vec3(luz), c, .84);                                                    // menos saturación: colores de foto, no de dibujo
+        c = mix(c, c * c * (3. - 2. * c), .22);                                        // un poco de contraste
+        c *= mix(vec3(.97, .99, 1.04), vec3(1.03, 1.0, .95), smoothstep(.15, .75, luz)); // sombras algo frías, luces cálidas
+        vec2 d = vUv - .5; c *= 1. - .28 * dot(d, d) * 1.7;                             // viñeta suave
+        gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+      }` });
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mAO), esc = new THREE.Scene(); q.frustumCulled = false; esc.add(q);
+    const tam = new THREE.Vector2(), dmats = new Map(), blanco = new THREE.Color(1, 1, 1), cc = new THREE.Color();
+    function profundidad() {   // equipos sin textura de profundidad: se dibuja la escena con materiales de profundidad (respetan el recorte de las hojas)
+      const cambiados = [];
+      scene.traverseVisible(o => {
+        if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return;
+        const m = o.material; if (Array.isArray(m) || o.isSprite || o.isPoints || o.isLine || !m.depthWrite || (m.transparent && m.opacity < .98) || m.side === THREE.BackSide) { cambiados.push([o, m, o.visible]); o.visible = false; return; }
+        let d = dmats.get(m);
+        if (!d) { d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: m.side }); d.toneMapped = false; if (m.alphaTest > 0 && m.map) { d.map = m.map; d.alphaTest = m.alphaTest; } dmats.set(m, d); }
+        cambiados.push([o, m, true]); o.material = d;
+      });
+      const fondo = scene.background, niebla = scene.fog; scene.background = null; scene.fog = null;
+      renderer.getClearColor(cc); const ca = renderer.getClearAlpha(); renderer.setClearColor(blanco, 1);
+      renderer.setRenderTarget(rtD); renderer.render(scene, camera);
+      renderer.setClearColor(cc, ca); scene.background = fondo; scene.fog = niebla;
+      for (const [o, m, v] of cambiados) { o.material = m; o.visible = v; }
+    }
+    function render() {
+      renderer.getDrawingBufferSize(tam);
+      if (tam.x !== rt.width || tam.y !== rt.height) {
+        rt.setSize(tam.x, tam.y); const k = aoK; rtAO.setSize(Math.max(1, Math.round(tam.x * k)), Math.max(1, Math.round(tam.y * k)));
+        if (rtD) rtD.setSize(rtAO.width, rtAO.height);
+        U.resD.value.set(rtD ? rtD.width : tam.x, rtD ? rtD.height : tam.y);
+        U.res.value.set(tam.x, tam.y); mFin.uniforms.resAO.value.set(rtAO.width, rtAO.height);
+      }
+      const th = Math.tan(camera.fov * Math.PI / 360); U.tanH.value.set(th * camera.aspect, th); U.near.value = camera.near; U.far.value = camera.far;
+      mAO.uniforms.pxM.value = tam.y / (2 * th);   // metros a píxeles a 1 m de distancia
+      renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      if (rtD) profundidad();
+      q.material = mAO; renderer.setRenderTarget(rtAO); renderer.render(esc, cam);
+      q.material = mFin; renderer.setRenderTarget(null); renderer.render(esc, cam);
+    }
+    return { render, rt, rtAO, mFin, on: true };
+  } catch (e) { console.warn('post', e); return null; }
+})();
+window.__post = post;
+function pintar() { if (post && post.on) post.render(); else renderer.render(scene, camera); }
+
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; stepTween(now);
   if (mode === 'walk') updateWalk(dt); else if (mode === 'paseo') updatePaseo(dt); else applyOrbit();
   velo(dt);
-  renderer.render(scene, camera); if (!window.__stop) requestAnimationFrame(frame);
+  pintar(); if (!window.__stop) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else if (mode === 'paseo') updatePaseo(0); else applyOrbit(); velo(1); renderer.render(scene, camera); } };
+window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else if (mode === 'paseo') updatePaseo(0); else applyOrbit(); velo(1); pintar(); } };
 
 /* ===== FACHADA INDUSTRIAL (opción alterna; la clásica queda como está) ===== */
 const indGroup = [];
