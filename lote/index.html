@@ -1395,6 +1395,14 @@ function updateWalk(dt) {
 
 /* ---------- entrada: puntero, rueda, teclado ---------- */
 const ptrs = new Map(); let lastPinch = 0, pinchP = null;
+/* MOVIMIENTO SUAVE: los dedos y la rueda no mueven la cámara de golpe; dejan un movimiento pendiente que se aplica
+   poco a poco en cada cuadro (igual de suave aunque el celular dibuje menos cuadros por segundo). */
+const pend = { th: 0, ph: 0, z: 1, P: null }; let ultimoMov = 0;
+function suavizar(dt) {
+  const a = 1 - Math.exp(-dt * 13);
+  if (Math.abs(pend.th) > 1e-5 || Math.abs(pend.ph) > 1e-5) { const dth = pend.th * a, dph = pend.ph * a; S.th += dth; S.ph = Math.max(.04, Math.min(1.62, S.ph + dph)); pend.th -= dth; pend.ph -= dph; ultimoMov = performance.now(); }
+  if (Math.abs(pend.z - 1) > 1e-4) { const f = Math.pow(pend.z, a); zoomHacia(f, pend.P); pend.z /= f; ultimoMov = performance.now(); } else { pend.z = 1; if (!ptrs.size) pend.P = null; }
+}
 /* ZOOM HACIA DONDE APUNTAS: el punto bajo los dedos (o el cursor) se queda quieto en la pantalla mientras te acercas,
    y la vista queda girando alrededor de ese punto. */
 const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _hit = new THREE.Vector3();
@@ -1412,12 +1420,14 @@ canvas.addEventListener('pointermove', e => {
   if (mode === 'walk') { P.yaw -= dx * .005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * .004)); return; }
   if (mode === 'paseo') { paseo.yaw -= dx * .005; paseo.pitch = Math.max(-1, Math.min(1, paseo.pitch - dy * .004)); return; }
   tween = null;
-  if (ptrs.size === 1) { S.th -= dx * .006; S.ph = Math.max(.04, Math.min(1.62, S.ph - dy * .005)); }
-  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastPinch && d) zoomHacia(lastPinch / d, pinchP); lastPinch = d; }
+  const kt = e.pointerType === 'touch' ? .75 : 1;   // en pantalla táctil gira un poco menos por cada píxel
+  if (ptrs.size === 1) { pend.th -= dx * .006 * kt; pend.ph -= dy * .005 * kt; }
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (lastPinch && d) { pend.z *= lastPinch / d; pend.P = pinchP; } lastPinch = d; }
+  ultimoMov = performance.now();
 });
 const up = e => { ptrs.delete(e.pointerId); lastPinch = 0; if (ptrs.size < 2) pinchP = null; };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-canvas.addEventListener('wheel', e => { if (mode !== 'orbit') return; e.preventDefault(); tween = null; zoomHacia(Math.exp(e.deltaY * .001), sueloEn(e.clientX, e.clientY)); hideHint(); }, { passive: false });
+canvas.addEventListener('wheel', e => { if (mode !== 'orbit') return; e.preventDefault(); tween = null; pend.z *= Math.exp(e.deltaY * .001); pend.P = sueloEn(e.clientX, e.clientY); ultimoMov = performance.now(); hideHint(); }, { passive: false });
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (mode === 'walk' && e.key === 'Escape') goView('frontal'); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 (function joystick() {
@@ -1571,7 +1581,10 @@ const post = (() => {
       renderer.setClearColor(cc, ca); scene.background = fondo; scene.fog = niebla;
       for (const [o, m, v] of cambiados) { o.material = m; o.visible = v; }
     }
-    function render() {
+    let kAO = 1;
+    function render(dt = 1) {
+      const quieto = performance.now() - ultimoMov > 350 && !tween && !ptrs.size && mode === 'orbit' || mode !== 'orbit' && performance.now() - ultimoMov > 350;
+      kAO += ((quieto ? 1 : 0) - kAO) * Math.min(1, dt * 6); mFin.uniforms.fuerza.value = kAO;   // en movimiento no se calcula la oclusión: más cuadros por segundo
       renderer.getDrawingBufferSize(tam);
       if (tam.x !== rt.width || tam.y !== rt.height) {
         rt.setSize(tam.x, tam.y); const k = aoK; rtAO.setSize(Math.max(1, Math.round(tam.x * k)), Math.max(1, Math.round(tam.y * k)));
@@ -1582,22 +1595,22 @@ const post = (() => {
       const th = Math.tan(camera.fov * Math.PI / 360); U.tanH.value.set(th * camera.aspect, th); U.near.value = camera.near; U.far.value = camera.far;
       mAO.uniforms.pxM.value = tam.y / (2 * th);   // metros a píxeles a 1 m de distancia
       renderer.setRenderTarget(rt); renderer.render(scene, camera);
-      if (rtD) profundidad();
-      q.material = mAO; renderer.setRenderTarget(rtAO); renderer.render(esc, cam);
+      if (rtD && kAO > .02) profundidad();
+      if (kAO > .02) { q.material = mAO; renderer.setRenderTarget(rtAO); renderer.render(esc, cam); }
       q.material = mFin; renderer.setRenderTarget(null); renderer.render(esc, cam);
     }
     return { render, rt, rtAO, mFin, on: true };
   } catch (e) { console.warn('post', e); return null; }
 })();
 window.__post = post;
-function pintar() { if (post && post.on) post.render(); else renderer.render(scene, camera); }
+function pintar(dt) { if (post && post.on) post.render(dt); else renderer.render(scene, camera); }
 
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; stepTween(now);
-  if (mode === 'walk') updateWalk(dt); else if (mode === 'paseo') updatePaseo(dt); else applyOrbit();
+  if (mode === 'walk') updateWalk(dt); else if (mode === 'paseo') updatePaseo(dt); else { suavizar(dt); applyOrbit(); }
   velo(dt);
-  pintar(); if (!window.__stop) requestAnimationFrame(frame);
+  pintar(dt); if (!window.__stop) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 window.__api = { walkStep: (dt, fwd, side = 0) => { joy.y = -fwd; joy.x = side; updateWalk(dt); joy.y = 0; joy.x = 0; }, colliders, colHit, goView, enterWalk, teleport, P, S, houses, renderOnce: () => { stepTween(1e12); if (mode === 'walk') updateWalk(.0001); else if (mode === 'paseo') updatePaseo(0); else applyOrbit(); velo(1); pintar(); } };
