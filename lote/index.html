@@ -1202,7 +1202,7 @@ let skyDome;
 (function sky() {
   const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W * TEXK; c.height = H * TEXK; const g = c.getContext('2d'); g.scale(TEXK, TEXK);
   const gr = g.createLinearGradient(0, 0, 0, H);
-  [[0, '#2f5d9a'], [.2, '#5d8ac2'], [.36, '#93b6dc'], [.44, '#bcd3e8'], [.5, '#dfe7ec'], [.56, '#c9cdc6'], [1, '#9a907f']].forEach(([p, col]) => gr.addColorStop(p, col));
+  [[0, '#2f5d9a'], [.2, '#5d8ac2'], [.36, '#86addb'], [.44, '#a6c6e8'], [.5, '#cddff0'], [.56, '#c3cbc6'], [1, '#9a907f']].forEach(([p, col]) => gr.addColorStop(p, col));
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // resplandor del sol poniente
   const sg = g.createRadialGradient(W * .25, H * .47, 0, W * .25, H * .47, W * .22); sg.addColorStop(0, 'rgba(255,240,215,.85)'); sg.addColorStop(.25, 'rgba(255,226,190,.35)'); sg.addColorStop(1, 'rgba(255,220,190,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H);
@@ -1247,7 +1247,7 @@ frutales();
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
         ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         float pm = vn(vWP.xz * .045) * .6 + vn(vWP.xz * .19 + 7.3) * .3 + vn(vWP.xz * 1.3 + 3.1) * .1;
-        diffuseColor.rgb *= mix(vec3(.62, .70, .62), vec3(1.08, 1.0, .80), pm);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), .22) * mix(vec3(.58, .64, .56), vec3(1.0, .94, .76), pm);   // pasto menos verde neón, con parches secos y húmedos`);
     };
     m.customProgramCacheKey = () => 'pasto'; m.needsUpdate = true; });
 })();
@@ -1549,15 +1549,21 @@ const post = (() => {
         gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
       }` });
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mAO), esc = new THREE.Scene(); q.frustumCulled = false; esc.add(q);
-    const tam = new THREE.Vector2(), dmats = new Map(), blanco = new THREE.Color(1, 1, 1), cc = new THREE.Color();
+    const tam = new THREE.Vector2(), dmats = new Map(), nada = new THREE.MeshBasicMaterial({ visible: false }), blanco = new THREE.Color(1, 1, 1), cc = new THREE.Color();
     function profundidad() {   // equipos sin textura de profundidad: se dibuja la escena con materiales de profundidad (respetan el recorte de las hojas)
       const cambiados = [];
-      scene.traverseVisible(o => {
-        if (!(o.isMesh || o.isSprite || o.isPoints || o.isLine)) return;
-        const m = o.material; if (Array.isArray(m) || o.isSprite || o.isPoints || o.isLine || !m.depthWrite || (m.transparent && m.opacity < .98) || m.side === THREE.BackSide) { cambiados.push([o, m, o.visible]); o.visible = false; return; }
+      const dm = m => {
+        if (!m.depthWrite || (m.transparent && m.opacity < .98) || m.side === THREE.BackSide) return nada;
         let d = dmats.get(m);
         if (!d) { d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: m.side }); d.toneMapped = false; if (m.alphaTest > 0 && m.map) { d.map = m.map; d.alphaTest = m.alphaTest; } dmats.set(m, d); }
-        cambiados.push([o, m, true]); o.material = d;
+        return d;
+      };
+      scene.traverseVisible(o => {
+        if (o.isSprite || o.isPoints || o.isLine) { cambiados.push([o, o.material, o.visible]); o.visible = false; return; }
+        if (!o.isMesh) return;
+        const m = o.material, nm = Array.isArray(m) ? m.map(dm) : dm(m);   // las mallas con varios materiales (techos, muros) también entran
+        if (nm === nada || (Array.isArray(nm) && nm.every(x => x === nada))) { cambiados.push([o, m, o.visible]); o.visible = false; return; }
+        cambiados.push([o, m, true]); o.material = nm;
       });
       const fondo = scene.background, niebla = scene.fog; scene.background = null; scene.fog = null;
       renderer.getClearColor(cc); const ca = renderer.getClearAlpha(); renderer.setClearColor(blanco, 1);
