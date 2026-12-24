@@ -291,8 +291,24 @@ function calcDistribucion(d, mes, pctFondo) {
 }
 function pct_(p) { var n = parseFloat(p); return String(p).indexOf('%') >= 0 || n > 1 ? n / 100 : n; }
 
-/* Cierre de mes: primero el traslado al fondo (obligatorio) y después el reparto a socios. */
-function distribuir(k, mes, fondo, entidad) {
+/* reparte cada monto entre las cuentas de donde sale la plata, en orden: se gasta la primera y lo que falte lo completa la siguiente */
+function repartirPartes_(partes, montos) {
+  var p = partes.map(function (x) { return { entidad: x.entidad, valor: x.valor }; }), i = 0;
+  return montos.map(function (monto) {
+    var out = [];
+    while (monto > 0 && i < p.length) {
+      var v = Math.min(monto, p[i].valor);
+      if (v > 0) { out.push({ entidad: p[i].entidad, valor: v }); p[i].valor -= v; monto -= v; }
+      if (!p[i].valor) i++;
+    }
+    if (monto > 0 && out.length) out[out.length - 1].valor += monto;   // pesos que sobran del redondeo entre socios
+    return out;
+  });
+}
+
+/* Cierre de mes: primero el traslado al fondo (obligatorio) y después el reparto a socios.
+   origen = [{ entidad, valor }]: de qué cuentas sale y cuánto de cada una; en total debe sumar la utilidad del mes. */
+function distribuir(k, mes, fondo, origen) {
   puede_(k, 'edita', 'cuentas');
   if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error('Mes inválido');
   return conLock_(function (ss) {
@@ -304,15 +320,22 @@ function distribuir(k, mes, fondo, entidad) {
     if (fondo <= 0) throw new Error('El traslado al fondo de emergencias es obligatorio');
     var reparto = c.utilidad - fondo, hoy = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), periodo = mes + '-01';
     if (reparto < 0) throw new Error('El fondo es mayor que la utilidad');
-    {
-      var f = upsert_(ss, 'FondoEmergencias', { Periodo: periodo, Porcentaje: c.utilidad ? fondo / c.utilidad : 0, ValorApartado: fondo, EntidadOrigen: entidad });
-      upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Egreso', Concepto: 'Traslado fondo de emergencias - salida', Valor: fondo, Entidad: entidad, Observaciones: 'Traslado al fondo de emergencias', MovimientoFondo: f });
-      upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Ingreso', Concepto: 'Traslado fondo de emergencias - entrada', Valor: fondo, Entidad: ENTIDAD_FONDO, Observaciones: 'Entrada a Bolsillo Nu', MovimientoFondo: f });
-    }
-    c.socios.forEach(function (s) {
-      var v = Math.round(reparto * s.pct);
-      var ds = upsert_(ss, 'DistribucionesSocios', { Fecha: hoy, Periodo: periodo, Socio: s.ID, Valor: v, Entidad: entidad });
-      upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Egreso', Concepto: 'Distribución utilidad - ' + s.Socio, Valor: v, Entidad: entidad, DistribucionSocio: ds });
+    var partes = (typeof origen === 'string' ? [{ entidad: origen, valor: c.utilidad }] : origen || [])   // texto = app guardada de antes (una sola cuenta)
+      .map(function (p) { return { entidad: String(p.entidad), valor: Math.round(+p.valor || 0) }; }).filter(function (p) { return p.valor > 0; });
+    if (partes.some(function (p) { return !/^CTA\d+$/.test(p.entidad) || p.entidad === 'CTA04' || p.entidad === ENTIDAD_FONDO; })) throw new Error('Esa cuenta no sirve para repartir');
+    if (partes.reduce(function (t, p) { return t + p.valor; }, 0) !== c.utilidad) throw new Error('Lo que sale de las cuentas debe sumar ' + plata_(c.utilidad));
+    var montos = [fondo].concat(c.socios.map(function (s) { return Math.round(reparto * s.pct); }));
+    var sale = repartirPartes_(partes, montos);
+    var f = upsert_(ss, 'FondoEmergencias', { Periodo: periodo, Porcentaje: c.utilidad ? fondo / c.utilidad : 0, ValorApartado: fondo, EntidadOrigen: sale[0][0].entidad });
+    sale[0].forEach(function (p) {
+      upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Egreso', Concepto: 'Traslado fondo de emergencias - salida', Valor: p.valor, Entidad: p.entidad, Observaciones: 'Traslado al fondo de emergencias', MovimientoFondo: f });
+    });
+    upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Ingreso', Concepto: 'Traslado fondo de emergencias - entrada', Valor: fondo, Entidad: ENTIDAD_FONDO, Observaciones: 'Entrada a Bolsillo Nu', MovimientoFondo: f });
+    c.socios.forEach(function (s, i) {
+      var de = sale[i + 1];
+      if (!de.length) return;
+      var ds = upsert_(ss, 'DistribucionesSocios', { Fecha: hoy, Periodo: periodo, Socio: s.ID, Valor: montos[i + 1], Entidad: de[0].entidad });
+      de.forEach(function (p) { upsert_(ss, 'Cuenta', { Fecha: hoy, Tipo: 'Egreso', Concepto: 'Distribución utilidad - ' + s.Socio, Valor: p.valor, Entidad: p.entidad, DistribucionSocio: ds }); });
     });
     return true;
   });

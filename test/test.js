@@ -22,4 +22,7 @@ const m = ctx.movimientosTraslado_('CTA02', 'CTA01', '1250000', '2026-12-24', 'T
 assert.strictEqual(JSON.stringify(m.map(x => [x.Tipo, x.Entidad, x.Valor])), JSON.stringify([['Egreso', 'CTA02', 1250000], ['Ingreso', 'CTA01', 1250000]]));
 ['CTA02', 'CTA04', ''].forEach(a => assert.throws(() => ctx.movimientosTraslado_('CTA02', a, 1, '2026-12-24', 'TR-a')));
 assert.throws(() => ctx.movimientosTraslado_('CTA02', 'CTA01', 0, '2026-12-24', 'TR-a'));
+const r = ctx.repartirPartes_([{ entidad: 'CTA02', valor: 1270000 }, { entidad: 'CTA01', valor: 700000 }], [197000, 886500, 886500]);
+assert.strictEqual(JSON.stringify(r.map(x => x.map(p => [p.entidad, p.valor]))),
+  JSON.stringify([[['CTA02', 197000]], [['CTA02', 886500]], [['CTA02', 186500], ['CTA01', 700000]]]));
 console.log('ok');

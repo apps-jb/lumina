@@ -689,6 +689,9 @@ function saldos(hasta) {
   return m;
 }
 
+/* de qué cuentas salió el reparto de un socio (puede ser más de una) */
+const desde = x => [...new Set(S.d.Cuenta.filter(r => x.ID && r.DistribucionSocio === x.ID).map(r => ent(r.Entidad)))].join(' + ') || ent(x.Entidad);
+
 /* Dashboard de arriendos + cierre de mes */
 function inicio() {
   const d = S.d, sal = saldos(), total = Object.values(sal).reduce((a, b) => a + b, 0);
@@ -771,7 +774,7 @@ function cuentas() {
       <div class="lbl" style="margin:14px 0 8px">Reparto por mes</div>${pista(S.mes ? 'Toca la misma barra otra vez para ver todo el año.' : 'Toca una barra para ver solo ese mes.')}${columnas(graf(d.DistribucionesSocios, x => x.Valor), { nombre: 'Reparto a socios por mes' })}</div>
   </div>
   <div class="card"><div class="lbl">Repartos · ${esc(periodo)}</div>
-    ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
+    ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(desde(x))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
   <div class="note">El fondo y los repartos se anotan solos cuando cierras un mes en la pestaña Arriendos.</div>`;
 }
 
@@ -1085,26 +1088,38 @@ async function confirmar(btn, fn, okTxt) {   // primer toque pide confirmar, el 
 function formCierre() {
   const mes = mesSel(), c = calcDistribucion(S.d, mes, 10);
   S.form = { t: '_dist' };
+  /* propuesta: primero la cuenta con más saldo; lo que no alcance, de la siguiente (el Bolsillo Nu es el fondo y no se usa) */
+  const sal = saldos(), origenes = cuentasReales().filter(e => e.ID !== 'CTA05').sort((a, b) => (sal[b.ID] || 0) - (sal[a.ID] || 0)), ini = {};
+  let falta = Math.max(0, c.utilidad);
+  origenes.forEach(e => { const v = Math.min(falta, Math.max(0, Math.round(sal[e.ID] || 0))); if (v) { ini[e.ID] = v; falta -= v; } });
   abrir(`<form id="frm"><h2>Cerrar ${mesTxt(mes)}</h2>
     <div class="row"><div class="t">Utilidad del mes</div><span class="amt">${money(c.utilidad)}</span></div>
     <label for="f-fondo">1. Traslado al fondo de emergencias (obligatorio, 10% sugerido)</label>${campoPesos('f-fondo', 'fondo', c.fondo)}
-    <label for="f-ent">Sale de la cuenta (entra al Bolsillo Nu)</label><select id="f-ent" name="ent">${cuentasReales().map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)} · ${money(saldos()[e.ID] || 0)}</option>`).join('')}</select>
+    <label>¿De qué cuentas sale la plata?</label><div id="origen">${origenes.map(e => `<div class="row">${logo(e.ID)}<div class="t"><div>${esc(e.Bancos)}</div><div class="s">Disponible ${money(sal[e.ID] || 0)}</div></div>
+      <div style="width:140px;flex:none">${campoPesos('o-' + e.ID, 'o-' + e.ID, ini[e.ID] || '', `data-cta="${esc(e.ID)}" placeholder="0" aria-label="Sale de ${esc(e.Bancos)}"`)}</div></div>`).join('')}</div>
     <div class="note" id="f-alcanza" hidden></div>
     <label>2. Reparto a socios</label><div id="rep"></div>
     <div class="note">Al cerrar, el mes queda bloqueado 🔒.</div>
     <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">🔒 Cerrar mes</button></div></form>`);
   const pinta = () => { const fondo = +aNum($('#f-fondo').value) || 0, rep = c.utilidad - fondo;
     $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join('');
-    const id = $('#f-ent').value, hay = saldos()[id] || 0, av = $('#f-alcanza'); av.hidden = hay >= c.utilidad;
-    av.textContent = 'En ' + ent(id) + ' hay ' + money(hay) + ' y van a salir ' + money(c.utilidad) + '. Si la plata está en otra cuenta, anota primero el traslado en Cuentas.'; };
-  $('#f-fondo').oninput = pinta; $('#f-ent').onchange = pinta; pinta();
+    const partes = origenCierre(), falta = c.utilidad - sum(partes, p => p.valor), corto = partes.filter(p => p.valor > (saldos()[p.entidad] || 0)), av = $('#f-alcanza');
+    av.hidden = !falta && !corto.length;
+    av.textContent = falta > 0 ? 'Faltan ' + money(falta) + ' por asignar: complétalo con otra cuenta.' : falta < 0 ? 'Te pasaste por ' + money(-falta) + '.'
+      : corto.map(p => 'En ' + ent(p.entidad) + ' solo hay ' + money(saldos()[p.entidad] || 0) + '.').join(' ');
+    delete $('#save').dataset.ok; };
+  $('#f-fondo').oninput = pinta; document.querySelectorAll('#origen input').forEach(i => i.addEventListener('input', pinta)); pinta();
 }
+const origenCierre = () => [...document.querySelectorAll('#origen input')].map(i => ({ entidad: i.dataset.cta, valor: +aNum(i.value) || 0 })).filter(p => p.valor > 0);
 async function cerrarMes(ev) {
   ev.preventDefault();
   const fondo = +aNum($('#f-fondo').value) || 0;
   if (fondo <= 0) return toast('El traslado al fondo es obligatorio');
-  const b = $('#save'); b.disabled = true; b.textContent = 'Cerrando…';
-  try { await call('distribuir', mesSel(), fondo, $('#f-ent').value); cerrar(); toast('Mes cerrado 🔒'); await load(); }
+  const b = $('#save'), c = calcDistribucion(S.d, mesSel(), 10), partes = origenCierre(), sal = saldos();
+  if (sum(partes, p => p.valor) !== c.utilidad) return toast('Las cuentas deben sumar ' + money(c.utilidad));
+  if (!b.dataset.ok && partes.some(p => p.valor > (sal[p.entidad] || 0))) { b.dataset.ok = 1; b.textContent = 'No alcanza el saldo. Toca otra vez'; return; }
+  b.disabled = true; b.textContent = 'Cerrando…';
+  try { await call('distribuir', mesSel(), fondo, partes); cerrar(); toast('Mes cerrado 🔒'); await load(); }
   catch (e) { toast('No se pudo: ' + (e.message || e)); b.disabled = false; b.textContent = '🔒 Cerrar mes'; }
 }
 
