@@ -671,8 +671,14 @@ async function verFoto(ruta) {
   catch (e) { const st = $('#foto-st'); if (st) st.textContent = 'No se pudo cargar: ' + (e.message || e); }
 }
 
+/* años del filtro: todos los que tengan algún registro, el actual y el siguiente (para mirar o preparar el próximo año) */
+function anios() {
+  const de = (t, c) => (S.d[t] || []).map(r => String(r[c]).slice(0, 4)), y = +hoy().slice(0, 4);
+  return [...new Set([...de('PagosArriendos', 'Periodo'), ...de('Gastos', 'Fecha'), ...de('GastosConstruccion', 'Fecha'), ...de('Cuenta', 'Fecha'),
+    ...de('DistribucionesSocios', 'Periodo'), ...de('FondoEmergencias', 'Periodo'), String(y), String(y + 1)])].filter(a => /^\d{4}$/.test(a)).sort();
+}
 function filtro() {
-  const ys = [...new Set([...S.d.PagosArriendos.map(r => String(r.Periodo).slice(0,4)), ...S.d.GastosConstruccion.map(r => String(r.Fecha).slice(0,4)), hoy().slice(0,4)])].filter(y => /^\d{4}$/.test(y)).sort();
+  const ys = anios();
   return `<div class="filt"><select id="f-anio" aria-label="Año"><option value="">Todos los años</option>${ys.map(y => `<option ${S.anio === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
     <select id="f-mes" aria-label="Mes" ${S.anio ? '' : 'disabled'}><option value="">Todo el año</option>${MESES.map((m, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}" ${S.mes === v ? 'selected' : ''}>${m}</option>`; }).join('')}</select></div>`;
 }
@@ -751,9 +757,12 @@ function cuentas() {
   const porSocio = {}; dist.forEach(x => { const n = socio(x.Socio); porSocio[n] = (porSocio[n] || 0) + (+x.Valor || 0); });
   const ult = dist.slice().sort((a, b) => String(b.Periodo).localeCompare(String(a.Periodo)));
   const fondoTot = sum(d.FondoEmergencias.filter(f => hastaFiltro(f.Periodo)), f => f.ValorApartado);
+  const hayNeg = Object.values(sal).some(v => v < 0);
   return `${filtro()}<div class="card hero"><div class="lbl">Dinero en cuentas${S.anio ? ' al final de ' + esc(periodo.toLowerCase()) : ''}</div><div class="big">${money(total)}</div></div>
   <div class="card"><div class="lbl">Saldo por cuenta</div>
-    ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${Math.round(total ? v / total * 100 : 0)}% del total</div></div><span class="amt">${money(v)}</span></div>`).join('')}</div>
+    ${Object.entries(sal).sort((a, b) => b[1] - a[1]).map(([e, v]) => `<div class="row">${logo(e)}<div class="t"><div>${esc(ent(e))}</div><div class="s">${v < 0 ? 'En negativo' : hayNeg || !total ? 'Saldo' : Math.round(v / total * 100) + '% del total'}</div></div><span class="amt${v < 0 ? ' neg' : ''}">${money(v)}</span></div>`).join('')}
+    ${hayNeg ? avisoNegativo() : ''}</div>
+  ${traslados()}
   <div class="two">
     <div class="card"><div class="lbl">🛟 Fondo de emergencias</div><div class="big">${money(fondoTot)}</div><div class="s">acumulado · ${money(sum(fon, f => f.ValorApartado))} apartado en ${esc(periodo.toLowerCase())}</div>
       <div class="lbl" style="margin:14px 0 8px">Apartado por mes</div>${pista(S.mes ? 'Toca la misma barra otra vez para ver todo el año.' : 'Toca una barra para ver solo ese mes.')}${columnas(graf(d.FondoEmergencias, f => f.ValorApartado), { nombre: 'Fondo apartado por mes' })}</div>
@@ -764,6 +773,51 @@ function cuentas() {
   <div class="card"><div class="lbl">Repartos · ${esc(periodo)}</div>
     ${ult.slice(0, 24).map(x => `<div class="row"><div class="kpi"><span class="ic">👤</span></div><div class="t"><div>${esc(socio(x.Socio))} · ${mesTxt(x.Periodo)}</div><div class="s">pagado ${fecha(x.Fecha)} desde ${esc(ent(x.Entidad))}</div></div><span class="amt">${money(x.Valor)}</span></div>`).join('') || '<div class="empty">Sin repartos en este periodo</div>'}</div>
   <div class="note">El fondo y los repartos se anotan solos cuando cierras un mes en la pestaña Arriendos.</div>`;
+}
+
+/* ---------- traslados entre cuentas: cuando la plata pasa de una cuenta a otra (no es ingreso ni gasto) ---------- */
+const cuentasReales = () => S.d.Entidades.filter(e => e.ID !== 'CTA04');   // CTA04 es "Total general", no es una cuenta
+const esTraslado = r => String(r.Referencia || '').startsWith('TR-');
+/* la cuenta en negativo y de cuál (con más saldo, sin contar el Bolsillo Nu del fondo) habría salido la plata; con los saldos de hoy */
+function sugerido() {
+  const e = Object.entries(saldos()), neg = e.filter(x => x[1] < 0).sort((a, b) => a[1] - b[1])[0], pos = e.filter(x => x[1] > 0 && x[0] !== 'CTA05').sort((a, b) => b[1] - a[1])[0];
+  return neg && pos ? { de: pos[0], a: neg[0], valor: Math.min(pos[1], -neg[1]) } : null;
+}
+function avisoNegativo() {
+  const s = sugerido();
+  return `<div class="note">Una cuenta en negativo quiere decir que de ahí se anotó una salida con plata que está en otra cuenta.${s ? ' Si pasaste ' + money(s.valor) + ' de ' + esc(ent(s.de)) + ' a ' + esc(ent(s.a)) + ', anótalo y los saldos quedan al día.' : ''}
+    ${s && puede('edita', 'cuentas') ? '<button type="button" class="btn" data-traslado="sugerido" style="display:block;margin-top:8px">🔁 Anotar traslado</button>' : ''}</div>`;
+}
+function traslados() {
+  const ed = puede('edita', 'cuentas'), rows = S.d.Cuenta.filter(r => esTraslado(r) && r.Tipo === 'Egreso' && enFiltro(r.Fecha)).sort((a, b) => String(b.Fecha).localeCompare(String(a.Fecha)));
+  const destino = r => (S.d.Cuenta.find(x => x.Referencia === r.Referencia && x.Tipo === 'Ingreso') || {}).Entidad;
+  return `<div class="card"><div class="lbl">🔁 Traslados entre cuentas</div>
+    ${ed ? '<div class="bar" style="margin:0 0 4px"><span class="sp"></span><button type="button" class="btn" data-traslado="">+ Nuevo</button></div>' : ''}
+    ${rows.map(r => `<div class="row"><div class="t"><div>${esc(ent(r.Entidad))} → ${esc(ent(destino(r)))}</div><div class="s">${esc(fecha(r.Fecha))}</div></div><span class="amt">${money(r.Valor)}</span>${ed ? `<button type="button" class="ico" data-btras="${esc(r.Referencia)}" aria-label="Borrar traslado">🗑</button>` : ''}</div>`).join('') || '<div class="empty">Sin traslados en este periodo</div>'}</div>`;
+}
+function formTraslado(sug) {
+  const s = sug || {}, sal = saldos();
+  const sel = (id, cur) => `<select id="${id}"><option value=""></option>${cuentasReales().map(e => `<option value="${esc(e.ID)}" ${e.ID === cur ? 'selected' : ''}>${esc(e.Bancos)} · ${money(sal[e.ID] || 0)}</option>`).join('')}</select>`;
+  S.form = { t: '_traslado' };
+  abrir(`<form id="frm"><h2>🔁 Traslado entre cuentas</h2>
+    <label for="t-de">Sale de</label>${sel('t-de', s.de)}
+    <label for="t-a">Entra a</label>${sel('t-a', s.a)}
+    <label for="t-v">Valor</label>${campoPesos('t-v', 'valor', s.valor || '')}
+    <label for="t-f">Fecha</label><input id="t-f" type="date" value="${hoy()}">
+    <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">✓ Guardar</button></div></form>`);
+}
+function guardarTraslado(ev) {
+  ev.preventDefault();
+  const de = $('#t-de').value, a = $('#t-a').value, v = aNum($('#t-v').value), f = $('#t-f').value;
+  if (!de || !a) return toast('Falta: de cuál cuenta sale y a cuál entra');
+  if (de === a) return toast('Elige dos cuentas distintas');
+  if (!(v > 0)) return toast('Falta: valor');
+  if (!f) return toast('Falta: fecha');
+  const b = $('#save'); b.disabled = true; b.textContent = 'Guardando…';
+  const ref = 'TR-' + Date.now().toString(36);
+  enviar(['trasladar', de, a, v, f, ref], () => { S.d.Cuenta.push(
+    { ID: ref + 's', Fecha: f, Tipo: 'Egreso', Concepto: 'Traslado entre cuentas - salida', Valor: v, Entidad: de, Referencia: ref },
+    { ID: ref + 'e', Fecha: f, Tipo: 'Ingreso', Concepto: 'Traslado entre cuentas - entrada', Valor: v, Entidad: a, Referencia: ref }); }, 'Guardado ✓');
 }
 
 /* Dashboard de la obra */
@@ -1034,13 +1088,16 @@ function formCierre() {
   abrir(`<form id="frm"><h2>Cerrar ${mesTxt(mes)}</h2>
     <div class="row"><div class="t">Utilidad del mes</div><span class="amt">${money(c.utilidad)}</span></div>
     <label for="f-fondo">1. Traslado al fondo de emergencias (obligatorio, 10% sugerido)</label>${campoPesos('f-fondo', 'fondo', c.fondo)}
-    <label for="f-ent">Sale de la cuenta (entra al Bolsillo Nu)</label><select id="f-ent" name="ent">${S.d.Entidades.map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)}</option>`).join('')}</select>
+    <label for="f-ent">Sale de la cuenta (entra al Bolsillo Nu)</label><select id="f-ent" name="ent">${cuentasReales().map(e => `<option value="${esc(e.ID)}" ${e.ID === 'CTA01' ? 'selected' : ''}>${esc(e.Bancos)} · ${money(saldos()[e.ID] || 0)}</option>`).join('')}</select>
+    <div class="note" id="f-alcanza" hidden></div>
     <label>2. Reparto a socios</label><div id="rep"></div>
     <div class="note">Al cerrar, el mes queda bloqueado 🔒.</div>
     <div class="bar" style="margin-top:16px"><span class="sp"></span><button type="button" class="btn ghost" id="cancel">Cancelar</button><button class="btn" id="save">🔒 Cerrar mes</button></div></form>`);
   const pinta = () => { const fondo = +aNum($('#f-fondo').value) || 0, rep = c.utilidad - fondo;
-    $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join(''); };
-  $('#f-fondo').oninput = pinta; pinta();
+    $('#rep').innerHTML = c.socios.map(s => `<div class="row"><div class="t">👤 ${esc(socio(s.ID))} (${Math.round(s.pct * 100)}%)</div><span class="amt">${money(Math.round(rep * s.pct))}</span></div>`).join('');
+    const id = $('#f-ent').value, hay = saldos()[id] || 0, av = $('#f-alcanza'); av.hidden = hay >= c.utilidad;
+    av.textContent = 'En ' + ent(id) + ' hay ' + money(hay) + ' y van a salir ' + money(c.utilidad) + '. Si la plata está en otra cuenta, anota primero el traslado en Cuentas.'; };
+  $('#f-fondo').oninput = pinta; $('#f-ent').onchange = pinta; pinta();
 }
 async function cerrarMes(ev) {
   ev.preventDefault();
@@ -1089,6 +1146,8 @@ document.addEventListener('click', e => {
   else if (d.open) { const i = d.open.indexOf(':'); form(d.open.slice(0, i), d.open.slice(i + 1)); }
   else if (d.dist !== undefined) formCierre();
   else if (d.dinero !== undefined) formDinero();
+  else if (d.traslado !== undefined) formTraslado(d.traslado ? sugerido() : null);
+  else if (d.btras) confirmar(x, () => call('borrarTraslado', d.btras), 'Traslado borrado');
   else if (d.reabrir !== undefined) confirmar(x, () => call('reabrirMes', mesSel()), 'Mes reabierto 🔓');
   else if (d.pdf !== undefined) pdf(mesSel());
   else if (d.ver) verFoto(d.ver);
@@ -1106,7 +1165,7 @@ document.addEventListener('click', e => {
   else if (x.id === 'tema' || d.tema !== undefined) ponerTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
   else if (x.id === 'bell') abrirAvisos();
 });
-document.addEventListener('submit', e => e.target.id === 'login' ? entrar(e) : S.form.t === '_dist' ? cerrarMes(e) : S.form.t === '_dinero' ? guardarDinero(e) : S.form.t === '_us' ? guardarUs(e) : guardar(e));
+document.addEventListener('submit', e => e.target.id === 'login' ? entrar(e) : S.form.t === '_dist' ? cerrarMes(e) : S.form.t === '_dinero' ? guardarDinero(e) : S.form.t === '_traslado' ? guardarTraslado(e) : S.form.t === '_us' ? guardarUs(e) : guardar(e));
 document.addEventListener('change', e => {
   if (e.target.id === 'f-anio') { S.anio = e.target.value; if (!S.anio) S.mes = ''; render(); }
   else if (e.target.id === 'f-mes') { S.mes = e.target.value; render(); }

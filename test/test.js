@@ -18,4 +18,8 @@ assert.strictEqual(ctx.calcDistribucion(d, '2026-11', 10).utilidad, 1800000);
 assert.strictEqual(ctx.fechaTexto_('10/1/2026'), '2026-10-01');
 assert.strictEqual(ctx.fechaTexto_('Luz'), 'Luz');
 assert.strictEqual(ctx.pct_('50%'), 0.5); assert.strictEqual(ctx.pct_(50), 0.5); assert.strictEqual(ctx.pct_(1), 1);
+const m = ctx.movimientosTraslado_('CTA02', 'CTA01', '1250000', '2026-12-24', 'TR-abc');
+assert.strictEqual(JSON.stringify(m.map(x => [x.Tipo, x.Entidad, x.Valor])), JSON.stringify([['Egreso', 'CTA02', 1250000], ['Ingreso', 'CTA01', 1250000]]));
+['CTA02', 'CTA04', ''].forEach(a => assert.throws(() => ctx.movimientosTraslado_('CTA02', a, 1, '2026-12-24', 'TR-a')));
+assert.throws(() => ctx.movimientosTraslado_('CTA02', 'CTA01', 0, '2026-12-24', 'TR-a'));
 console.log('ok');

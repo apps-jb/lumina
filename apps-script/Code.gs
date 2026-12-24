@@ -333,6 +333,28 @@ function reabrirMes(k, mes) {
   });
 }
 
+/* ---------- traslados entre cuentas ----------
+   Dos movimientos en Cuenta (sale de una, entra a la otra) unidos por la columna Referencia "TR-…". No son ingreso ni gasto
+   ni cambian la utilidad, así que no los bloquea el cierre de mes. */
+function movimientosTraslado_(de, a, valor, fecha, ref) {
+  valor = Math.round(+valor || 0);
+  if (!/^CTA\d+$/.test(de) || !/^CTA\d+$/.test(a) || de === a || de === 'CTA04' || a === 'CTA04') throw new Error('Elige dos cuentas distintas');
+  if (!(valor > 0)) throw new Error('Escribe un valor válido');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^TR-[a-z0-9]+$/.test(ref)) throw new Error('El traslado no es válido');
+  return [{ Fecha: fecha, Tipo: 'Egreso', Concepto: 'Traslado entre cuentas - salida', Valor: valor, Entidad: de, Referencia: ref },
+          { Fecha: fecha, Tipo: 'Ingreso', Concepto: 'Traslado entre cuentas - entrada', Valor: valor, Entidad: a, Referencia: ref }];
+}
+function trasladar(k, de, a, valor, fecha, ref) {
+  puede_(k, 'edita', 'cuentas');
+  var movs = movimientosTraslado_(de, a, valor, fecha, ref);
+  return conLock_(function (ss) { movs.forEach(function (m) { upsert_(ss, 'Cuenta', m); }); return true; });
+}
+function borrarTraslado(k, ref) {
+  puede_(k, 'edita', 'cuentas');
+  if (!/^TR-[a-z0-9]+$/.test(ref)) throw new Error('El traslado no es válido');
+  return conLock_(function (ss) { borrarFilas_(ss, 'Cuenta', function (o) { return o.Referencia === ref; }); return true; });
+}
+
 /* ---------- PDF del cierre ---------- */
 function pdfCierre(k, mes) {
   puede_(k, 've', 'cuentas');
